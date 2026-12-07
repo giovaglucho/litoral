@@ -32,6 +32,8 @@ namespace Litoral.Editor
             PlayerSettings.WebGL.decompressionFallback = false;
             PlayerSettings.productName = "Litoral";
             PlayerSettings.companyName = "Litoral";
+            PlayerSettings.defaultWebScreenWidth = 1280;
+            PlayerSettings.defaultWebScreenHeight = 720;
 
             Directory.CreateDirectory(output);
             var options = new BuildPlayerOptions

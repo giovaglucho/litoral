@@ -3,6 +3,7 @@
     "rootNamespace": "Litoral.Editor.Urp",
     "references": [
         "Litoral.Editor",
+        "Litoral.Client",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

@@ -62,4 +62,5 @@ Todos se corren desde la raíz del repo en la PC del supervisor (Windows), con `
 - Preparar el proyecto (una vez, o si se borra `game/Library`): `tools/setup-project.ps1`
 - Build web: `tools/build-web.ps1` (con `-Serve` la abre en el navegador; solo servir: `tools/serve-web.ps1`)
 - Tests: `tools/test.ps1`
+- Prueba H1.1 (costanera + medidor de FPS): `tools/prueba-costanera.ps1 -Serve`
 - Logs de Unity: `game/Logs/` (no se suben).

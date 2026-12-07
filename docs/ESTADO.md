@@ -4,15 +4,20 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Hito actual:** H0 — Base del proyecto ✅ terminado (falta que el supervisor lo apruebe en el navegador).
-- **Tarea en curso:** ninguna.
-- **Próxima tarea:** cerrar H0 con el supervisor (revisar la lista de espera) y arrancar H1.1 — prueba de rendimiento con un tramo de costanera.
+- **Hito actual:** H1 — Pruebas de validación (H0 aprobado por el supervisor el 2026-12-07).
+- **Tarea en curso:** H1.1 — prueba de rendimiento. Escena y medición en la PC listas (60 FPS); **falta medir en una notebook** y que el supervisor apruebe el estilo.
+- **Próxima tarea:** H1.2 — movimiento en 3ra persona.
 - **Bloqueos:** ninguno. Claude Code corre en la PC del supervisor, con Unity 6.6 (6000.6.12f1).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - _(vacío)_
 
 ## Bitácora
+### 2026-12-07 (sesión 3, H1.1)
+- Prueba descartable de rendimiento: `tools/prueba-costanera.ps1` genera la escena `Assets/Pruebas/Costanera` (todo por código, sin assets de terceros) y compila la build Web.
+  - Contenido: ~480 m de costanera (calle, vereda, cantero, paseo, baranda, faroles con luces, árboles, bancos, autos estacionados), 3 filas de edificios con ventanas encendidas, monumento genérico, silos, puente atirantado, islas, río con olas, cielo de atardecer, sombras y post-proceso (bloom, ACES).
+  - La cámara recorre un circuito fijo de 70 s (paseo, calle y un tramo alto tipo dron) y mide FPS por vuelta; el resultado sale en pantalla y en la consola del navegador.
+- Medición en la PC del supervisor (RTX 5060, navegador, 1280×720): **promedio 60 FPS (tope del monitor), mínimo 53, 1% más lento 56**. La primera vuelta tuvo un tirón inicial (carga de shaders).
 ### 2026-12-07 (sesión 3, en la PC)
 - Unity confirmado en `C:\Program Files\Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe`.
 - Primera corrida de los scripts. Arreglos chicos:
