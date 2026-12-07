@@ -2,11 +2,11 @@
 
 Cada hito termina en algo **jugable en el navegador** que el supervisor prueba y aprueba.
 
-## H0 — Base del proyecto
+## H0 — Base del proyecto ✅
 - [x] Repositorio Git + LFS, reglas (`CLAUDE.md`), GDD inicial
-- [ ] Proyecto Unity 6.6 (URP) creado por línea de comandos en `game/` — scripts listos (`tools/setup-project.ps1`), **falta correrlos en la PC**
-- [ ] Ensamblados `Litoral.Simulation` (C# puro) y `Litoral.Client`, con tests EditMode — código escrito, **falta compilar y ver los tests en verde**
-- [ ] Script de build Web (`tools/build-web.ps1`) y servidor local para probarlo — escritos, **falta la primera build**
+- [x] Proyecto Unity 6.6 (URP) creado por línea de comandos en `game/` (`tools/setup-project.ps1`)
+- [x] Ensamblados `Litoral.Simulation` (C# puro) y `Litoral.Client`, con tests EditMode en verde (`tools/test.ps1`)
+- [x] Script de build Web (`tools/build-web.ps1`) y servidor local para probarlo (`tools/serve-web.ps1`)
 - [x] Repositorio en GitHub (https://github.com/giovaglucho/litoral)
 
 ## H1 — Pruebas de validación (descartables)

@@ -32,7 +32,14 @@ namespace Litoral.Editor
 
             new GameObject("Simulation").AddComponent<SimulationRunner>();
 
-            EditorSceneManager.SaveScene(scene, BootScenePath);
+            if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
+            {
+                AssetDatabase.CreateFolder("Assets", "Scenes");
+            }
+            if (!EditorSceneManager.SaveScene(scene, BootScenePath))
+            {
+                throw new System.InvalidOperationException("[Litoral] No se pudo guardar " + BootScenePath);
+            }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Escena generada: " + BootScenePath);

@@ -24,7 +24,7 @@ namespace Litoral.Editor
         public static void Run()
         {
             Console.WriteLine("[Litoral] Instalando paquetes: " + string.Join(", ", RequiredPackages));
-            request = Client.AddAndRemove(RequiredPackages, null);
+            request = UnityEditor.PackageManager.Client.AddAndRemove(RequiredPackages, null);
             EditorApplication.update += Poll;
         }
 

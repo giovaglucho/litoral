@@ -58,7 +58,7 @@ El supervisor tiende a perder el hilo cuando se mezclan cosas nuevas con lo que 
 
 ## Comandos
 Todos se corren desde la raíz del repo en la PC del supervisor (Windows), con `powershell -ExecutionPolicy Bypass -File <script>`.
-- Editor de Unity: ruta esperada `C:\Program Files\Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe` (**sin confirmar** en la PC). Los scripts la buscan solos (`tools/unity-common.ps1`); si está en otro lado, definir la variable de entorno `LITORAL_UNITY`.
+- Editor de Unity: `C:\Program Files\Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe` (confirmada en la PC del supervisor, con Web Build Support). Los scripts la buscan solos (`tools/unity-common.ps1`); si está en otro lado, definir la variable de entorno `LITORAL_UNITY`.
 - Preparar el proyecto (una vez, o si se borra `game/Library`): `tools/setup-project.ps1`
 - Build web: `tools/build-web.ps1` (con `-Serve` la abre en el navegador; solo servir: `tools/serve-web.ps1`)
 - Tests: `tools/test.ps1`

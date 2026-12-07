@@ -4,15 +4,22 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Hito actual:** H0 — Base del proyecto
-- **Tarea en curso:** proyecto Unity + ensamblados + build web. Todo el código y los scripts están escritos y subidos, pero **todavía no se corrieron en Unity**.
-- **Próxima tarea:** en la PC del supervisor, correr `tools/setup-project.ps1`, `tools/test.ps1` y `tools/build-web.ps1 -Serve`; corregir lo que falle; subir los archivos que genera Unity (`ProjectSettings/`, `Packages/`, `.meta`).
-- **Bloqueos:** la sesión de Claude en la nube no llega a la PC (Unity está instalado ahí). Opciones: abrir Claude Code en la PC dentro de la carpeta del repo, o habilitar la carpeta del repo en Remote Control (app de escritorio → Settings → Claude Code → Remote Control). Hoy esa lista muestra otras carpetas y ninguna se puede usar desde la nube.
+- **Hito actual:** H0 — Base del proyecto ✅ terminado (falta que el supervisor lo apruebe en el navegador).
+- **Tarea en curso:** ninguna.
+- **Próxima tarea:** cerrar H0 con el supervisor (revisar la lista de espera) y arrancar H1.1 — prueba de rendimiento con un tramo de costanera.
+- **Bloqueos:** ninguno. Claude Code corre en la PC del supervisor, con Unity 6.6 (6000.6.12f1).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - _(vacío)_
 
 ## Bitácora
+### 2026-12-07 (sesión 3, en la PC)
+- Unity confirmado en `C:\Program Files\Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe`.
+- Primera corrida de los scripts. Arreglos chicos:
+  - `PackageInstaller`: `Client` chocaba con el namespace `Litoral.Client` → nombre completo `UnityEditor.PackageManager.Client`.
+  - `SceneBuilder`: crear `Assets/Scenes` antes de guardar y fallar si no se guarda.
+- `setup-project.ps1` OK (URP 17.6.0, Test Framework 1.8.0), tests 3/3 en verde, primera build Web OK y abierta en el navegador.
+- Subidos los archivos que genera Unity (`ProjectSettings/`, `Packages/`, `.meta`, escena `Boot`, assets de URP).
 ### 2026-12-07 (sesión 2)
 - Escritos sin poder probar en Unity (Unity no está en la nube):
   - `game/Assets/Scripts/Simulation` → `Litoral.Simulation` (sin UnityEngine) con `SimulationClock` (tick fijo 30 Hz).
