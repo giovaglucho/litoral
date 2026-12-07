@@ -4,13 +4,24 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Hoja de ruta 2** (2026-12-07): GDD 1.0, `docs/MUNDO.md` y nuevos hitos H2–H12, armados a partir de la radiografía del género que trajo el supervisor (guardada fuera del repo en `D:\Code\litoral-privado\referencia\radiografia-2026-12-07.md`). **Esperando aprobación del supervisor.**
-- **Hito actual:** H1 — Pruebas de validación (H1.1 y H1.2 aprobadas).
+- **Etapa:** diseño. El supervisor pidió **no implementar nada todavía**; la sesión 5 cerró solo con documentación.
+- **Hito actual:** H1 — Pruebas de validación (H1.1 y H1.2 aprobadas; H1.3 robo y H1.4 realismo pendientes).
 - **Tarea en curso:** ninguna.
-- **Próxima tarea:** H1.3 — prueba de robo a un kiosco (alarma, empleado, caja, policía IA simple) y H1.4 — prueba de realismo. **En pausa: esperar la orden del supervisor** (falta decidir el orden). Después: H2.1, plano de la ciudad a partir de referencias visuales.
+- **Pendiente del supervisor:**
+  1. Aprobar (o pedir cambios a) el **GDD 1.2**, `docs/MUNDO.md` y la **hoja de ruta 2** (`docs/HITOS.md`).
+  2. Decidir qué prueba va primero: **H1.3** (robo a un kiosco) o **H1.4** (realismo).
+  3. Si consigue más videos del género (mejor en 1080p), cubrir lo que todavía no se vio: golpe grande completo, coima, construir una base desde cero, defender la propia base, pelea de bandas por un comercio, fama subiendo de nivel, cultivo/producción, abrir la cuenta del banco, el título máximo del servidor.
 - **Bloqueos:** ninguno.
 
-- **GDD 1.1**: se sumó lo observado en un video de partida del género que pasó el supervisor (análisis privado en `D:\Code\litoral-privado\referencia\video-2026-12-07\`; el video está en `video/`, que no se sube). **GDD 1.2**: se sumó un segundo video de 6 h (análisis privado en `D:\Code\litoral-privado\referencia\video6h-2026-12-07\`) y la decisión de arte realista (GDD §16, prueba H1.4).
+## Material de referencia (fuera del repo, nunca se sube)
+- Radiografía del género: `D:\Code\litoral-privado\referencia\radiografia-2026-12-07.md`.
+- Video 1 (33 min) → análisis `D:\Code\litoral-privado\referencia\video-2026-12-07\analisis-video.md`.
+- Video 2 (6 h 25 min) → análisis `D:\Code\litoral-privado\referencia\video6h-2026-12-07\analisis-video6h.md`, notas tramo por tramo `notas-pasada-general.md`, cuadros cada 3 s en `cuadros\` y script `planilla.sh` para armar planillas de cualquier tramo.
+- Los videos están en `video/` dentro del repo (excluido por `.gitignore`).
+- Método que funcionó: pasada general (1 foto cada 30 s) para ubicar, pasadas densas (cada 3 s) en tramos clave, y fotos a resolución completa para pantallas con texto.
+
+## Historia del diseño
+- GDD 1.0: hoja de ruta 2 a partir de la radiografía. GDD 1.1: video 1. GDD 1.2: video 2 y arte realista (§16, prueba H1.4).
 
 ## Decisiones de diseño del supervisor (2026-12-07)
 - Temporadas de 14 días; se conserva la Chapa (logros), no la plata.
@@ -23,6 +34,8 @@
 - Medir FPS en una notebook (H1.1): para cuando el supervisor quiera, por red de casa (`tools/serve-web.ps1 -Lan`) o GitHub Pages.
 
 ## Bitácora
+### 2026-12-07 (sesión 5, cierre)
+- Sesión de diseño: GDD 1.0 → 1.2, `docs/MUNDO.md`, hoja de ruta 2 (H0–H12), ADR 0002 (jugadores IA), análisis de dos videos del género. No se tocó código. Todo subido.
 ### 2026-12-07 (sesión 5, video de 6 h)
 - Análisis del segundo video (6 h 25 min): pasada general cada 30 s y pasadas densas cada 3 s en los tramos clave (asalto a base, turno de policía, arresto, evento, panel de alarma, bóveda, mapa de zonas) y pantallas con texto a resolución completa. Volcado al GDD 1.2 (§4, §5, §6, §10, §11, §12, §16) y a H1, H2, H6, H9–H12.
 - Decisión del supervisor: arte realista → nueva prueba H1.4.
