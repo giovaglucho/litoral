@@ -56,6 +56,16 @@ namespace Litoral.Editor.Urp
                 AssetDatabase.CreateAsset(pipeline, PipelinePath);
             }
 
+            // Efectos de cámara (post-procesado): hacen falta para el parte en blanco y negro (H2.7).
+            var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            if (rendererData != null && rendererData.postProcessData == null)
+            {
+                rendererData.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(
+                    "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+                EditorUtility.SetDirty(rendererData);
+                AssetDatabase.SaveAssets();
+            }
+
             ApplyDesktopQuality(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             int current = QualitySettings.GetQualityLevel();

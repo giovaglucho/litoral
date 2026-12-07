@@ -24,7 +24,7 @@ namespace Litoral.Client.Police
 
         private void OnGUI()
         {
-            if (police.Force == null || (hud != null && hud.Hidden)) return;
+            if (police.Force == null || police.Cuffed || (hud != null && hud.Hidden)) return;
             EnsureStyles();
             if (view == null) view = Camera.main;
             PoliceForce force = police.Force;

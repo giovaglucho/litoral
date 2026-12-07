@@ -130,6 +130,24 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
+        public void SurrenderedRobber_IsNoticedAtOnce_AndCuffed()
+        {
+            PlacePatrol(new Vec3(0f, 0f, 0f), 0f, 3);
+            robber.Position = new Vec3(0f, 0f, 25f);
+            Run(0.2f);
+            Assert.IsFalse(seen.Contains(PoliceEventKind.Spotted), "una patrulla tranquila tarda en darse cuenta");
+
+            SetUp();
+            PlacePatrol(new Vec3(0f, 0f, 0f), 0f, 3);
+            robber.Position = new Vec3(0f, 0f, 25f);
+            force.RobberHelpless = true;
+            Run(0.2f);
+            Assert.Contains(PoliceEventKind.Spotted, seen);
+            Run(8f);
+            Assert.Contains(PoliceEventKind.Arrested, seen);
+        }
+
+        [Test]
         public void RobberBehindABlock_OrANeighbor_IsNotChased()
         {
             PoliceOfficer officer = PlacePatrol(new Vec3(0f, 0f, 0f), 45f, 0);

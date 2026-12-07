@@ -26,6 +26,7 @@ namespace Litoral.Client.Heists
     /// Con "-reducidor -fama-puntos N -semilla 1" (H2.5) sube de fama en el camino y la primera vitrina trae un extra.
     /// Con "-policia" (H2.6) roba la caja sin controlar a nadie, espera a la patrulla, escapa doblando esquinas, se
     /// agacha y espera a que lo dejen de buscar.
+    /// Con "-rendicion" (H2.7) roba la caja, espera a la patrulla, se rinde (X) y lo esposan; ve el parte y reaparece.
     /// Cada frame se guarda como JPG y al final se cierra.
     /// </summary>
     public sealed class HeistDemo : MonoBehaviour, ICharacterInputSource
@@ -44,6 +45,7 @@ namespace Litoral.Client.Heists
         [SerializeField] private InventoryUi inventory;
         [SerializeField] private FenceController fence;
         [SerializeField] private Litoral.Client.Police.PoliceController police;
+        [SerializeField] private Litoral.Client.Custody.CustodyController custody;
 
         private readonly List<Step> steps = new List<Step>();
         private string folder;
@@ -80,6 +82,7 @@ namespace Litoral.Client.Heists
             shoulderCamera.ExternalControl = true;
             frame = site.transform.parent;
             if (CommandLine.Has("-arresto")) BuildArrestSteps();
+            else if (CommandLine.Has("-rendicion")) BuildSurrenderSteps();
             else if (CommandLine.Has("-reducidor")) BuildFenceSteps();
             else if (CommandLine.Has("-policia")) BuildPoliceSteps();
             else BuildSteps();
@@ -158,7 +161,60 @@ namespace Litoral.Client.Heists
             Walk("salir", site.FrontDoorOutside.position, sprint: true);
             Walk("esperar en la vereda", P(-4f, -1.6f));
             Add("esperar a la policía", (s, t) => S().Outcome != HeistOutcome.InProgress || t > 60f, (s, t) => Face(P(-30f, -6f)));
-            Add("esposado y libre", (s, t) => t >= 7f, (s, t) => Look());
+            ReportSteps();
+        }
+
+        /// <summary>Variante "-rendicion" (H2.7): roba la caja, espera a que lo vea la policía, se rinde y lo esposan.</summary>
+        private void BuildSurrenderSteps()
+        {
+            HeistState S() => heist.State;
+            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            Walk("ir a la puerta", site.FrontDoorOutside.position);
+            Walk("entrar", P(5.6f, 3.0f));
+            Walk("rodear el mostrador", P(5.9f, 5.9f));
+            Walk("ir a la caja", site.Fixtures[0].Stand.position);
+            Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
+            Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
+            Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
+            Walk("salir", site.FrontDoorOutside.position, sprint: true);
+            Walk("esperar en la vereda", P(-2f, -2.5f));
+            Add("esperar a que lo vean", (s, t) => police.OnTail || t > 70f, (s, t) => Face(Chaser()));
+            Add("rendirse (X)", (s, t) => custody.State.Status == Litoral.Simulation.Custody.CustodyStatus.Surrendered || t > 4f,
+                (s, t) => Face(Chaser()), begin: () => custody.DemoHoldSurrender = true);
+            Add("manos arriba", (s, t) => custody.State.InReport || t > 40f, (s, t) => Face(Chaser()),
+                begin: () => custody.DemoHoldSurrender = false);
+            ReportSteps();
+        }
+
+        /// <summary>El parte en blanco y negro, elegir el Parador y reaparecer.</summary>
+        private void ReportSteps()
+        {
+            Add("leer el parte", (s, t) => t >= 4f, (s, t) => Look());
+            Add("elegir el Parador", (s, t) => custody.State.Choice != null || t > 3f, (s, t) => Look(),
+                begin: () => custody.Choose(Litoral.Simulation.Custody.RespawnPlace.Parador));
+            Add("esperar la cuenta regresiva", (s, t) => !custody.State.InReport || t > 15f, (s, t) => Look());
+            Add("reapareció", (s, t) => t >= 4.5f, (s, t) => Look());
+        }
+
+        /// <summary>El policía que persigue o va al aviso más cercano (o un punto adelante si no hay).</summary>
+        private Vector3 Chaser()
+        {
+            Vector3 me = character.transform.position;
+            Vector3 best = me + Vector3.forward * 30f;
+            float distance = float.PositiveInfinity;
+            for (int i = 0; i < police.Force.Officers.Length; i++)
+            {
+                var o = police.Force.Officers[i];
+                if (o.Mode != Litoral.Simulation.Police.OfficerMode.Chase && o.Mode != Litoral.Simulation.Police.OfficerMode.Respond) continue;
+                Vector3 at = police.Officers[i].transform.position;
+                float d = (at - me).sqrMagnitude;
+                if (d < distance)
+                {
+                    distance = d;
+                    best = at;
+                }
+            }
+            return best;
         }
 
         /// <summary>Variante "-policia": la policía IA atiende el aviso, lo persigue y lo pierde (H2.6).</summary>
@@ -171,25 +227,6 @@ namespace Litoral.Client.Heists
             Vector3 Corner1() => new Vector3(side < 0f ? 187.5f : 277.5f, 0f, 187.5f);
             Vector3 Corner2() => new Vector3(side < 0f ? 187.5f : 277.5f, 0f, 97.5f);
             Vector3 Hide() => new Vector3(side < 0f ? 135f : 330f, 0f, 101.5f);
-            Vector3 Chaser()
-            {
-                Vector3 me = character.transform.position;
-                Vector3 best = me + Vector3.forward * 30f;
-                float distance = float.PositiveInfinity;
-                for (int i = 0; i < F().Officers.Length; i++)
-                {
-                    var o = F().Officers[i];
-                    if (o.Mode != Litoral.Simulation.Police.OfficerMode.Chase && o.Mode != Litoral.Simulation.Police.OfficerMode.Respond) continue;
-                    Vector3 at = police.Officers[i].transform.position;
-                    float d = (at - me).sqrMagnitude;
-                    if (d < distance)
-                    {
-                        distance = d;
-                        best = at;
-                    }
-                }
-                return best;
-            }
 
             Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
             Walk("ir a la puerta", site.FrontDoorOutside.position);

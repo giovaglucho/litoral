@@ -29,6 +29,8 @@ namespace Litoral.Simulation.Police
         public float ArrestProgress;
         /// <summary>El ladrón tiene un golpe denunciado encima (para cuando la patrulla no persigue a cualquiera).</summary>
         public bool RobberWanted;
+        /// <summary>El ladrón está rendido o en el piso (lo pone quien maneja al jugador): quien lo vea va directo a esposarlo.</summary>
+        public bool RobberHelpless;
         /// <summary>Alguien lo persigue o lo busca.</summary>
         public bool Hunting;
 

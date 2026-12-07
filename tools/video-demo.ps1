@@ -4,13 +4,14 @@
 # vecino y ladrón en el barrio (builds\demo-roles.mp4) y con -Golpe el golpe chico al kiosco (builds\demo-golpe.mp4; con -Arresto, un golpe que termina en arresto;
 # con -Reducidor, un golpe con la mochila en grilla y la venta al reducidor: builds\demo-reducidor.mp4;
 # con -Fama, el mismo golpe subiendo a fama 4, con un objeto extra y mejor precio: builds\demo-fama.mp4;
-# con -Policia, la policía IA atiende el aviso, lo persigue y lo pierde: builds\demo-policia.mp4).
-# Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Roles | -Golpe [-Arresto | -Reducidor | -Fama | -Policia]] [-Semilla N] [-Salida builds\demo-movimiento.mp4]
-param([string]$Salida, [switch]$Robo, [switch]$Roles, [switch]$Golpe, [switch]$Arresto, [switch]$Reducidor, [switch]$Fama, [switch]$Policia, [int]$Semilla = 1)
+# con -Policia, la policía IA atiende el aviso, lo persigue y lo pierde: builds\demo-policia.mp4;
+# con -Rendicion, se rinde, lo esposan, ve el parte en blanco y negro y reaparece: builds\demo-rendicion.mp4).
+# Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Roles | -Golpe [-Arresto | -Reducidor | -Fama | -Policia | -Rendicion]] [-Semilla N] [-Salida builds\demo-movimiento.mp4]
+param([string]$Salida, [switch]$Robo, [switch]$Roles, [switch]$Golpe, [switch]$Arresto, [switch]$Reducidor, [switch]$Fama, [switch]$Policia, [switch]$Rendicion, [int]$Semilla = 1)
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
 
 if (-not (Test-Path $GameExe)) { throw "No hay build. Correr primero tools\build-windows.ps1" }
-if (-not $Salida) { $Salida = Join-Path $BuildsPath $(if ($Robo) { 'demo-robo.mp4' } elseif ($Roles) { 'demo-roles.mp4' } elseif ($Golpe -and $Arresto) { 'demo-arresto.mp4' } elseif ($Golpe -and $Fama) { 'demo-fama.mp4' } elseif ($Golpe -and $Policia) { 'demo-policia.mp4' } elseif ($Golpe -and $Reducidor) { 'demo-reducidor.mp4' } elseif ($Golpe) { 'demo-golpe.mp4' } else { 'demo-movimiento.mp4' }) }
+if (-not $Salida) { $Salida = Join-Path $BuildsPath $(if ($Robo) { 'demo-robo.mp4' } elseif ($Roles) { 'demo-roles.mp4' } elseif ($Golpe -and $Arresto) { 'demo-arresto.mp4' } elseif ($Golpe -and $Fama) { 'demo-fama.mp4' } elseif ($Golpe -and $Policia) { 'demo-policia.mp4' } elseif ($Golpe -and $Rendicion) { 'demo-rendicion.mp4' } elseif ($Golpe -and $Reducidor) { 'demo-reducidor.mp4' } elseif ($Golpe) { 'demo-golpe.mp4' } else { 'demo-movimiento.mp4' }) }
 $Salida = [System.IO.Path]::GetFullPath($Salida)
 $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
 if (-not $ffmpeg) { throw 'No encontré ffmpeg (se instala con: winget install Gyan.FFmpeg).' }
@@ -22,7 +23,7 @@ $log = Join-Path $BuildsPath 'ultima-demo.log'
 
 Write-Host 'Grabando la demo (el juego se abre y se cierra solo)...' -ForegroundColor Cyan
 $flag = if ($Robo) { '-demo-robo' } elseif ($Roles) { '-demo-roles' } elseif ($Golpe) { '-demo-golpe' } else { '-demo' }
-$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { '-arresto' } elseif ($Fama) { '-reducidor -fama-puntos 599 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Golpe) { '-sin-policia' } else { '-nada' }), '-registro-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { "-arresto -semilla-policia $Semilla" } elseif ($Fama) { '-reducidor -fama-puntos 599 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Rendicion) { "-rendicion -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Golpe) { '-sin-policia' } else { '-nada' }), '-registro-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
 $process = Start-Process -FilePath $GameExe -ArgumentList $arguments -PassThru
 if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "La demo no terminó en 5 minutos. Log: $log" }
 

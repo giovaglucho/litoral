@@ -290,7 +290,7 @@ namespace Litoral.Simulation.Police
                 {
                     // Una patrulla tranquila tarda un momento en darse cuenta; una alerta, no.
                     officer.NoticeProgress += deltaTime;
-                    if (alert || officer.NoticeProgress >= tuning.NoticeSeconds) StartChase(force, index, world, tuning);
+                    if (alert || force.RobberHelpless || officer.NoticeProgress >= tuning.NoticeSeconds) StartChase(force, index, world, tuning);
                 }
             }
             else

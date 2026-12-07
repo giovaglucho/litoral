@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Litoral.Client.Barrio;
 using Litoral.Client.Characters;
+using Litoral.Client.Custody;
 using Litoral.Client.Fame;
 using Litoral.Client.Heists;
 using Litoral.Client.Robo;
@@ -13,17 +14,14 @@ namespace Litoral.Client.Police
 {
     /// <summary>
     /// H2.6: corre la policía IA (<see cref="PoliceSystem"/>) en cada tick y la muestra: policías que patrullan,
-    /// van a los avisos, persiguen y esposan. El arresto (cualquiera sea el motivo) se maneja acá: el ladrón
-    /// queda esposado unos segundos, pierde la mochila y la fama, y reaparece en el Puente (provisorio hasta H2.7).
+    /// van a los avisos, persiguen y esposan. Cuando lo esposan avisa a <see cref="CustodyController"/>
+    /// (parte, pérdida de la mochila y reaparición).
     /// </summary>
     [DefaultExecutionOrder(8)]
     public sealed class PoliceController : MonoBehaviour
     {
-        private const float ArrestHoldSeconds = 4f;
-
         [SerializeField] private SimulationRunner runner;
         [SerializeField] private PlayerCharacter player;
-        [SerializeField] private KeyboardMouseInput keyboard;
         [SerializeField] private PlayerRoleController roles;
         [SerializeField] private PassMonitor monitor;
         [SerializeField] private FameController fame;
@@ -32,10 +30,7 @@ namespace Litoral.Client.Police
         [SerializeField] private MovementSettings movementSettings;
         [Tooltip("Puerta de la comisaría: de ahí salen los policías")]
         [SerializeField] private Transform station;
-        [Tooltip("Dónde reaparece el ladrón arrestado (por ahora, en el Puente del lado del Cordón)")]
-        [SerializeField] private Transform releasePoint;
-        [SerializeField] private float releaseYaw = 270f;
-        [SerializeField] private HandsUpPose playerHands;
+        [SerializeField] private CustodyController custody;
         [SerializeField] private NpcCharacter[] officers;
         [SerializeField] private CharacterController[] officerBodies;
         [SerializeField] private AudioSource sirenSource;
@@ -44,7 +39,6 @@ namespace Litoral.Client.Police
         private MovementTuning officerTuning;
         private PoliceWorld world;
         private readonly List<ICharacterCollision> collisions = new List<ICharacterCollision>();
-        private float arrestedAt = -1f;
         private Vector3 parking;
         private bool debugLog;
         private float nextLog;
@@ -53,7 +47,7 @@ namespace Litoral.Client.Police
         public PoliceTuning Tuning => tuning;
         public NpcCharacter[] Officers => officers;
         /// <summary>Esposado: el jugador no se puede mover ni robar.</summary>
-        public bool Cuffed => arrestedAt >= 0f;
+        public bool Cuffed => custody != null && custody.State != null && custody.State.InReport;
         public bool OnTail => Force != null && Force.Hunting;
 
         public string MessageTitle { get; private set; }
@@ -163,14 +157,7 @@ namespace Litoral.Client.Police
 
         private void Arrest()
         {
-            arrestedAt = Time.time;
-            keyboard.Frozen = true;
-            playerHands.Raised = true;
-            int lost = heist.RobberArrested();
-            fame.Arrested();
-            Say("¡TE ESPOSARON!", lost > 0
-                ? $"Perdiste todo lo que llevabas encima: {ShopHeistController.Money(lost)}."
-                : "No llevabas nada encima.", false);
+            custody.Arrested();
         }
 
         private void Update()
@@ -186,19 +173,7 @@ namespace Litoral.Client.Police
                 }
                 Debug.Log(line.ToString());
             }
-            if (arrestedAt >= 0f && Time.time - arrestedAt >= ArrestHoldSeconds) Release();
             UpdateSiren();
-        }
-
-        /// <summary>Por ahora el arrestado reaparece en el Puente, del lado del Cordón (el parte y el refugio llegan en H2.7).</summary>
-        private void Release()
-        {
-            arrestedAt = -1f;
-            playerHands.Raised = false;
-            keyboard.Frozen = false;
-            player.Teleport(releasePoint.position, releaseYaw);
-            monitor.Teleport(releasePoint.position);
-            Say("QUEDASTE LIBRE", "Por ahora reaparecés en el Puente, del lado del Cordón: sin mochila y ya no sos ladrón.", false);
         }
 
         /// <summary>La sirena suena junto al policía que corre (a un aviso o detrás del ladrón) más cercano.</summary>

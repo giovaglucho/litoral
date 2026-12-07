@@ -2,6 +2,7 @@ using System.IO;
 using Litoral.Client;
 using Litoral.Client.Barrio;
 using Litoral.Client.Cameras;
+using Litoral.Client.Custody;
 using Litoral.Client.Characters;
 using Litoral.Client.Fame;
 using Litoral.Client.Fencing;
@@ -41,6 +42,7 @@ namespace Litoral.Editor.Urp
             FenceDataBuilder.GetOrCreate();
             FameDataBuilder.GetOrCreate();
             PoliceDataBuilder.GetOrCreate();
+            CustodyDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
             GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -51,6 +53,7 @@ namespace Litoral.Editor.Urp
             var fenceSettings = AssetDatabase.LoadAssetAtPath<FenceSettings>(FenceDataBuilder.AssetPath);
             var fameSettings = AssetDatabase.LoadAssetAtPath<FameSettings>(FameDataBuilder.AssetPath);
             var policeSettings = AssetDatabase.LoadAssetAtPath<PoliceSettings>(PoliceDataBuilder.AssetPath);
+            var custodySettings = AssetDatabase.LoadAssetAtPath<CustodySettings>(CustodyDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
             characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(characterPrefab));
             if (movement == null || neighborhoodPrefab == null || heistSettings == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
@@ -137,6 +140,8 @@ namespace Litoral.Editor.Urp
             AudioSource crash = Sound("Golpe", null, false, 1f, 10f);
             crash.spatialBlend = 0f;
             var heist = new GameObject("Golpe al kiosco").AddComponent<ShopHeistController>();
+            // H2.7: rendición, esposado, parte y reaparición
+            var custody = new GameObject("Custodia").AddComponent<CustodyController>();
             Wire(heist, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles),
                 ("settings", heistSettings), ("movementSettings", movement), ("site", kiosk.Site), ("fame", fame), ("police", police),
                 ("panelLamp", kiosk.PanelLamp), ("panelLight", kiosk.PanelLight), ("serviceDoor", kiosk.ServiceDoor),
@@ -144,9 +149,12 @@ namespace Litoral.Editor.Urp
             WireArray(heist, "employeeHands", kiosk.EmployeeHands);
             WireArray(heist, "customers", kiosk.Customers);
             WireArray(heist, "customerHands", kiosk.CustomerHands);
-            Wire(police, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles), ("monitor", monitor),
+            Wire(police, ("runner", runner), ("player", character), ("roles", roles), ("monitor", monitor),
                 ("fame", fame), ("heist", heist), ("settings", policeSettings), ("movementSettings", movement), ("station", stationDoor),
-                ("releasePoint", entry), ("playerHands", playerHands), ("sirenSource", siren));
+                ("custody", custody), ("sirenSource", siren));
+            Wire(custody, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles), ("monitor", monitor),
+                ("fame", fame), ("heist", heist), ("police", police), ("settings", custodySettings), ("playerHands", playerHands),
+                ("paradorPoint", entry));
             WireArray(police, "officers", officers);
             WireArray(police, "officerBodies", officerBodies);
             var heistHud = new GameObject("Pantalla del golpe").AddComponent<HeistHud>();
@@ -168,7 +176,9 @@ namespace Litoral.Editor.Urp
             Wire(inventory, ("heist", heist), ("fence", fence), ("keyboard", keyboard));
 
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
-            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard), ("heist", heist), ("fence", fence), ("fame", fame), ("police", police));
+            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard), ("heist", heist), ("fence", fence), ("fame", fame), ("police", police), ("custody", custody));
+            var custodyHud = new GameObject("Pantalla de la custodia").AddComponent<CustodyHud>();
+            Wire(custodyHud, ("custody", custody), ("police", police), ("hud", hud));
             var policeHud = new GameObject("Pantalla de la policia").AddComponent<PoliceHud>();
             Wire(policeHud, ("police", police), ("hud", hud));
             var fameHud = new GameObject("Pantalla de la fama").AddComponent<FameHud>();
@@ -177,7 +187,7 @@ namespace Litoral.Editor.Urp
             Wire(demo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles));
             var heistDemo = new GameObject("Demo del golpe").AddComponent<HeistDemo>();
             Wire(heistDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("heist", heist),
-                ("site", kiosk.Site), ("monitor", monitor), ("inventory", inventory), ("fence", fence), ("police", police));
+                ("site", kiosk.Site), ("monitor", monitor), ("inventory", inventory), ("fence", fence), ("police", police), ("custody", custody));
 
             BuildPostProcessing();
             DynamicGI.UpdateEnvironment();
@@ -329,6 +339,9 @@ namespace Litoral.Editor.Urp
             var volume = new GameObject("PostProceso").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = profile;
+            // Apagado: el post-procesado recién se activó en H2.7 (para el parte en blanco y negro) y este perfil
+            // (tonemapping y bloom) cambiaría el aspecto ya aprobado del barrio. Se decide aparte.
+            volume.weight = 0f;
         }
 
         private static void WireArray(Object target, string field, Object[] values)

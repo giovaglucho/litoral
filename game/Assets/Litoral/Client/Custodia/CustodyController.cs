@@ -1,0 +1,150 @@
+using Litoral.Client.Barrio;
+using Litoral.Client.Characters;
+using Litoral.Client.Fame;
+using Litoral.Client.Heists;
+using Litoral.Client.Police;
+using Litoral.Client.Roles;
+using Litoral.Simulation.Custody;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Litoral.Client.Custody
+{
+    /// <summary>
+    /// H2.7: rendición (X mantenida, quieto), esposado, parte en blanco y negro y reaparición
+    /// (<see cref="CustodySystem"/>). La policía avisa cuando lo esposa; acá se arma el parte con lo que se perdió.
+    /// El derribo está en la simulación y se usa cuando lleguen las armas (H5).
+    /// </summary>
+    [DefaultExecutionOrder(9)]
+    public sealed class CustodyController : MonoBehaviour
+    {
+        [SerializeField] private SimulationRunner runner;
+        [SerializeField] private PlayerCharacter player;
+        [SerializeField] private KeyboardMouseInput keyboard;
+        [SerializeField] private PlayerRoleController roles;
+        [SerializeField] private PassMonitor monitor;
+        [SerializeField] private FameController fame;
+        [SerializeField] private ShopHeistController heist;
+        [SerializeField] private PoliceController police;
+        [SerializeField] private CustodySettings settings;
+        [SerializeField] private HandsUpPose playerHands;
+        [Tooltip("Dónde se reaparece en el Parador (provisorio: el Puente, del lado del Cordón, hasta que exista el Parador en H3)")]
+        [SerializeField] private Transform paradorPoint;
+        [SerializeField] private float paradorYaw = 270f;
+
+        private Volume grayVolume;
+
+        public RobberCustody State { get; private set; }
+        public CustodyTuning Tuning { get; private set; }
+
+        /// <summary>La demo mantiene la tecla de rendirse.</summary>
+        public bool DemoHoldSurrender { get; set; }
+
+        public string MessageTitle { get; private set; }
+        public string MessageText { get; private set; }
+        public bool MessageGood { get; private set; }
+        public float MessageTime { get; private set; } = -100f;
+
+        private void Awake()
+        {
+            Tuning = settings.ToTuning();
+            State = new RobberCustody(Tuning);
+            // Blanco y negro para el parte: un volumen propio, con prioridad, que se enciende de a poco.
+            grayVolume = new GameObject("BlancoYNegro").AddComponent<Volume>();
+            grayVolume.isGlobal = true;
+            grayVolume.priority = 100f;
+            grayVolume.weight = 0f;
+            VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            ColorAdjustments color = profile.Add<ColorAdjustments>(true);
+            color.saturation.Override(-100f);
+            color.contrast.Override(20f);
+            grayVolume.profile = profile;
+        }
+
+        private void OnEnable() => runner.Ticked += OnTick;
+        private void OnDisable() => runner.Ticked -= OnTick;
+
+        private void OnTick(float deltaTime)
+        {
+            bool robber = roles.Role != null && roles.Role.IsRobber;
+            bool holding = DemoHoldSurrender || (keyboard.Active && Input.GetKey(KeyCode.X));
+            if (State.Status == CustodyStatus.Free && !robber) holding = false;
+            CustodySystem.Tick(State, Tuning, holding, player.State.HorizontalSpeed, deltaTime);
+            foreach (CustodyEvent e in State.Events) OnEvent(e);
+
+            if (police != null && police.Force != null) police.Force.RobberHelpless = State.Helpless;
+            keyboard.Frozen = State.Immobile;
+            playerHands.Raised = State.Status == CustodyStatus.Surrendered || State.Status == CustodyStatus.Cuffed;
+        }
+
+        private void Update()
+        {
+            if (State.CanChoose)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) Choose(RespawnPlace.Base);
+                if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2) || Input.GetKeyDown(KeyCode.Return)) Choose(RespawnPlace.Parador);
+            }
+            float target = State.InReport ? 1f : 0f;
+            grayVolume.weight = Mathf.MoveTowards(grayVolume.weight, target, Time.deltaTime / 0.6f);
+        }
+
+        public bool Choose(RespawnPlace place) => CustodySystem.Choose(State, Tuning, place);
+
+        /// <summary>La policía lo esposó: pierde la mochila (y el golpe en curso, si había) y la fama.</summary>
+        public void Arrested()
+        {
+            if (State.InReport) return;
+            var report = new ArrestReport
+            {
+                LostCash = heist.Bag.Cash,
+                LostItems = heist.Bag.Grid.Count,
+                FameBefore = fame.State.Level,
+            };
+            report.LostValue = heist.RobberArrested();
+            fame.Arrested();
+            report.FameAfter = fame.State.Level;
+            CustodySystem.Cuff(State, report);
+            Debug.Log($"[Litoral] Custodia: esposado ({report.Reason}), perdió {report.LostValue}");
+        }
+
+        private void OnEvent(CustodyEvent e)
+        {
+            Debug.Log($"[Litoral] Custodia: {e} a los {Time.time:0.0} s");
+            switch (e)
+            {
+                case CustodyEvent.Surrendered:
+                    Say("¡MANOS ARRIBA!", "Te rendiste: no te pueden lastimar, pero si te alcanzan te esposan. Mantené X para bajarlas.", false);
+                    break;
+                case CustodyEvent.HandsDown:
+                    Say("BAJASTE LAS MANOS", "Podés volver a correr.", true);
+                    break;
+                case CustodyEvent.Fell:
+                    var report = new ArrestReport { LostCash = heist.Bag.Cash, LostItems = heist.Bag.Grid.Count, FameBefore = fame.State.Level };
+                    report.LostValue = heist.RobberArrested();
+                    fame.Arrested();
+                    report.FameAfter = fame.State.Level;
+                    CustodySystem.Fall(State, report);
+                    break;
+                case CustodyEvent.Respawned:
+                    Respawn();
+                    break;
+            }
+        }
+
+        private void Respawn()
+        {
+            player.Teleport(paradorPoint.position, paradorYaw);
+            monitor.Teleport(paradorPoint.position);
+            Say("REAPARECISTE", "El Parador todavía no está construido: por ahora reaparecés en el Puente, del lado del Cordón. Sin mochila y ya no sos ladrón.", true);
+        }
+
+        private void Say(string title, string text, bool good)
+        {
+            MessageTitle = title;
+            MessageText = text;
+            MessageGood = good;
+            MessageTime = Time.time;
+        }
+    }
+}

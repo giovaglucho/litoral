@@ -1,4 +1,5 @@
 using Litoral.Client.Characters;
+using Litoral.Client.Custody;
 using Litoral.Client.Fame;
 using Litoral.Client.Police;
 using Litoral.Client.Fencing;
@@ -26,6 +27,7 @@ namespace Litoral.Client.Barrio
         [SerializeField] private FenceController fence;
         [SerializeField] private FameController fame;
         [SerializeField] private PoliceController police;
+        [SerializeField] private CustodyController custody;
 
         private GUIStyle panel;
         private GUIStyle text;
@@ -137,6 +139,13 @@ namespace Litoral.Client.Barrio
                 messageText = police.MessageText;
                 titleStyle = police.MessageGood ? bannerGood : bannerBad;
             }
+            if (custody != null && custody.MessageTime >= messageTime)
+            {
+                messageTime = custody.MessageTime;
+                messageTitle = custody.MessageTitle;
+                messageText = custody.MessageText;
+                titleStyle = custody.MessageGood ? bannerGood : bannerBad;
+            }
             if (fame != null && fame.MessageTime >= messageTime)
             {
                 messageTime = fame.MessageTime;
@@ -174,10 +183,10 @@ namespace Litoral.Client.Barrio
             // Controles
             if (ModalUi.Open) return;
             GUILayout.BeginArea(new Rect(16, Screen.height - 249, 470, 233), panel);
-            GUILayout.Label("BARRIO DE PRUEBA · H2.6", title);
+            GUILayout.Label("BARRIO DE PRUEBA · H2.7", title);
             GUILayout.Label("WASD moverse · Shift correr · Alt caminar · Espacio saltar", text);
             GUILayout.Label("C agacharse · clic derecho apuntar · Q hombro", text);
-            GUILayout.Label("P (mantener, quieto) ponerse o sacarse el pasamontañas", text);
+            GUILayout.Label("P (mantener, quieto) pasamontañas · X (mantener) rendirse", text);
             GUILayout.Label("E / F (mantener, quieto) acciones del menú junto al objeto", text);
             GUILayout.Label("Tab mochila · reducidor en un furgón · fama: abajo al centro", text);
             if (Cursor.lockState == CursorLockMode.Locked)
