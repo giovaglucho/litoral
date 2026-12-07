@@ -50,12 +50,20 @@ namespace Litoral.Editor.Urp
             (new Vector3(20f, 0f, -3.4f), 270f),
         };
 
+        // Gente parada en la vereda (personaje propio): posición y hacia dónde mira (grados).
+        private static readonly (Vector3 pos, float yaw)[] Pedestrians =
+        {
+            (new Vector3(5.6f, 0.15f, 9.8f), 235f),
+            (new Vector3(-6.2f, 0.15f, 13f), 160f),
+        };
+
         [MenuItem("Litoral/Generar prueba de arte")]
         public static void Build()
         {
             ProjectConfigurator.ConfigureUrp();
             GameObject carPrefab = OwnArtImporter.ImportCar();
             GameObject cornerPrefab = OwnArtImporter.ImportCorner();
+            GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             EditorFolders.Ensure(Folder);
 
@@ -81,6 +89,12 @@ namespace Litoral.Editor.Urp
             {
                 var car = (GameObject)PrefabUtility.InstantiatePrefab(carPrefab);
                 car.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            }
+
+            foreach ((Vector3 pos, float yaw) in Pedestrians)
+            {
+                var person = (GameObject)PrefabUtility.InstantiatePrefab(characterPrefab);
+                person.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
             }
 
             var probe = new GameObject("Reflejos").AddComponent<ReflectionProbe>();
@@ -159,7 +173,16 @@ namespace Litoral.Editor.Urp
                 ("03-auto-y-casa", new Vector3(-27f, 1.6f, -0.5f), new Vector3(-20f, 1f, 5f)),
                 ("04-alto", new Vector3(-16f, 14f, -18f), new Vector3(5f, 0f, 5f)),
                 ("05-calle-norte", new Vector3(0f, 1.7f, -2f), new Vector3(-2f, 2f, 30f)),
+                ("06-personaje", new Vector3(3.4f, 1.55f, 7.6f), new Vector3(5.6f, 1.05f, 9.8f)),
+                ("07-personaje-cerca", new Vector3(4.75f, 1.6f, 8.85f), new Vector3(5.6f, 1.45f, 9.8f)),
             };
+            // En el editor los Animator no corren solos: se avanzan a mano para que no queden en pose de armado
+            foreach (Animator animator in Object.FindObjectsByType<Animator>())
+            {
+                animator.Rebind();
+                animator.Update(0f);
+                for (int i = 0; i < 20; i++) animator.Update(0.05f);
+            }
             for (int i = 0; i < views.Length; i++)
             {
                 camera.transform.position = views[i].position;

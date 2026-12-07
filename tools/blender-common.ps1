@@ -20,7 +20,9 @@ function Find-Blender {
 function Invoke-Blender {
     param(
         [Parameter(Mandatory)] [string]   $Script,
-        [string[]] $Arguments = @()
+        [string[]] $Arguments = @(),
+        # Con complementos instalados (MPFB para el personaje); si no, Blender arranca de fábrica
+        [switch]   $ConComplementos
     )
     $blender = Find-Blender
     $ruta = Join-Path $BlenderScripts $Script
@@ -30,7 +32,8 @@ function Invoke-Blender {
     Write-Host "  Blender $Script $($Arguments -join ' ')" -ForegroundColor DarkGray
     # Blender escribe avisos en stderr; no son errores
     $ErrorActionPreference = 'Continue'
-    & $blender --background --factory-startup --python-exit-code 1 --python $ruta -- @Arguments *> $log
+    $inicio = if ($ConComplementos) { @() } else { @('--factory-startup') }
+    & $blender --background @inicio --python-exit-code 1 --python $ruta -- @Arguments *> $log
     $codigo = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     Get-Content $log | Where-Object { $_ -like 'LITORAL*' } | ForEach-Object { Write-Host "  $_" }

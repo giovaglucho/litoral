@@ -197,29 +197,39 @@ namespace Litoral.Editor
 
         private static GameObject BuildPrefab()
         {
-            Dictionary<string, Material> materials = BuildMaterials();
+            // H1.2: si está el personaje propio (tools/modelar.ps1 -Que personaje) se usa ese;
+            // si no, el provisorio de Quaternius.
+            bool own = System.IO.File.Exists(OwnArtImporter.CharacterModelPath);
+            string modelPath = own ? OwnArtImporter.PrepareCharacter() : BodyPath;
 
-            var bodyModel = AssetDatabase.LoadAssetAtPath<GameObject>(BodyPath);
+            var bodyModel = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             var root = new GameObject("Personaje");
             var body = (GameObject)PrefabUtility.InstantiatePrefab(bodyModel);
             PrefabUtility.UnpackPrefabInstance(body, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             body.name = "Modelo";
             body.transform.SetParent(root.transform, false);
-            // El modelo viene mirando hacia -Z; en Litoral "adelante" es +Z.
-            body.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-
             Dictionary<string, Transform> bones = body.GetComponentsInChildren<Transform>()
                 .GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
-            foreach (string hairPath in HairPaths) AttachSkinnedPart(hairPath, body.transform, bones);
 
-            foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>())
+            // Las animaciones (humanoides) conservan la orientación con que se grabaron, mirando hacia -Z;
+            // en Litoral "adelante" es +Z. Vale para cualquier modelo que las use.
+            body.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            if (!own)
             {
-                renderer.sharedMaterials = renderer.sharedMaterials.Select(m => PickMaterial(m, materials)).ToArray();
-                if (renderer is SkinnedMeshRenderer skinned) skinned.updateWhenOffscreen = true;
+                Dictionary<string, Material> materials = BuildMaterials();
+                foreach (string hairPath in HairPaths) AttachSkinnedPart(hairPath, body.transform, bones);
+                foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>())
+                {
+                    renderer.sharedMaterials = renderer.sharedMaterials.Select(m => PickMaterial(m, materials)).ToArray();
+                }
+            }
+            foreach (SkinnedMeshRenderer skinned in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                skinned.updateWhenOffscreen = true;
             }
 
             Animator animator = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();
-            animator.avatar = AssetDatabase.LoadAllAssetsAtPath(BodyPath).OfType<Avatar>().First();
+            animator.avatar = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Avatar>().First();
             animator.applyRootMotion = false;
             body.AddComponent<LocomotionClipSpeeds>();
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;

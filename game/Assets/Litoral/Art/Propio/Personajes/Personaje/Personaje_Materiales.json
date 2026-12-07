@@ -1,0 +1,95 @@
+{
+  "materiales": [
+    {
+      "nombre": "Personaje_Ropa",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "lisura": 0.0,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_color": "Personaje_Ropa_Color.png",
+      "tex_normal": "Personaje_Ropa_Normal.png",
+      "tex_oclusion": "Personaje_Ropa_Oclusion.png",
+      "tex_mascara": "Personaje_Ropa_Mascara.png"
+    },
+    {
+      "nombre": "Personaje_Piel",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "lisura": 0.38,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_color": "Personaje_Piel_Color.png",
+      "recorte": false,
+      "doble_cara": false
+    },
+    {
+      "nombre": "Personaje_Pelo",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "lisura": 0.3,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_color": "Personaje_Pelo_Color.png",
+      "recorte": true,
+      "doble_cara": true
+    },
+    {
+      "nombre": "Personaje_Cejas",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "lisura": 0.2,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_color": "Personaje_Cejas_Color.png",
+      "recorte": true,
+      "doble_cara": true
+    },
+    {
+      "nombre": "Personaje_Pestanas",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "lisura": 0.2,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_color": "Personaje_Pestanas_Color.png",
+      "recorte": true,
+      "doble_cara": true
+    },
+    {
+      "nombre": "Personaje_Ojos",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "lisura": 0.85,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_color": "Personaje_Ojos_Color.png",
+      "recorte": false,
+      "doble_cara": false
+    }
+  ]
+}

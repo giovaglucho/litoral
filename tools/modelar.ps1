@@ -3,8 +3,9 @@
 #                             fotos de control en builds/arte/auto/
 #   modelar.ps1 -Que esquina -> esquina de la Ciudad: texturas, carteles y FBX en game/Assets/Litoral/Art/Propio/Ciudad/Esquina/,
 #                               fotos de control en builds/arte/esquina/
+#   modelar.ps1 -Que personaje -> personaje vestido (cuerpo MPFB + ropa propia), fotos en builds/arte/personaje/
 param(
-    [ValidateSet('auto', 'esquina')] [string] $Que = 'auto'
+    [ValidateSet('auto', 'esquina', 'personaje')] [string] $Que = 'auto'
 )
 . (Join-Path $PSScriptRoot 'blender-common.ps1')
 
@@ -14,6 +15,7 @@ New-Item -ItemType Directory -Force -Path $salida | Out-Null
 switch ($Que) {
     'auto'    { Invoke-Blender -Script 'auto.py' -Arguments @($salida) }
     'esquina' { Invoke-Blender -Script 'ciudad.py' -Arguments @($salida) }
+    'personaje' { Invoke-Blender -Script 'personaje.py' -Arguments @($salida) -ConComplementos }
 }
 
 # Hoja de contactos con las vistas (necesita ffmpeg)

@@ -6,7 +6,7 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. H0 y **H1.1 aprobados** por el supervisor.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** H1.2 — prueba de arte semirrealista. Plan aprobado (sesión 8): Blender portátil manejado por scripts (`tools/blender/`), primero el auto solo con imágenes girando (prueba chica), después esquina con ochava y personaje (cuerpo base MPFB + ropa propia), build con recorrido que mide FPS y `.zip` para medir en una notebook.
+- **Tarea en curso:** H1.2 — prueba de arte semirrealista. Plan aprobado (sesión 8): Blender portátil manejado por scripts (`tools/blender/`), primero el auto solo con imágenes girando (prueba chica), después esquina con ochava y personaje (cuerpo base MPFB + ropa propia), build con recorrido que mide FPS y `.zip` para medir en una notebook. **Hecho; falta medir en la notebook y el OK del supervisor.**
 - **Próxima tarea:** H1.3 — robo al kiosco.
 - **Build para probar:** `builds/Litoral-0.2.0-h1.1-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`. Video de la demo: `builds/demo-movimiento.mp4`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
@@ -49,6 +49,12 @@
 - **Resultado en la PC del supervisor** (RTX 5060, Ryzen 5 4500, 16 GB, 1920×1080 pantalla completa, sin límite): promedio ~800 FPS, 1 % más lento ~450 FPS.
 - MPFB 2.0.18 (complemento de Blender para cuerpos humanos; herramienta GPL, lo que exporta es CC0) instalado en el Blender portátil con permiso del supervisor. Prueba sin ventana OK (cuerpo de ~37.000 triángulos + esqueleto "game_engine" de 53 huesos). Falta: el paquete de piel/ojos/pelo CC0 (267 MB) necesita permiso aparte.
 - Build 0.3.0-h1.2 y `builds/Litoral-0.3.0-h1.2-2026-12-07.zip` (59,9 MB) para medir en la notebook.
+- Supervisor: "sí, bajalo". Paquete CC0 de MakeHuman (piel, ojos, cejas, pelo; 267 MB, suma SHA256 B542127A…0107) instalado en la carpeta de datos de MPFB, fuera del repo. Registrado en `docs/LICENCIAS.md`.
+- Personaje vestido (`tools/blender/personaje.py`, `modelar.ps1 -Que personaje`, ~2 min): varón adulto de MPFB (malla simplificada, esqueleto "game_engine") con ropa propia hecha por script: remera y jean salen de la zona del cuerpo que cubren (infladas, suavizadas, con borde y el mismo pesado de huesos); zapatillas de lona armadas por cortes alrededor del pie. Se borra la piel tapada por la ropa. Texturas de tela horneadas en un solo juego de 2048. ~30.000 triángulos en total.
+- Unity: el personaje entra como humanoide y reemplaza al provisorio de Quaternius en todas las escenas (mismas animaciones). Dos personas paradas en la vereda del kiosco de `PruebaArte`; capturas 06 y 07.
+- FPS con los dos personajes: promedio ~640, 1 % más lento ~240 (antes ~800/450 sin gente). Sigue sobrando margen.
+- Arreglado: `video-demo.ps1` volvió a andar (con `-demo` el juego salta a la pista de movimiento, que ahora es la segunda escena).
+- Para mejorar más adelante (no bloquea): escote algo profundo, árboles con hojas en tarjetas, más variedad de personajes.
 ### 2026-12-07 (sesión 7, cierre H1.1)
 - H1.1 aprobado por el supervisor.
 ### 2026-12-07 (sesión 7, H1.1)

@@ -17,7 +17,7 @@ Proyecto Unity con build Web: repositorio, reglas, ensamblados, reloj de simulac
 
 ## H1 — Pruebas de validación (descartables)
 1. **Movimiento**: 3ra persona, cámara al hombro, correr, saltar, agacharse, en el proyecto nuevo. ✅ aprobado (2026-12-07), hecho de cero.
-2. **Arte semirrealista**: una esquina de la Ciudad con un auto de gama baja y un personaje modelados en Blender a partir de fotos (sin logos). Medir FPS en la PC del supervisor y en una notebook.
+2. **Arte semirrealista**: una esquina de la Ciudad con un auto de gama baja y un personaje modelados en Blender a partir de fotos (sin logos). Medir FPS en la PC del supervisor y en una notebook. Hecho (2026-12-07): auto, esquina con ochava y personaje vestido; ~640 FPS de promedio en la PC del supervisor. Falta: medir en la notebook y aprobación del supervisor.
 3. **Robo**: un kiosco con panel de alarma afuera, empleado con manos arriba, caja registradora (mantener tecla) y un policía IA simple que llega.
 Resultado: decisión de seguir o ajustar estilo.
 

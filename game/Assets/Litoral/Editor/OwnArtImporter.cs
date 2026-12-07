@@ -37,7 +37,12 @@ namespace Litoral.Editor
             public string tex_normal;
             public string tex_oclusion;
             public string tex_mascara;
+            public bool recorte;
+            public bool doble_cara;
         }
+
+        public const string CharacterFolder = "Assets/Litoral/Art/Propio/Personajes/Personaje";
+        public const string CharacterModelPath = CharacterFolder + "/Personaje.fbx";
 
         public const string CornerFolder = "Assets/Litoral/Art/Propio/Ciudad/Esquina";
         public const string CornerPrefabPath = CornerFolder + "/Esquina.prefab";
@@ -62,8 +67,40 @@ namespace Litoral.Editor
             });
         }
 
+        /// <summary>
+        /// El personaje propio (cuerpo MPFB + ropa propia, tools/blender/personaje.py) como humanoide,
+        /// para que use las mismas animaciones que el provisorio. Devuelve la ruta del modelo.
+        /// </summary>
+        public static string PrepareCharacter()
+        {
+            PrepareModel(CharacterFolder, "Personaje", importer =>
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            });
+            return CharacterModelPath;
+        }
+
         private static GameObject Import(string folder, string name, string prefabPath, string referenceChild,
             Vector3 referencePosition, Action<GameObject> configure)
+        {
+            (string modelPath, int materialCount) = PrepareModel(folder, name, null);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            var root = new GameObject(name);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            instance.transform.SetParent(root.transform, false);
+            AlignToForward(instance, referenceChild, referencePosition);
+            configure?.Invoke(root);
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            UnityEngine.Object.DestroyImmediate(root);
+            Debug.Log($"[Litoral] Arte importado: {prefabPath} ({materialCount} materiales)");
+            return prefab;
+        }
+
+        /// <summary>Arma los materiales URP desde el JSON y configura el FBX para usarlos.</summary>
+        private static (string modelPath, int materialCount) PrepareModel(string folder, string name,
+            Action<ModelImporter> setup)
         {
             string modelPath = $"{folder}/{name}.fbx";
             string jsonPath = $"{folder}/{name}_Materiales.json";
@@ -94,19 +131,9 @@ namespace Litoral.Editor
             {
                 importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), materialName), material);
             }
+            setup?.Invoke(importer);
             importer.SaveAndReimport();
-
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
-            var root = new GameObject(name);
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
-            instance.transform.SetParent(root.transform, false);
-            AlignToForward(instance, referenceChild, referencePosition);
-            configure?.Invoke(root);
-
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-            UnityEngine.Object.DestroyImmediate(root);
-            Debug.Log($"[Litoral] Arte importado: {prefabPath} ({list.materiales.Length} materiales)");
-            return prefab;
+            return (modelPath, list.materiales.Length);
         }
 
         /// <summary>Gira el modelo sobre Y para que la pieza de referencia quede donde dice el diseño.</summary>
@@ -179,6 +206,18 @@ namespace Litoral.Editor
             material.renderQueue = transparent ? (int)RenderQueue.Transparent : -1;
             material.SetShaderPassEnabled("DepthOnly", !transparent);
             material.SetShaderPassEnabled("ShadowCaster", !transparent);
+
+            // Pelo, cejas y pestañas: recorte por alfa y sin descartar la cara de atrás
+            material.SetFloat("_AlphaClip", spec.recorte ? 1f : 0f);
+            material.SetFloat("_Cutoff", 0.5f);
+            SetKeyword(material, "_ALPHATEST_ON", spec.recorte);
+            if (spec.recorte && !transparent)
+            {
+                material.SetOverrideTag("RenderType", "TransparentCutout");
+                material.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            material.SetFloat("_Cull", spec.doble_cara ? (float)CullMode.Off : (float)CullMode.Back);
+            material.doubleSidedGI = spec.doble_cara;
 
             EditorUtility.SetDirty(material);
             return material;

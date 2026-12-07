@@ -40,6 +40,12 @@ namespace Litoral.Client.Pruebas
 
         private void Start()
         {
+            // La demo grabada (tools/video-demo.ps1) es de la pista de movimiento, la segunda escena
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-demo") >= 0)
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(1);
+                return;
+            }
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             exitAfterLap = Array.IndexOf(Environment.GetCommandLineArgs(), "-benchmark") >= 0;
