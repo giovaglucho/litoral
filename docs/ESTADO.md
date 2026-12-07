@@ -6,8 +6,8 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. H0 y **H1.1 aprobados** por el supervisor.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** ninguna; H1.2 arranca cuando el supervisor dé la orden.
-- **Próxima tarea:** H1.2 — prueba de arte semirrealista (esquina de la Ciudad, auto de gama baja y personaje en Blender).
+- **Tarea en curso:** H1.2 — prueba de arte semirrealista. Plan aprobado (sesión 8): Blender portátil manejado por scripts (`tools/blender/`), primero el auto solo con imágenes girando (prueba chica), después esquina con ochava y personaje (cuerpo base MPFB + ropa propia), build con recorrido que mide FPS y `.zip` para medir en una notebook.
+- **Próxima tarea:** H1.3 — robo al kiosco.
 - **Build para probar:** `builds/Litoral-0.2.0-h1.1-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`. Video de la demo: `builds/demo-movimiento.mp4`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
@@ -36,6 +36,11 @@
 - Restos de la etapa web en la PC y en GitHub (no molestan): la regla de firewall del puerto 8080 para redes privadas (se borra con `tools/habilitar-red.ps1 -Remove`, recuperándolo de la etiqueta `etapa-web`) y la página de GitHub Pages con la costanera. Decidir si se bajan.
 
 ## Bitácora
+### 2026-12-07 (sesión 8, H1.2 — prueba chica del auto)
+- Blender 5.3 portátil oficial (zip de blender.org, suma de control verificada) en `D:\Code\herramientas\blender-5.3.0-windows-x64\` (fuera del repo). El de la Microsoft Store no acepta scripts por consola.
+- `tools/blender-common.ps1` (busca Blender; `LITORAL_BLENDER` para otra ruta) y `tools/modelar.ps1 -Que auto` (genera el modelo y 8 vistas en `builds/arte/auto/`, más una hoja con todas).
+- `tools/blender/auto_gama_baja.py`: hatchback chico de 3 puertas, fines de los 70 a los 90, todo paramétrico: carrocería por cortes transversales con juntas de puertas, capó y portón; pasarruedas; vidrios; interior (tablero, volante a la izquierda, butacas, banqueta); ruedas 145/80 R13 con llanta de chapa; paragolpes de goma, ópticas rectangulares, parrilla de listones, patentes lisas. Sin logos. ~19.000 triángulos.
+- Pendiente para que sea "semirrealista": texturas horneadas con desgaste (raspones, óxido, tierra), reflejos con cielo real y verlo en Unity.
 ### 2026-12-07 (sesión 7, cierre H1.1)
 - H1.1 aprobado por el supervisor.
 ### 2026-12-07 (sesión 7, H1.1)

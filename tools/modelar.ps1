@@ -1,0 +1,22 @@
+# Genera modelos y renders con Blender por script (sin abrir ventanas).
+#   modelar.ps1 -Que auto      -> renders del auto girando en builds/arte/auto/
+param(
+    [ValidateSet('auto')] [string] $Que = 'auto'
+)
+. (Join-Path $PSScriptRoot 'blender-common.ps1')
+
+$salida = Join-Path $RepoRoot "builds\arte\$Que"
+New-Item -ItemType Directory -Force -Path $salida | Out-Null
+
+switch ($Que) {
+    'auto' { Invoke-Blender -Script 'render_auto.py' -Arguments @($salida) }
+}
+
+# Hoja de contactos con las vistas (necesita ffmpeg)
+$ffmpeg = Get-Command ffmpeg -ErrorAction SilentlyContinue
+if ($ffmpeg) {
+    $hoja = Join-Path $salida "$Que-vistas.jpg"
+    & $ffmpeg.Source -y -loglevel error -i (Join-Path $salida 'vista-%02d.png') -vf 'scale=640:-1,tile=2x4' -frames:v 1 -q:v 3 $hoja
+    Write-Host "Hoja de vistas: $hoja" -ForegroundColor Green
+}
+Write-Host "Listo: $salida" -ForegroundColor Green
