@@ -61,3 +61,6 @@ video/
 
 # Builds de escritorio (tools/build-windows.ps1)
 /builds/
+
+# Caché de Python de los scripts de Blender
+__pycache__/
