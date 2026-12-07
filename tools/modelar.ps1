@@ -1,5 +1,6 @@
-# Genera modelos y renders con Blender por script (sin abrir ventanas).
-#   modelar.ps1 -Que auto      -> renders del auto girando en builds/arte/auto/
+﻿# Genera modelos y renders con Blender por script (sin abrir ventanas).
+#   modelar.ps1 -Que auto  -> auto de gama baja: texturas horneadas y FBX en game/Assets/Litoral/Art/Propio/Vehiculos/,
+#                             fotos de control en builds/arte/auto/
 param(
     [ValidateSet('auto')] [string] $Que = 'auto'
 )
@@ -9,7 +10,7 @@ $salida = Join-Path $RepoRoot "builds\arte\$Que"
 New-Item -ItemType Directory -Force -Path $salida | Out-Null
 
 switch ($Que) {
-    'auto' { Invoke-Blender -Script 'render_auto.py' -Arguments @($salida) }
+    'auto' { Invoke-Blender -Script 'auto.py' -Arguments @($salida) }
 }
 
 # Hoja de contactos con las vistas (necesita ffmpeg)

@@ -28,7 +28,22 @@ namespace Litoral.Editor.Urp
             Debug.Log("[Litoral] Proyecto configurado.");
         }
 
-        private static void ConfigureUrp()
+        /// <summary>Calidad de escritorio: sombras nítidas hasta 80 m en 4 cascadas, suaves, y MSAA x4.</summary>
+        private static void ApplyDesktopQuality(UniversalRenderPipelineAsset pipeline)
+        {
+            pipeline.shadowDistance = 80f;
+            pipeline.shadowCascadeCount = 4;
+            pipeline.msaaSampleCount = 4;
+            pipeline.supportsHDR = true;
+            var serialized = new SerializedObject(pipeline);
+            serialized.FindProperty("m_MainLightShadowmapResolution").intValue = 4096;
+            serialized.FindProperty("m_AdditionalLightsShadowmapResolution").intValue = 2048;
+            serialized.FindProperty("m_SoftShadowsSupported").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pipeline);
+        }
+
+        public static void ConfigureUrp()
         {
             EditorFolders.Ensure(SettingsFolder);
 
@@ -41,6 +56,7 @@ namespace Litoral.Editor.Urp
                 AssetDatabase.CreateAsset(pipeline, PipelinePath);
             }
 
+            ApplyDesktopQuality(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             int current = QualitySettings.GetQualityLevel();
             for (int i = 0; i < QualitySettings.names.Length; i++)

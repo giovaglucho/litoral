@@ -1,0 +1,148 @@
+{
+  "materiales": [
+    {
+      "nombre": "Auto_Carroceria",
+      "color": [1.0, 1.0, 1.0],
+      "tex_color": "AutoGamaBaja_Carroceria_Color.png",
+      "lisura": 0.5,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_normal": "AutoGamaBaja_Carroceria_Normal.png",
+      "tex_oclusion": "AutoGamaBaja_Carroceria_Oclusion.png",
+      "tex_mascara": "AutoGamaBaja_Carroceria_Mascara.png"
+    },
+    {
+      "nombre": "Auto_Vidrio",
+      "color": [
+        0.029999999329447746,
+        0.03999999910593033,
+        0.04500000178813934
+      ],
+      "lisura": 0.95,
+      "metal": 0.0,
+      "alfa": 0.62,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Tela",
+      "color": [
+        0.04500000178813934,
+        0.03999999910593033,
+        0.03799999877810478
+      ],
+      "lisura": 0.05,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Caucho",
+      "color": [
+        0.017999999225139618,
+        0.017999999225139618,
+        0.017999999225139618
+      ],
+      "lisura": 0.12,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_LlantaChapa",
+      "color": [
+        0.3499999940395355,
+        0.36000001430511475,
+        0.3700000047683716
+      ],
+      "lisura": 0.55,
+      "metal": 0.8,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Cromo",
+      "color": [
+        0.550000011920929,
+        0.550000011920929,
+        0.550000011920929
+      ],
+      "lisura": 0.75,
+      "metal": 1.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Plastico",
+      "color": [
+        0.02500000037252903,
+        0.02500000037252903,
+        0.02500000037252903
+      ],
+      "lisura": 0.4,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Faro",
+      "color": [
+        0.699999988079071,
+        0.7200000286102295,
+        0.75
+      ],
+      "lisura": 0.92,
+      "metal": 0.3,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Rojo",
+      "color": [
+        0.44999998807907104,
+        0.019999999552965164,
+        0.014999999664723873
+      ],
+      "lisura": 0.85,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Ambar",
+      "color": [
+        0.6000000238418579,
+        0.25,
+        0.019999999552965164
+      ],
+      "lisura": 0.85,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Patente",
+      "color": [
+        0.6200000047683716,
+        0.6200000047683716,
+        0.5799999833106995
+      ],
+      "lisura": 0.5,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    },
+    {
+      "nombre": "Auto_Goma",
+      "color": [
+        0.012000000104308128,
+        0.012000000104308128,
+        0.012000000104308128
+      ],
+      "lisura": 0.3,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true
+    }
+  ]
+}

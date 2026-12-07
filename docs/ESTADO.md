@@ -40,7 +40,9 @@
 - Blender 5.3 portátil oficial (zip de blender.org, suma de control verificada) en `D:\Code\herramientas\blender-5.3.0-windows-x64\` (fuera del repo). El de la Microsoft Store no acepta scripts por consola.
 - `tools/blender-common.ps1` (busca Blender; `LITORAL_BLENDER` para otra ruta) y `tools/modelar.ps1 -Que auto` (genera el modelo y 8 vistas en `builds/arte/auto/`, más una hoja con todas).
 - `tools/blender/auto_gama_baja.py`: hatchback chico de 3 puertas, fines de los 70 a los 90, todo paramétrico: carrocería por cortes transversales con juntas de puertas, capó y portón; pasarruedas; vidrios; interior (tablero, volante a la izquierda, butacas, banqueta); ruedas 145/80 R13 con llanta de chapa; paragolpes de goma, ópticas rectangulares, parrilla de listones, patentes lisas. Sin logos. ~19.000 triángulos.
-- Pendiente para que sea "semirrealista": texturas horneadas con desgaste (raspones, óxido, tierra), reflejos con cielo real y verlo en Unity.
+- Supervisor: "seguí así". Desgaste procedural (`tools/blender/desgaste.py`: óxido en bordes y zócalos, pintura saltada, rayones, sol arriba, tierra en rincones, abolladuras) horneado con Cycles en la RTX 5060 (`horneado.py`): 4 texturas de 2048 (color, máscara de lisura, normales, oclusión). `modelar.ps1 -Que auto` tarda ~3 min y exporta FBX + texturas + JSON de materiales a `game/Assets/Litoral/Art/Propio/Vehiculos/AutoGamaBaja/`.
+- Unity: `OwnArtImporter` (arma materiales URP desde el JSON, los asigna al FBX y endereza el modelo solo), escena `PruebaArte` y capturas desde el editor con `tools/prueba-arte.ps1` → `builds/arte/unity/`.
+- Calidad de escritorio en URP: sombras de 4096 en 4 cascadas hasta 80 m, suaves, MSAA x4.
 ### 2026-12-07 (sesión 7, cierre H1.1)
 - H1.1 aprobado por el supervisor.
 ### 2026-12-07 (sesión 7, H1.1)

@@ -8,6 +8,7 @@ import bpy
 from mathutils import Vector
 
 import comun
+import desgaste
 
 # ---------------------------------------------------------------- diseño (metros)
 LARGO = 3.62
@@ -323,7 +324,7 @@ def detalles(col, mats):
 
 def construir(col, color_pintura=(0.10, 0.19, 0.27)):
     pintura = comun.material("Auto_Pintura", color_pintura, 0.38)
-    comun.suciedad_abajo(pintura)
+    desgaste.pintura_gastada(pintura, color_pintura)
     vidrio = comun.material("Auto_Vidrio", (0.03, 0.04, 0.045), 0.05, alfa=0.62)
     junta = comun.material("Auto_Junta", (0.01, 0.01, 0.01), 0.8)
     bajo = comun.material("Auto_Bajo", (0.035, 0.032, 0.03), 0.9)

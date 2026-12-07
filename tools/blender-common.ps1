@@ -1,4 +1,4 @@
-# Funciones para correr Blender sin ventana desde los scripts de tools/. No se ejecuta solo.
+﻿# Funciones para correr Blender sin ventana desde los scripts de tools/. No se ejecuta solo.
 # Se usa la versión portátil oficial (la de la Microsoft Store no acepta scripts por consola).
 $ErrorActionPreference = 'Stop'
 
