@@ -1,100 +1,96 @@
 using Litoral.Client.Barrio;
 using Litoral.Client.Heists;
-using Litoral.Client.Police;
 using Litoral.Simulation.Custody;
+using Litoral.Client.Interface;
 using UnityEngine;
 
 namespace Litoral.Client.Custody
 {
     /// <summary>
-    /// H2.7: barras de rendirse y de "te están esposando", el aviso de manos arriba y el parte
-    /// (en blanco y negro: qué perdiste y por qué, y dónde reaparecer).
+    /// H2.7: el parte (la pantalla en blanco y negro: qué perdiste y por qué, y dónde reaparecer), con el estilo
+    /// de la pantalla de juego (H2.8). Las barras de rendirse y de "te están esposando" las dibuja <see cref="GameHud"/>.
     /// </summary>
     public sealed class CustodyHud : MonoBehaviour
     {
-        [SerializeField] private CustodyController custody;
-        [SerializeField] private PoliceController police;
-        [SerializeField] private NeighborhoodHud hud;
+        private const float Width = 640f;
 
-        private GUIStyle panel;
-        private GUIStyle title;
-        private GUIStyle heading;
-        private GUIStyle body;
-        private GUIStyle option;
-        private GUIStyle optionOff;
-        private GUIStyle small;
-        private GUIStyle tag;
-        private Texture2D shade;
-        private Texture2D barBack;
-        private Texture2D barFill;
-        private Texture2D cuffFill;
-        private Texture2D tagColor;
+        [SerializeField] private CustodyController custody;
+        [SerializeField] private NeighborhoodHud hud;
 
         private void OnGUI()
         {
-            if (custody.State == null || (hud != null && hud.Hidden)) return;
+            if (custody.State == null || !custody.State.InReport || (hud != null && hud.Hidden)) return;
             GUI.depth = -10;
-            EnsureStyles();
+            HudKit.Begin();
             RobberCustody state = custody.State;
-
-            if (state.InReport)
-            {
-                DrawReport(state);
-                return;
-            }
-
-            if (state.HoldInProgress)
-            {
-                string label = state.Status == CustodyStatus.Free ? "Levantando las manos…" : "Bajando las manos…";
-                Bar(label, state.HoldProgress, barFill, Screen.height * 0.68f);
-            }
-            if (state.Status == CustodyStatus.Surrendered)
-            {
-                var area = new Rect(Screen.width / 2f - 210f, 58f, 420f, 30f);
-                GUI.DrawTexture(area, tagColor);
-                GUI.Label(area, "MANOS ARRIBA · mantené X para bajarlas", tag);
-            }
-            if (police != null && police.Force != null && police.Force.ArrestProgress > 0f && police.Tuning != null)
-            {
-                float progress = Mathf.Clamp01(police.Force.ArrestProgress / Mathf.Max(police.Tuning.ArrestSeconds, 0.01f));
-                Bar("TE ESTÁN ESPOSANDO", progress, cuffFill, Screen.height * 0.58f);
-            }
-        }
-
-        private void DrawReport(RobberCustody state)
-        {
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), shade);
             ArrestReport report = state.Report;
-            float width = 640f;
-            var area = new Rect(Screen.width / 2f - width / 2f, Screen.height / 2f - 210f, width, 420f);
-            GUI.Box(area, GUIContent.none, panel);
-            GUILayout.BeginArea(new Rect(area.x + 28, area.y + 18, area.width - 56, area.height - 30));
-            GUILayout.Label("PARTE", small);
-            GUILayout.Label(state.Status == CustodyStatus.Fallen ? "CAÍSTE" : "ESPOSADO", title);
-            GUILayout.Space(6);
-            GUILayout.Label(Reason(report.Reason), body);
-            GUILayout.Space(10);
-            GUILayout.Label("Qué perdiste", heading);
-            GUILayout.Label(Lost(report), body);
-            if (report.FameAfter != report.FameBefore)
-                GUILayout.Label($"Fama: de {report.FameBefore} a {report.FameAfter}.", body);
-            GUILayout.Label("Ya no sos ladrón: para volver a robar, ponete otra vez el pasamontañas en la Ciudad.", body);
-            GUILayout.Space(14);
-            GUILayout.Label("Dónde reaparecer", heading);
+            HudKit.Fill(new Rect(0f, 0f, HudKit.W, HudKit.H), new Color(0f, 0f, 0f, 0.35f));
+
+            GUIStyle tag = HudKit.Text(13, true, true);
+            GUIStyle title = HudKit.Text(44, true, false);
+            GUIStyle heading = HudKit.Text(13, true, true);
+            GUIStyle body = HudKit.Text(16, false, false, TextAnchor.UpperLeft, true);
+            GUIStyle strong = HudKit.Text(16, true, false, TextAnchor.UpperLeft, true);
+            GUIStyle small = HudKit.Text(13, false, false, TextAnchor.UpperLeft, true);
+            float inner = Width - 64f;
+
+            string lost = Lost(report);
+            string fame = report.FameAfter != report.FameBefore ? $"Fama: de {report.FameBefore} a {report.FameAfter}." : null;
+            const string role = "Ya no sos ladrón: para volver a robar, ponete otra vez el pasamontañas en la Ciudad.";
+            float lostHeight = HudKit.Height(lost, body, inner) + (fame != null ? HudKit.Height(fame, body, inner) : 0f)
+                + HudKit.Height(role, body, inner);
+            float height = 28f + 18f + 54f + 40f + 22f + lostHeight + 6f + 20f + 24f + (state.Choice == null ? 84f : 26f) + 28f;
+            var rect = new Rect((HudKit.W - Width) / 2f, (HudKit.H - height) / 2f, Width, height);
+            HudKit.Panel(rect, HudKit.InkSolid, 14);
+            float x = rect.x + 32f;
+            float y = rect.y + 28f;
+
+            HudKit.Label(new Rect(x, y, inner, 18f), "PARTE", tag, HudKit.CreamDim);
+            y += 18f;
+            HudKit.Label(new Rect(x, y, inner, 52f), state.Status == CustodyStatus.Fallen ? "CAÍSTE" : "ESPOSADO", title, HudKit.Cream);
+            y += 54f;
+            HudKit.Label(new Rect(x, y, inner, 24f), Reason(report.Reason), body, HudKit.Cream);
+            y += 40f;
+
+            HudKit.Label(new Rect(x, y, inner, 18f), "QUÉ PERDISTE", heading, HudKit.CreamDim);
+            y += 22f;
+            y = Paragraph(x, y, inner, lost, strong, HudKit.Cream);
+            if (fame != null) y = Paragraph(x, y, inner, fame, body, HudKit.Cream);
+            y = Paragraph(x, y, inner, role, body, HudKit.CreamDim);
+            y += 20f;
+
+            HudKit.Label(new Rect(x, y, inner, 18f), "DÓNDE REAPARECER", heading, HudKit.CreamDim);
+            y += 24f;
             if (state.Choice == null)
             {
                 bool ready = state.ReportTimer >= custody.Tuning.ReportSeconds;
-                GUILayout.Label("1 · Tu base — todavía no tenés", optionOff);
-                GUILayout.Label("2 · El Parador (Enter)", ready ? option : optionOff);
+                Option(x, y, "1", "Tu base", "todavía no tenés", false);
+                Option(x, y + 30f, "2", "El Parador", "Enter", ready);
                 float auto = Mathf.Max(0f, custody.Tuning.AutoChooseSeconds - state.ReportTimer);
-                GUILayout.Label(ready ? $"Si no elegís, vas al Parador en {Mathf.CeilToInt(auto)} s." : "Leé el parte…", small);
+                HudKit.Label(new Rect(x, y + 64f, inner, 18f),
+                    ready ? $"Si no elegís, vas al Parador en {Mathf.CeilToInt(auto)} s." : "Leé el parte…", small, HudKit.CreamDim);
             }
             else
             {
                 string place = state.Choice == RespawnPlace.Base ? "tu base" : "el Parador";
-                GUILayout.Label($"Reaparecés en {place} en {Mathf.CeilToInt(state.RespawnTimer)} s.", option);
+                HudKit.Label(new Rect(x, y, inner, 24f), $"Reaparecés en {place} en {Mathf.CeilToInt(state.RespawnTimer)} s.", strong, HudKit.Cream);
             }
-            GUILayout.EndArea();
+        }
+
+        private static float Paragraph(float x, float y, float width, string text, GUIStyle style, Color color)
+        {
+            float height = HudKit.Height(text, style, width);
+            HudKit.Label(new Rect(x, y, width, height), text, style, color);
+            return y + height + 2f;
+        }
+
+        private static void Option(float x, float y, string key, string name, string detail, bool enabled)
+        {
+            HudKit.Key(new Rect(x, y + 1f, 26f, 24f), key, enabled);
+            GUIStyle style = HudKit.Text(16, true, false, TextAnchor.MiddleLeft);
+            float width = HudKit.Width(name, style);
+            HudKit.Label(new Rect(x + 38f, y, width + 4f, 26f), name, style, enabled ? HudKit.Cream : HudKit.CreamDim);
+            HudKit.Label(new Rect(x + 48f + width, y, 300f, 26f), detail, HudKit.Text(13, false, false, TextAnchor.MiddleLeft), HudKit.CreamDim);
         }
 
         private static string Reason(ArrestReason reason)
@@ -115,50 +111,6 @@ namespace Litoral.Client.Custody
             if (report.LostItems == 0) return $"{ShopHeistController.Money(report.LostCash)} en efectivo (lo secuestró la policía).";
             if (report.LostCash == 0) return $"La mochila con {items} (valían {ShopHeistController.Money(report.LostValue)}).";
             return $"{ShopHeistController.Money(report.LostCash)} en efectivo y la mochila con {items}: {ShopHeistController.Money(report.LostValue)} en total.";
-        }
-
-        private void Bar(string label, float progress, Texture2D fill, float y)
-        {
-            var area = new Rect(Screen.width / 2f - 200f, y, 400f, 62f);
-            GUI.Box(area, GUIContent.none, panel);
-            GUI.Label(new Rect(area.x + 14, area.y + 6, area.width - 28, 24), label, body);
-            var bar = new Rect(area.x + 14, area.y + 36, area.width - 28, 12);
-            GUI.DrawTexture(bar, barBack);
-            GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(progress), bar.height), fill);
-        }
-
-        private void EnsureStyles()
-        {
-            if (panel != null) return;
-            panel = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 8, 8) };
-            panel.normal.background = Solid(new Color(0.06f, 0.07f, 0.09f, 0.9f));
-            title = new GUIStyle(GUI.skin.label) { fontSize = 40, fontStyle = FontStyle.Bold };
-            title.normal.textColor = Color.white;
-            heading = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold };
-            heading.normal.textColor = new Color(0.85f, 0.85f, 0.85f);
-            body = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true };
-            body.normal.textColor = new Color(0.92f, 0.92f, 0.92f);
-            option = new GUIStyle(body) { fontStyle = FontStyle.Bold };
-            option.normal.textColor = Color.white;
-            optionOff = new GUIStyle(body);
-            optionOff.normal.textColor = new Color(0.5f, 0.5f, 0.5f);
-            small = new GUIStyle(body) { fontSize = 13 };
-            small.normal.textColor = new Color(0.65f, 0.65f, 0.65f);
-            tag = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            tag.normal.textColor = Color.white;
-            shade = Solid(new Color(0f, 0f, 0f, 0.35f));
-            barBack = Solid(new Color(1f, 1f, 1f, 0.15f));
-            barFill = Solid(new Color(0.95f, 0.95f, 0.95f, 0.95f));
-            cuffFill = Solid(new Color(0.9f, 0.2f, 0.15f, 0.95f));
-            tagColor = Solid(new Color(0.15f, 0.3f, 0.6f, 0.9f));
-        }
-
-        private static Texture2D Solid(Color color)
-        {
-            var texture = new Texture2D(1, 1);
-            texture.SetPixel(0, 0, color);
-            texture.Apply();
-            return texture;
         }
     }
 }

@@ -13,6 +13,7 @@ using Litoral.Client.Roles;
 using Litoral.Client.Robo;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using Litoral.Client.Interface;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -158,7 +159,7 @@ namespace Litoral.Editor.Urp
             WireArray(police, "officers", officers);
             WireArray(police, "officerBodies", officerBodies);
             var heistHud = new GameObject("Pantalla del golpe").AddComponent<HeistHud>();
-            Wire(heistHud, ("heist", heist), ("player", character));
+            Wire(heistHud, ("heist", heist));
 
             // H2.4: el reducidor en su furgón, la mochila en grilla y sus ventanas
             FenceSceneBuilder.Parts fenceParts = FenceSceneBuilder.Build(neighborhood, characterPrefab, materials);
@@ -176,13 +177,15 @@ namespace Litoral.Editor.Urp
             Wire(inventory, ("heist", heist), ("fence", fence), ("keyboard", keyboard));
 
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
-            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard), ("heist", heist), ("fence", fence), ("fame", fame), ("police", police), ("custody", custody));
+            Wire(hud, ("keyboard", keyboard));
+            // H2.8: la pantalla de juego según la maqueta (GDD §17)
+            var gameHud = new GameObject("Pantalla de juego").AddComponent<GameHud>();
+            Wire(gameHud, ("screen", hud), ("monitor", monitor), ("roles", roles), ("player", character), ("heist", heist),
+                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("streets", policeSettings));
             var custodyHud = new GameObject("Pantalla de la custodia").AddComponent<CustodyHud>();
-            Wire(custodyHud, ("custody", custody), ("police", police), ("hud", hud));
+            Wire(custodyHud, ("custody", custody), ("hud", hud));
             var policeHud = new GameObject("Pantalla de la policia").AddComponent<PoliceHud>();
             Wire(policeHud, ("police", police), ("hud", hud));
-            var fameHud = new GameObject("Pantalla de la fama").AddComponent<FameHud>();
-            Wire(fameHud, ("fame", fame), ("hud", hud));
             var demo = new GameObject("Demo de roles").AddComponent<RolesDemo>();
             Wire(demo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles));
             var heistDemo = new GameObject("Demo del golpe").AddComponent<HeistDemo>();
