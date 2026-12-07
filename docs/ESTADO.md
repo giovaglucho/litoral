@@ -7,8 +7,9 @@
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
 - **H2 cerrado (2026-12-07):** H2.1 a H2.8 aprobados y cargados en la web de historial (https://giovaglucho.github.io/litoral/; plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
-- **Tarea en curso:** ninguna.
-- **Próxima tarea:** que el supervisor elija con o sin efectos de cámara (comparación en `builds/efectos/`); después arrancar **H3.1, Banco Ribereño** (ver `docs/HITOS.md`). Lista de espera repasada en la sesión 9: las animaciones de costado pasaron a H5.1.
+- **Tarea en curso:** H3.1, Banco Ribereño (prueba chica: reglas de la cuenta y ventanilla y cajero provisorios en el barrio).
+- **Próxima tarea:** con la prueba chica aprobada, el banco de verdad (interior modelado en Blender). Después H3.2, el Parador.
+- **Efectos de cámara:** prendidos en el barrio (tonemapping y bloom), elegidos por el supervisor en la sesión 10 (ADR 0004).
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
 - **Build para probar:** `builds/Litoral-0.12.0-h2.8-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; P mantener = pasamontañas; E / F mantener = acciones del menú junto al objeto; Tab = mochila; junto al furgón: E vender, F mantener = juntar la plata; la fama se ve abajo al centro; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. El kiosco da a la peatonal (manzana 2,1); el furgón arranca en la esquina de abajo a la izquierda del kiosco (cartel naranja "REDUCIDOR" con la distancia) y cada 4 minutos se muda (también atiende en el borde oeste y en el paseo del río). Capturas: `builds/barrio/` (Unity, 11 a 15 = kiosco, 16 a 20 = reducidor), `builds/arte/barrio/` y `builds/arte/furgon/` (Blender). Videos: `builds/demo-rendicion.mp4` (rendición y parte), `builds/demo-policia.mp4` (policía IA), `builds/demo-fama.mp4`, `builds/demo-reducidor.mp4`, `builds/demo-golpe.mp4`, `builds/demo-arresto.mp4`, `builds/demo-roles.mp4`, `builds/demo-robo.mp4`, `builds/demo-movimiento.mp4`.
 - **Comandos nuevos:** `tools/video-demo.ps1 -Golpe -Rendicion` (se rinde, lo esposan, parte en blanco y negro, reaparece). De antes: `-Golpe -Policia [-Semilla N]`, `-Golpe -Fama`, `-Golpe -Reducidor`, `-Golpe`, `-Golpe -Arresto`; opciones del juego `-registro-policia`, `-semilla-policia N`, `-sin-policia`; `tools/modelar.ps1 -Que barrio|furgon`, `tools/prueba-barrio.ps1`.
@@ -36,9 +37,11 @@
 - H2.7 (sesión 9): **sin daño todavía**. La policía IA no lastima: en H2.7 van la rendición (manos arriba), el esposado, el parte en blanco y negro y la reaparición; el derribo queda armado y con tests en la simulación, y se prueba en juego cuando lleguen las armas (H5).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
-- **Efectos de cámara (post-procesado):** estaban apagados desde el arranque (el renderizador se creó por script sin ese dato), así que el tonemapping y el bloom del perfil del barrio (`Pruebas/Arte/PostProceso.asset`) nunca se vieron. **Comparación lista (sesión 9):** `builds/efectos/` (izquierda como hoy, derecha con efectos; se rehace con `NeighborhoodSceneBuilder.BuildAndCapture -efectos <carpeta>`). Con efectos la imagen queda un poco más apagada y con más contraste. **Falta que el supervisor elija**; si dice que sí, es un cambio de una línea (`volume.weight = 1f` en `BuildPostProcessing`) y regenerar la escena.
+- (vacía)
 
 ## Bitácora
+### 2026-12-07 (sesión 10, efectos de cámara)
+- El supervisor vio otra vez la comparación (`builds/efectos/`) y eligió **con efectos**. El volumen del barrio queda en peso 1; la comparación se rehace con `-sin-efectos <carpeta>`. ADR 0004. Escena regenerada, tests en verde, build nueva.
 ### 2026-12-07 (sesión 9, repaso de la lista de espera)
 - Animaciones de costado y para atrás: van en H5.1 (combate). Efectos de cámara: se sacaron las capturas comparadas (`builds/efectos/`); queda la elección del supervisor para la próxima sesión.
 ### 2026-12-07 (sesión 9, cierre de H2)

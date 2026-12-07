@@ -207,14 +207,14 @@ namespace Litoral.Editor.Urp
         {
             Build();
             Capture(GetArgument("-capturas") ?? "../builds/barrio");
-            // Prueba de los efectos de cámara (en espera): las mismas capturas con el perfil del barrio prendido.
-            string withEffects = GetArgument("-efectos");
-            if (withEffects != null)
+            // Comparación de los efectos de cámara: las mismas capturas con el perfil del barrio apagado.
+            string withoutEffects = GetArgument("-sin-efectos");
+            if (withoutEffects != null)
             {
                 Volume volume = GameObject.Find("PostProceso").GetComponent<Volume>();
-                volume.weight = 1f;
-                Capture(withEffects);
                 volume.weight = 0f;
+                Capture(withoutEffects);
+                volume.weight = 1f;
             }
         }
 
@@ -351,9 +351,8 @@ namespace Litoral.Editor.Urp
             var volume = new GameObject("PostProceso").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = profile;
-            // Apagado: el post-procesado recién se activó en H2.7 (para el parte en blanco y negro) y este perfil
-            // (tonemapping y bloom) cambiaría el aspecto ya aprobado del barrio. Se decide aparte.
-            volume.weight = 0f;
+            // Prendido (tonemapping y bloom): el supervisor lo eligió al cerrar H2 (ADR 0004).
+            volume.weight = 1f;
         }
 
         private static void WireArray(Object target, string field, Object[] values)
