@@ -1,6 +1,6 @@
 # Litoral (nombre provisorio)
 
-Juego online gratuito de ladrones contra policías en una ciudad ficticia del Litoral, jugable desde el navegador.
+Juego online gratuito de ladrones contra policías en una ciudad ficticia del Litoral, para escritorio (Windows).
 
 - Diseño: [docs/GDD.md](docs/GDD.md)
 - Hitos: [docs/HITOS.md](docs/HITOS.md)

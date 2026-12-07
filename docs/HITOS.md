@@ -6,9 +6,9 @@ Cada hito termina en algo **jugable en la PC (Windows)** que el supervisor prueb
 **Idea guía:** primero un bucle divertido para **un solo humano** contra jugadores IA; el multijugador llega cuando ese bucle ya divierte. Bases, bandas y territorio, después. **El port a navegador es la última tarea**, si se puede.
 
 ## Etapa anterior (navegador) — archivada
-Proyecto Unity con build Web: repositorio, reglas, ensamblados, reloj de simulación, scripts de build web, GitHub Pages, prueba de rendimiento (costanera, aprobada: PC 60 FPS) y prueba de movimiento en 3ra persona (aprobada). Se archiva al arrancar el proyecto de escritorio; se reutiliza lo que sirva (reloj, movimiento y sus tests).
+Proyecto Unity con build Web: repositorio, reglas, ensamblados, reloj de simulación, scripts de build web, GitHub Pages, prueba de rendimiento (costanera, aprobada: PC 60 FPS) y prueba de movimiento en 3ra persona (aprobada). Archivada en la etiqueta git `etapa-web`; se reutilizaron el reloj, el movimiento y sus tests.
 
-## H0 — Base nueva (escritorio)
+## H0 — Base nueva (escritorio) ✅ hecho (2026-12-07), falta el OK del supervisor
 1. Proyecto **Unity 6 para Windows** desde cero, generado por scripts.
 2. Simulación separada de la presentación (`Litoral.Simulation` sin `UnityEngine`), tests EditMode.
 3. Scripts para compilar el `.exe` y abrirlo; publicar una build para el supervisor.

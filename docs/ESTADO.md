@@ -4,10 +4,11 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Etapa:** diseño cerrado; implementación **en espera de la orden del supervisor**.
+- **Etapa:** implementación, hoja de ruta 3. **H0 hecho** (proyecto de escritorio), **esperando la aprobación del supervisor**.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Próxima tarea (cuando dé la orden):** H0 — proyecto Unity 6 nuevo para **escritorio (Windows)**, desde cero, reutilizando lo que sirva (reloj, movimiento y sus tests); ADR de escritorio y `CLAUDE.md` actualizado (hoy todavía dice "build Web").
-- **Tarea en curso:** ninguna.
+- **Tarea en curso:** ninguna (H0 terminado, falta el OK del supervisor).
+- **Próxima tarea:** H1.1 — movimiento en 3ra persona en el proyecto nuevo (traer muñeco y cámara al hombro desde la etiqueta `etapa-web`).
+- **Build para probar:** `builds/Litoral-0.1.0-h0-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
 - **Si aparecen más videos del género**, falta ver: golpe grande completo de bóveda, coima, construir la base colocando piezas, pelea de bandas por un comercio, producción de punta a punta, abrir la cuenta del banco, el título máximo del servidor.
@@ -31,8 +32,16 @@
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - Medir FPS en una notebook: pasa a la prueba de arte de H1 (escritorio).
+- Restos de la etapa web en la PC y en GitHub (no molestan): la regla de firewall del puerto 8080 para redes privadas (se borra con `tools/habilitar-red.ps1 -Remove`, recuperándolo de la etiqueta `etapa-web`) y la página de GitHub Pages con la costanera. Decidir si se bajan.
 
 ## Bitácora
+### 2026-12-07 (sesión 7, H0)
+- Etapa web archivada en la etiqueta git `etapa-web` (costanera, muñeco, cámara al hombro, build web, GitHub Pages, red de casa) y sacada de la rama principal.
+- Proyecto Unity 6 nuevo para **Windows**, desde cero: `ProjectSettings/` y `Packages/` generados por `tools/setup-project.ps1` con un manifiesto mínimo (URP 17.6, Test Framework 1.8, uGUI y módulos). Todo el código propio en `game/Assets/Litoral/` (Simulation, Client, Editor, Tests, Data, Scenes, Settings).
+- Reutilizados: reloj de 30 Hz, motor de movimiento y sus 13 tests (13/13 en verde), valores de movimiento a pie.
+- Escena de arranque generada por código: nombre, versión `0.1.0-h0`, reloj de la simulación corriendo, Esc para salir. Ventana de 1280×720 redimensionable.
+- Scripts nuevos: `build-windows.ps1` (~1,5 min), `run-windows.ps1` (con `-Captura` saca una foto y se cierra), `publish-build.ps1` (zip de 37 MB en `builds/`, no se sube).
+- ADR 0003 (escritorio primero, navegador al final); `CLAUDE.md` y `README.md` actualizados.
 ### 2026-12-07 (sesión 6, diseño)
 - Análisis del video 3 (39 min, 1080p, partida en solitario): defensa de base perdida, colecciones, eventos con reloj, pago del reducidor sobre la mesa, elección de dónde reaparecer, contenedores para esconderse. Guardado fuera del repo.
 - Investigación de qué puede hacer cada rol y de los vehículos del género (fuera del repo).

@@ -1,13 +1,13 @@
 # Litoral (nombre provisorio) — reglas del proyecto
 
-Juego online gratuito, jugable desde el navegador, de **ladrones contra policías** en una **ciudad ficticia del Litoral argentino inspirada en Rosario**. Diseño completo: `docs/GDD.md`. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
+Juego online gratuito, para **escritorio (Windows)**, de **ladrones contra policías** en una **ciudad ficticia del Litoral argentino inspirada en Rosario**. Diseño completo: `docs/GDD.md`. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
 
 **Al empezar cada sesión, leer `docs/ESTADO.md`.**
 
 ## Roles
 - **Usuario = supervisor.** No programa ni trabaja en el editor. Da órdenes, aprueba, rechaza y da permisos. Habla español rioplatense: responder siempre en español.
 - **Claude = todo el desarrollo**: código, escenas generadas por scripts de editor, builds, documentación, tests.
-- Cada avance se muestra con algo visible (build web, captura, video, maqueta). Nunca pedirle que lea código.
+- Cada avance se muestra con algo visible (build de Windows, captura, video, maqueta). Nunca pedirle que lea código.
 - Antes de invertir mucho en algo nuevo, validar con una prueba chica y descartable.
 
 ## Línea roja: originalidad
@@ -20,7 +20,8 @@ Ciudad: ficticia. Lugares reconocibles pero estilizados (río, islas, puente, pu
 
 ## Estructura del repositorio
 ```
-game/        Proyecto Unity 6 (URP, build Web)
+game/        Proyecto Unity 6 (URP, build Windows); código propio en game/Assets/Litoral/
+builds/      Salida de las builds (no se sube)
 docs/        GDD, hitos, decisiones (ADR), referencia
 tools/       Scripts de build y utilidades (PowerShell / Node)
 server/      (más adelante) servidor dedicado
@@ -31,19 +32,19 @@ server/      (más adelante) servidor dedicado
 - **Presentación** (`Litoral.Client`): MonoBehaviours, cámara, animación, VFX, UI, audio. Lee el estado de la simulación y envía inputs; no decide reglas.
 - **Tick fijo** para la simulación (objetivo 30 Hz). Los sistemas son pequeños y con una sola responsabilidad; las acciones siguen el patrón **Iniciar → Completar / Cancelar**, y los eventos por tick se limpian al final.
 - **Datos de diseño en ScriptableObjects / JSON** (armas, botín, precios, tiempos). Ningún número de balance hardcodeado en el código.
-- **Red** (a partir del hito de multijugador): servidor autoritativo, cliente con predicción. Transporte por WebSocket (el navegador no tiene UDP). La elección de librería se documenta en un ADR en `docs/decisiones/`.
+- **Red** (a partir del hito de multijugador): servidor autoritativo, cliente con predicción. En escritorio se puede usar UDP. La elección de librería se documenta en un ADR en `docs/decisiones/`.
 - **Escenas y prefabs se generan por scripts de editor** (`game/Assets/Editor/`) cuando sea posible, para que el usuario no tenga que hacer clics.
 
 ## Convenciones
 - Código e identificadores en inglés; textos del juego, documentación y commits en español.
 - Namespaces `Litoral.*`. Un tipo por archivo.
 - Tests: Unity Test Framework (EditMode) para todo lo de `Litoral.Simulation`.
-- Assets binarios van por Git LFS (ver `.gitattributes`). Solo assets con licencia que permita uso comercial y web (CC0 preferido); registrar cada pack en `docs/LICENCIAS.md`.
+- Assets binarios van por Git LFS (ver `.gitattributes`). Solo assets con licencia que permita uso comercial (CC0 preferido); registrar cada pack en `docs/LICENCIAS.md`.
 
 ## Flujo de trabajo
 0. **Al empezar cada sesión:** leer `docs/ESTADO.md` y decirle al supervisor en 2–3 líneas dónde estamos y cuál es la próxima tarea.
 1. Cada tarea sale de `docs/HITOS.md` (o de un issue). **Una tarea a la vez.**
-2. Al terminarla: tests en verde, build web si cambia algo visible, y mostrar el resultado al supervisor.
+2. Al terminarla: tests en verde, build de Windows si cambia algo visible, y mostrar el resultado al supervisor.
 3. **Actualizar `docs/ESTADO.md`** (tarea en curso, próxima tarea, bitácora) y marcar el avance en `docs/HITOS.md`.
 4. Commit chico y descriptivo y `git push` a `origin main` (https://github.com/giovaglucho/litoral). El supervisor autorizó subir el progreso. Nunca subir secretos.
 5. Decisiones técnicas importantes → ADR corto en `docs/decisiones/NNNN-titulo.md`.
@@ -58,11 +59,11 @@ El supervisor tiende a perder el hilo cuando se mezclan cosas nuevas con lo que 
 
 ## Comandos
 Todos se corren desde la raíz del repo en la PC del supervisor (Windows), con `powershell -ExecutionPolicy Bypass -File <script>`.
-- Editor de Unity: `C:\Program Files\Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe` (confirmada en la PC del supervisor, con Web Build Support). Los scripts la buscan solos (`tools/unity-common.ps1`); si está en otro lado, definir la variable de entorno `LITORAL_UNITY`.
+- Editor de Unity: `C:\Program Files\Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe` (confirmada en la PC del supervisor). Los scripts la buscan solos (`tools/unity-common.ps1`); si está en otro lado, definir la variable de entorno `LITORAL_UNITY`.
 - Preparar el proyecto (una vez, o si se borra `game/Library`): `tools/setup-project.ps1`
-- Build web: `tools/build-web.ps1` (con `-Serve` la abre en el navegador; solo servir: `tools/serve-web.ps1`; para la red de casa: `tools/serve-web.ps1 -Lan`, una vez preparado con `tools/habilitar-red.ps1`)
-- Publicar en GitHub Pages: `tools/publish-pages.ps1`
 - Tests: `tools/test.ps1`
-- Prueba H1.1 (costanera + medidor de FPS): `tools/prueba-costanera.ps1 -Serve`
-- Prueba H1.2 (movimiento en 3ra persona; incluye la costanera): `tools/prueba-movimiento.ps1 -Serve`
+- Build de Windows: `tools/build-windows.ps1` (con `-Run` abre el juego al terminar). Sale en `builds/windows/Litoral.exe`.
+- Abrir el juego: `tools/run-windows.ps1` (con `-Captura <archivo.png>` saca una captura a los 3 s y se cierra; sirve para mostrar avances).
+- Armar el `.zip` para el supervisor: `tools/publish-build.ps1` (queda en `builds/`, no se sube).
+- La etapa web anterior (costanera, movimiento en el navegador, GitHub Pages) está archivada en la etiqueta git `etapa-web`.
 - Logs de Unity: `game/Logs/` (no se suben).

@@ -58,3 +58,6 @@ desktop.ini
 
 # Material de referencia (nunca se sube; va a D:\Code\litoral-privado)
 video/
+
+# Builds de escritorio (tools/build-windows.ps1)
+/builds/

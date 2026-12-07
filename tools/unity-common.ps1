@@ -5,6 +5,9 @@ $script:UnityVersion = '6000.6.12f1'
 $script:RepoRoot     = Split-Path -Parent $PSScriptRoot
 $script:ProjectPath  = Join-Path $RepoRoot 'game'
 $script:LogsPath     = Join-Path $ProjectPath 'Logs'
+$script:BuildsPath   = Join-Path $RepoRoot 'builds'
+$script:WindowsBuildPath = Join-Path $BuildsPath 'windows'
+$script:GameExe      = Join-Path $WindowsBuildPath 'Litoral.exe'
 
 function Find-UnityEditor {
     # 1) Variable de entorno explícita

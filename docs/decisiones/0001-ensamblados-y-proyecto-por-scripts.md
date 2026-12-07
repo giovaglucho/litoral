@@ -1,6 +1,6 @@
 # 0001 — Ensamblados y proyecto Unity generado por scripts
 
-**Fecha:** 2026-12-07 · **Estado:** aceptada
+**Fecha:** 2026-12-07 · **Estado:** aceptada; la parte de build Web y `PackageInstaller` quedó reemplazada por el ADR 0003
 
 ## Contexto
 El supervisor no usa el editor. La lógica de juego tiene que poder correr en el servidor (H4) y testearse sin Unity.
