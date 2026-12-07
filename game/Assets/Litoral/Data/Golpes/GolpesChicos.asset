@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 688a0e037d5e4b247bbb6e3e4c0cbecf, type: 3}
+  m_Name: GolpesChicos
+  m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Heists.HeistSettings
+  InteractDistance: 1.3
+  CancelSpeed: 0.6
+  PanelTamperSeconds: 7
+  PanelSmashSeconds: 1.5
+  DoorForceSeconds: 2.5
+  DoorPickSeconds: 8
+  DoorOpenSeconds: 0.8
+  RegisterSeconds: 5
+  CaseSmashSeconds: 1.2
+  CasePickSeconds: 6
+  CabinetSeconds: 4
+  SafeKeySeconds: 6
+  AskKeySeconds: 2
+  AimControlDistance: 8
+  AimControlConeDegrees: 22
+  EmployeeReactionSeconds: 4
+  KeyAskDistance: 2.6
+  CustomerFleeSpeed: 3.4
+  CustomerFreezeSeconds: 1.6
+  AlarmCountdownSeconds: 15
+  NeighborCallSeconds: 20
+  PoliceResponseSeconds: 25
+  OfficerSprintSpeed: 7.4
+  ArrestDistance: 1.4
+  ArrestSeconds: 1
+  EscapeDistance: 60
+  LoseDistance: 25
+  ReopenSeconds: 45
+  Loot:
+  - FixtureId: caja
+    Cash: 21800
+    Items: []
+  - FixtureId: vitrina-1
+    Cash: 0
+    Items:
+    - Name: Celular usado
+      Value: 26000
+    - Name: Celular usado
+      Value: 26000
+    - Name: "Auriculares inal\xE1mbricos"
+      Value: 9500
+  - FixtureId: vitrina-2
+    Cash: 0
+    Items:
+    - Name: Reloj de pulsera
+      Value: 34000
+    - Name: "Encendedor de colecci\xF3n"
+      Value: 7500
+    - Name: "Encendedor de colecci\xF3n"
+      Value: 7500
+  - FixtureId: gabinete
+    Cash: 6400
+    Items:
+    - Name: Tarjetas de recarga
+      Value: 18000
+  - FixtureId: caja-fuerte
+    Cash: 112000
+    Items: []

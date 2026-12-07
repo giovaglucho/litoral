@@ -1,4 +1,5 @@
 using Litoral.Client.Characters;
+using Litoral.Client.Heists;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Roles;
 using UnityEngine;
@@ -17,12 +18,15 @@ namespace Litoral.Client.Barrio
         [SerializeField] private PassMonitor monitor;
         [SerializeField] private PlayerRoleController roles;
         [SerializeField] private KeyboardMouseInput keyboard;
+        [SerializeField] private ShopHeistController heist;
 
         private GUIStyle panel;
         private GUIStyle text;
         private GUIStyle title;
         private GUIStyle banner;
         private GUIStyle bannerSmall;
+        private GUIStyle bannerGood;
+        private GUIStyle bannerBad;
         private Texture2D cityColor;
         private Texture2D outsideColor;
         private Texture2D robberColor;
@@ -83,17 +87,28 @@ namespace Litoral.Client.Barrio
             GUILayout.EndArea();
             GUI.Label(new Rect(Screen.width - 110, 16, 94, 24), $"{fps:0} FPS", text);
 
-            // Avisos (cruzar el Paso, cambiar de rol)
-            float since = Time.time - roles.MessageTime;
+            // Avisos (cruzar el Paso, cambiar de rol, el golpe): se muestra el más reciente
+            float messageTime = roles.MessageTime;
+            string messageTitle = roles.MessageTitle;
+            string messageText = roles.MessageText;
+            GUIStyle titleStyle = banner;
+            if (heist != null && heist.MessageTime >= messageTime)
+            {
+                messageTime = heist.MessageTime;
+                messageTitle = heist.MessageTitle;
+                messageText = heist.MessageText;
+                titleStyle = heist.MessageGood ? bannerGood : bannerBad;
+            }
+            float since = Time.time - messageTime;
             if (since < BannerSeconds)
             {
                 float alpha = Mathf.Clamp01((BannerSeconds - since) / 0.8f);
                 Color previous = GUI.color;
                 GUI.color = new Color(1f, 1f, 1f, alpha);
-                var area = new Rect(Screen.width / 2f - 380, Screen.height * 0.2f, 760, 110);
+                var area = new Rect(Screen.width / 2f - 380, Mathf.Max(190f, Screen.height * 0.2f), 760, 110);
                 GUI.Box(area, GUIContent.none, panel);
-                GUI.Label(new Rect(area.x, area.y + 14, area.width, 50), roles.MessageTitle, banner);
-                GUI.Label(new Rect(area.x, area.y + 64, area.width, 30), roles.MessageText, bannerSmall);
+                GUI.Label(new Rect(area.x, area.y + 14, area.width, 50), messageTitle, titleStyle);
+                GUI.Label(new Rect(area.x, area.y + 64, area.width, 30), messageText, bannerSmall);
                 GUI.color = previous;
             }
 
@@ -110,11 +125,12 @@ namespace Litoral.Client.Barrio
             }
 
             // Controles
-            GUILayout.BeginArea(new Rect(16, Screen.height - 200, 470, 184), panel);
-            GUILayout.Label("BARRIO DE PRUEBA · H2.2", title);
+            GUILayout.BeginArea(new Rect(16, Screen.height - 224, 470, 208), panel);
+            GUILayout.Label("BARRIO DE PRUEBA · H2.3", title);
             GUILayout.Label("WASD moverse · Shift correr · Alt caminar · Espacio saltar", text);
             GUILayout.Label("C agacharse · clic derecho apuntar · Q hombro", text);
             GUILayout.Label("P (mantener, quieto) ponerse o sacarse el pasamontañas", text);
+            GUILayout.Label("E / F (mantener, quieto) acciones del menú junto al objeto", text);
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 GUILayout.Label("Esc soltar el mouse · F1 robo · F4 volver al barrio", text);
@@ -144,6 +160,10 @@ namespace Litoral.Client.Barrio
             banner = new GUIStyle(text) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             banner.normal.textColor = new Color(1f, 0.62f, 0.25f);
             bannerSmall = new GUIStyle(text) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
+            bannerGood = new GUIStyle(banner);
+            bannerGood.normal.textColor = new Color(0.45f, 0.95f, 0.55f);
+            bannerBad = new GUIStyle(banner);
+            bannerBad.normal.textColor = new Color(1f, 0.35f, 0.28f);
         }
 
         private static Texture2D Solid(Color color)

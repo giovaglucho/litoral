@@ -251,7 +251,7 @@ class Manzana:
     def lote_especial(self, p, lado, c0, c1, especial):
         estilo, alto, marca = especial
         huella, frentes = lote_medio(lado, c0, c1, 14.0)
-        construir_especial(p, huella, frentes, alto, estilo, self.rng)
+        self.marcas += construir_especial(p, huella, frentes, alto, estilo, self.rng, marca)
         u = (c0 + c1) / 2
         self.marcas.append((marca, (*punto(lado, u, -1.6), ALTO_VEREDA)))
 
@@ -270,8 +270,11 @@ def partir(a, b, rng):
     return list(zip(cortes, cortes[1:]))
 
 
-def construir_especial(p, huella, frentes, alto, estilo, rng):
+def construir_especial(p, huella, frentes, alto, estilo, rng, marca):
+    """Arma el lote especial; devuelve marcas extra para el juego."""
     tipo = estilo["tipo"]
+    if tipo == "local":
+        return local_con_interior(p, frentes, alto, estilo, marca)
     if tipo in ("banco", "institucion"):
         muro = estilo["muro"]
         p.prisma(huella, ALTO_VEREDA, ALTO_VEREDA + alto, "Ciudad_Techo", "Ciudad_Revoque_Gris")
@@ -280,6 +283,99 @@ def construir_especial(p, huella, frentes, alto, estilo, rng):
         p.caja(M, (largo / 2, -0.005, alto / 2), (largo, 0.01, alto), muro)
     else:
         edificio(p, huella, frentes, alto, estilo, rng)
+    return []
+
+
+# ---------------------------------------------------------------- local con interior (golpes chicos, H2.3)
+PASILLO = 1.8        # pasillo lateral que lleva a la puerta de servicio
+FONDO_LOCAL = 14.0
+ALTO_INTERIOR = 3.4
+PARED = 0.2
+DIVISION_Y = 8.0     # pared entre el salón y el depósito
+PUERTA_FRENTE = (4.6, 5.8)
+VIDRIERA_FRENTE = (0.6, 3.9)
+PUERTA_SERVICIO = (10.6, 11.6)   # tramo de la pared del pasillo (en Y local)
+PUERTA_DIVISION = (0.8, 1.9)
+
+
+def local_con_interior(p, frentes, alto, estilo, marca):
+    """Local hueco: salón al frente, depósito al fondo y pasillo lateral con la puerta de servicio.
+    Los muebles, las puertas que se abren y las personas los pone Unity (marcas Marca_<marca>_O/X/Y = ejes
+    locales: X a lo largo del frente, Y hacia adentro, Z arriba, con origen en la vereda)."""
+    M, largo = frente(*frentes[0])
+    W, D, H, t = largo - PASILLO, FONDO_LOCAL, ALTO_INTERIOR, PARED
+    muro, interior = estilo["muro"], "Ciudad_Revoque_Blanco"
+
+    def caja(x0, y0, z0, x1, y1, z1, mat):
+        p.caja(M, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), mat)
+
+    def pared_con_hueco(eje, fijo, a, b, huecos, z_hueco, mat, espesor=t):
+        """Pared a lo largo de X (eje 'x', y = fijo) o de Y (eje 'y', x = fijo) de a a b, con huecos."""
+        cortes = [a] + [v for h in huecos for v in h] + [b]
+        for i in range(0, len(cortes), 2):
+            u0, u1 = cortes[i], cortes[i + 1]
+            if u1 - u0 > 1e-3:
+                tramo(eje, fijo, u0, u1, 0.0, H, mat, espesor)
+        for h0, h1 in huecos:
+            tramo(eje, fijo, h0, h1, z_hueco, H, mat, espesor)
+
+    def tramo(eje, fijo, u0, u1, z0, z1, mat, espesor):
+        if eje == "x":
+            caja(u0, fijo, z0, u1, fijo + espesor, z1, mat)
+        else:
+            caja(fijo, u0, z0, fijo + espesor, u1, z1, mat)
+
+    # pisos y techo
+    caja(0, 0, -0.1, W, D, 0.0, "Ciudad_Baldosa")
+    caja(W, 0, -0.1, largo, D, 0.0, "Ciudad_Hormigon")
+    caja(0, 0, H, W, D, H + 0.02, interior)                      # cielorraso
+    caja(-0.05, -0.05, H + 0.02, W + 0.05, D, H + 0.4, "Ciudad_Techo")
+    # paredes del local
+    pared_con_hueco("y", 0.0, t, D, [], 0, interior)                           # oeste (local)
+    pared_con_hueco("x", D - t, 0.0, W, [], 0, interior)                         # fondo
+    pared_con_hueco("y", W - t, t, D - t, [PUERTA_SERVICIO], 2.2, interior)    # da al pasillo
+    pared_con_hueco("x", DIVISION_Y, t, W - t, [PUERTA_DIVISION], 2.2, interior)
+    # frente: vidriera y puerta
+    v0, v1 = VIDRIERA_FRENTE
+    d0, d1 = PUERTA_FRENTE
+    caja(0, 0, 0, v0, t, H, interior)
+    caja(v0, 0, 0, v1, t, 0.6, interior)
+    caja(v0, 0, 2.6, v1, t, H, interior)
+    caja(v1, 0, 0, d0, t, H, interior)
+    caja(d0, 0, 2.4, d1, t, H, interior)
+    caja(d1, 0, 0, W, t, H, interior)
+    caja(v0, 0.08, 0.6, v1, 0.1, 2.6, "Ciudad_Vidriera")
+    for x in (v0 + 0.03, (v0 + v1) / 2, v1 - 0.03):
+        caja(x - 0.03, 0.04, 0.6, x + 0.03, 0.14, 2.6, "Ciudad_Aluminio")
+    # piel de la fachada (del lado de la calle) y parapeto hasta el alto del local
+    caja(0, -0.04, 0, v0, 0.0, H, muro)
+    caja(v0, -0.04, 0, v1, 0.0, 0.6, muro)
+    caja(v1, -0.04, 0, d0, 0.0, H, muro)
+    caja(d1, -0.04, 0, W, 0.0, H, muro)
+    caja(v0, -0.04, 2.6, v1, 0.0, H, muro)
+    caja(d0, -0.04, 2.4, d1, 0.0, H, muro)
+    caja(-0.05, -0.05, H, W + 0.05, 0.25, alto, muro)
+    pared_con_hueco("y", W, 0.0, D, [PUERTA_SERVICIO], 2.2, muro, espesor=0.04)   # lado del pasillo, por afuera
+    for x0, x1 in ((d0 - 0.06, d0), (d1, d1 + 0.06)):            # marco de la puerta
+        caja(x0, -0.06, 0, x1, t + 0.02, 2.4, "Ciudad_Aluminio")
+    caja(d0, -0.06, 2.34, d1, t + 0.02, 2.4, "Ciudad_Aluminio")
+    caja(d0 - 0.1, -0.3, -0.02, d1 + 0.1, 0.0, 0.04, "Ciudad_Hormigon")    # umbral
+    caja(0.2, -0.3, 2.75, W - 0.2, -0.05, 2.85, "Ciudad_Persiana")          # persiana enrollada
+    ancho_cartel = min(W - 0.6, 6.0)
+    p.caja(M, (W / 2, -0.32, H - 0.45 + ancho_cartel / 8.0), (ancho_cartel, 0.08, ancho_cartel / 4.0), estilo["cartel"])
+    # pasillo: pared del vecino, fondo y una reja abierta al frente
+    caja(largo - 0.12, 0, 0, largo, D, H + 0.4, muro)
+    caja(W, D - t, 0, largo, D, H, interior)
+    for k in range(9):    # reja del pasillo, abierta contra la pared del local
+        caja(W + 0.06, 0.1 + k * 0.18, 0.05, W + 0.09, 0.13 + k * 0.18, 2.1, "Ciudad_Hierro")
+    for z in (0.1, 1.05, 2.05):
+        caja(W + 0.05, 0.08, z, W + 0.1, 1.6, z + 0.05, "Ciudad_Hierro")
+    caja(W + 0.04, -0.03, 2.1, largo - 0.12, 0.03, 2.16, "Ciudad_Hierro")
+    # marcas: ejes del local (Unity arma los muebles con ellos)
+    o = M @ Vector((0, 0, 0))
+    ex = M @ Vector((1, 0, 0))
+    ey = M @ Vector((0, 1, 0))
+    return [(marca + "_O", tuple(o)), (marca + "_X", tuple(ex)), (marca + "_Y", tuple(ey))]
 
 
 def fachada_institucion(p, M, largo, alto, muro, cartel, columnas):
@@ -556,7 +652,8 @@ def manzanas(col, metros, rng):
         (3, 2): ("centro", {}),
         (0, 1): ("casas", {2: (*tienda("comercio", "Cartel_Almacen", ancho=10.0, pisos=2, alto=8.4), "Comercio_2_Almacen")}),
         (1, 1): ("centro", {2: (*tienda("comercio", "Cartel_Electro", ancho=12.0, pisos=2, alto=8.8), "Comercio_4_Electro")}),
-        (2, 1): ("centro", {2: (*tienda("kiosco", "Cartel_Kiosco", ancho=7.2, pisos=0, alto=5.2), "Comercio_1_Kiosco")}),
+        (2, 1): ("centro", {2: (*tienda("local", "Cartel_Kiosco", ancho=7.2 + PASILLO, alto=5.2,
+                                         muro="Ciudad_Revoque_Crema"), "Comercio_1_Kiosco")}),
         (3, 1): ("centro", {1: (*tienda("comercio", "Cartel_Bar", ancho=11.0, pisos=2, alto=8.6), "Comercio_6_Bar")}),
         (0, 0): ("casas", {}),
         (1, 0): ("plaza", {}),

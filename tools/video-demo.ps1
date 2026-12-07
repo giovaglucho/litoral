@@ -1,13 +1,13 @@
 ﻿# Graba la demo de la prueba de movimiento y arma un video .mp4 (necesita ffmpeg).
 # El juego se abre solo, recorre la pista y se cierra; cada frame se guarda y después se arma el video.
 # Con -Robo graba en cambio la demo del robo al kiosco (builds\demo-robo.mp4) y con -Roles la de
-# vecino y ladrón en el barrio (builds\demo-roles.mp4).
-# Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Roles] [-Salida builds\demo-movimiento.mp4]
-param([string]$Salida, [switch]$Robo, [switch]$Roles)
+# vecino y ladrón en el barrio (builds\demo-roles.mp4) y con -Golpe el golpe chico al kiosco (builds\demo-golpe.mp4; con -Arresto, un golpe que termina en arresto).
+# Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Roles | -Golpe [-Arresto]] [-Salida builds\demo-movimiento.mp4]
+param([string]$Salida, [switch]$Robo, [switch]$Roles, [switch]$Golpe, [switch]$Arresto)
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
 
 if (-not (Test-Path $GameExe)) { throw "No hay build. Correr primero tools\build-windows.ps1" }
-if (-not $Salida) { $Salida = Join-Path $BuildsPath $(if ($Robo) { 'demo-robo.mp4' } elseif ($Roles) { 'demo-roles.mp4' } else { 'demo-movimiento.mp4' }) }
+if (-not $Salida) { $Salida = Join-Path $BuildsPath $(if ($Robo) { 'demo-robo.mp4' } elseif ($Roles) { 'demo-roles.mp4' } elseif ($Golpe -and $Arresto) { 'demo-arresto.mp4' } elseif ($Golpe) { 'demo-golpe.mp4' } else { 'demo-movimiento.mp4' }) }
 $Salida = [System.IO.Path]::GetFullPath($Salida)
 $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
 if (-not $ffmpeg) { throw 'No encontré ffmpeg (se instala con: winget install Gyan.FFmpeg).' }
@@ -18,8 +18,8 @@ New-Item -ItemType Directory -Force $frames | Out-Null
 $log = Join-Path $BuildsPath 'ultima-demo.log'
 
 Write-Host 'Grabando la demo (el juego se abre y se cierra solo)...' -ForegroundColor Cyan
-$flag = if ($Robo) { '-demo-robo' } elseif ($Roles) { '-demo-roles' } else { '-demo' }
-$arguments = @($flag, "`"$frames`"", '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$flag = if ($Robo) { '-demo-robo' } elseif ($Roles) { '-demo-roles' } elseif ($Golpe) { '-demo-golpe' } else { '-demo' }
+$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { '-arresto' } else { '-nada' }), '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
 $process = Start-Process -FilePath $GameExe -ArgumentList $arguments -PassThru
 if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "La demo no terminó en 5 minutos. Log: $log" }
 

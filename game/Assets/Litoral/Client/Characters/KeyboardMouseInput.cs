@@ -16,6 +16,9 @@ namespace Litoral.Client.Characters
         /// <summary>Si es false (por ejemplo, con el mouse suelto), no se leen órdenes.</summary>
         public bool Active { get; set; } = true;
 
+        /// <summary>Si es true, el personaje no se mueve aunque el mouse esté capturado (por ejemplo, esposado).</summary>
+        public bool Frozen { get; set; }
+
         private void Update()
         {
             if (!Active) return;
@@ -26,7 +29,7 @@ namespace Litoral.Client.Characters
         public CharacterInput NextTick(CharacterState state, float lookYaw, float lookPitch)
         {
             var input = new CharacterInput { LookYaw = lookYaw, LookPitch = lookPitch };
-            if (Active)
+            if (Active && !Frozen)
             {
                 input.MoveRight = Axis(KeyCode.D, KeyCode.A);
                 input.MoveForward = Axis(KeyCode.W, KeyCode.S);

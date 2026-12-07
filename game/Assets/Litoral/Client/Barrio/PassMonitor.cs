@@ -18,6 +18,7 @@ namespace Litoral.Client.Barrio
         [SerializeField] private Transform outsidePoint;
 
         private PassWatcher watcher;
+        private CityPass pass;
 
         /// <summary>Tipo de cruce y nombre del Paso.</summary>
         public event Action<PassCrossingKind, string> Crossed;
@@ -27,9 +28,12 @@ namespace Litoral.Client.Barrio
         public float LastCrossingTime { get; private set; } = -100f;
         public string LastPassName => watcher?.LastPass?.Name ?? passName;
 
-        private void Start()
+        private void Start() => EnsureWatcher();
+
+        private void EnsureWatcher()
         {
-            var pass = new CityPass(passName, lineStart.position.ToSimulation(), lineEnd.position.ToSimulation(),
+            if (watcher != null) return;
+            pass = new CityPass(passName, lineStart.position.ToSimulation(), lineEnd.position.ToSimulation(),
                 outsidePoint.position.ToSimulation());
             var start = player.transform.position.ToSimulation();
             watcher = new PassWatcher(new[] { pass }, start, inCity: !pass.IsOutside(start));
@@ -37,11 +41,30 @@ namespace Litoral.Client.Barrio
 
         private void LateUpdate()
         {
+            EnsureWatcher();
             PassCrossingKind kind = watcher.Update(player.transform.position.ToSimulation());
-            if (kind == PassCrossingKind.None) return;
+            if (kind != PassCrossingKind.None) Raise(kind);
+        }
+
+        /// <summary>
+        /// El jugador apareció en otro lado sin caminar (reaparecer, demo): se recalcula de qué lado está y,
+        /// si cambió, se avisa como un cruce del Paso.
+        /// </summary>
+        public void Teleport(Vector3 position)
+        {
+            EnsureWatcher();
+            bool wasInCity = watcher.InCity;
+            var point = position.ToSimulation();
+            bool inCity = !pass.IsOutside(point);
+            watcher.Teleport(point, inCity);
+            if (inCity != wasInCity) Raise(inCity ? PassCrossingKind.EnteredCity : PassCrossingKind.LeftCity);
+        }
+
+        private void Raise(PassCrossingKind kind)
+        {
             LastCrossing = kind;
             LastCrossingTime = Time.time;
-            Crossed?.Invoke(kind, watcher.LastPass.Name);
+            Crossed?.Invoke(kind, passName);
         }
     }
 }

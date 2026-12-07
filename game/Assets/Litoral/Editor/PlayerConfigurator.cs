@@ -10,7 +10,7 @@ namespace Litoral.Editor
     public static class PlayerConfigurator
     {
         public const string ProductName = "Litoral";
-        public const string Version = "0.6.0-h2.2";
+        public const string Version = "0.7.0-h2.3";
 
         public static void Apply()
         {

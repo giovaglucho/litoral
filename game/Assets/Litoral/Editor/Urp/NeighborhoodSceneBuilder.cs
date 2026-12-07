@@ -3,6 +3,7 @@ using Litoral.Client;
 using Litoral.Client.Barrio;
 using Litoral.Client.Cameras;
 using Litoral.Client.Characters;
+using Litoral.Client.Heists;
 using Litoral.Client.Roles;
 using Litoral.Client.Robo;
 using UnityEditor;
@@ -32,15 +33,17 @@ namespace Litoral.Editor.Urp
             ProjectConfigurator.ConfigureUrp();
             MovementDataBuilder.GetOrCreate();
             RoleDataBuilder.GetOrCreate();
+            HeistDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
             GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Crear la escena descarga los assets sin usar: se cargan de nuevo después.
             var movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MovementDataBuilder.AssetPath);
             var roleSettings = AssetDatabase.LoadAssetAtPath<RoleSettings>(RoleDataBuilder.AssetPath);
+            var heistSettings = AssetDatabase.LoadAssetAtPath<HeistSettings>(HeistDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
             characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(characterPrefab));
-            if (movement == null || neighborhoodPrefab == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
+            if (movement == null || neighborhoodPrefab == null || heistSettings == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
             EditorFolders.Ensure(Folder);
 
             BuildLighting();
@@ -84,10 +87,49 @@ namespace Litoral.Editor.Urp
             var roles = player.AddComponent<PlayerRoleController>();
             Wire(roles, ("player", character), ("monitor", monitor), ("settings", roleSettings),
                 ("balaclava", balaclava), ("keyboard", keyboard));
+            // H2.3: el kiosco con interior y el golpe chico
+            var materials = new SceneMaterials(Folder, OwnArtImporter.NeighborhoodFolder + "/Materiales",
+                OwnArtImporter.CornerFolder + "/Materiales");
+            KioskInteriorBuilder.Parts kiosk = KioskInteriorBuilder.Build(neighborhood, characterPrefab, runner, materials);
+            var playerHands = player.AddComponent<HandsUpPose>();
+            Wire(playerHands, ("animator", playerModel.GetComponentInChildren<Animator>()));
+            CharacterController officerBody = NewBody("Policia (cuerpo)", movement);
+            var officer = (GameObject)PrefabUtility.InstantiatePrefab(characterPrefab);
+            officer.name = "Policia";
+            officer.transform.position = kiosk.Site.PoliceSpawn.position;
+            foreach (SkinnedMeshRenderer skinned in officer.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (skinned.name.StartsWith("Ropa")) skinned.sharedMaterial = materials.Tinted("Ropa_Policia", new Color(0.55f, 0.72f, 1.35f));
+            }
+            var officerNpc = officer.AddComponent<NpcCharacter>();
+            var officerDriver = officer.AddComponent<CharacterAnimatorDriver>();
+            Wire(officerNpc, ("runner", runner));
+            Wire(officerDriver, ("character", officerNpc), ("animator", officer.GetComponentInChildren<Animator>()));
+            AudioSource alarm = Sound("Timbre de alarma", kiosk.PanelLamp.transform, true, 3f, 80f);
+            AudioSource siren = Sound("Sirena", null, true, 10f, 180f);
+            AudioSource click = Sound("Clic", null, false, 1f, 10f);
+            click.spatialBlend = 0f;
+            AudioSource crash = Sound("Golpe", null, false, 1f, 10f);
+            crash.spatialBlend = 0f;
+            var heist = new GameObject("Golpe al kiosco").AddComponent<ShopHeistController>();
+            Wire(heist, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles),
+                ("settings", heistSettings), ("movementSettings", movement), ("site", kiosk.Site), ("releasePoint", entry), ("monitor", monitor),
+                ("officer", officerNpc), ("officerBody", officerBody), ("playerHands", playerHands),
+                ("panelLamp", kiosk.PanelLamp), ("panelLight", kiosk.PanelLight), ("serviceDoor", kiosk.ServiceDoor),
+                ("alarmSource", alarm), ("sirenSource", siren), ("clickSource", click), ("crashSource", crash));
+            WireArray(heist, "employeeHands", kiosk.EmployeeHands);
+            WireArray(heist, "customers", kiosk.Customers);
+            WireArray(heist, "customerHands", kiosk.CustomerHands);
+            var heistHud = new GameObject("Pantalla del golpe").AddComponent<HeistHud>();
+            Wire(heistHud, ("heist", heist), ("player", character));
+
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
-            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard));
+            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard), ("heist", heist));
             var demo = new GameObject("Demo de roles").AddComponent<RolesDemo>();
             Wire(demo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles));
+            var heistDemo = new GameObject("Demo del golpe").AddComponent<HeistDemo>();
+            Wire(heistDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("heist", heist),
+                ("site", kiosk.Site), ("monitor", monitor));
 
             BuildPostProcessing();
             DynamicGI.UpdateEnvironment();
@@ -131,6 +173,11 @@ namespace Litoral.Editor.Urp
                 ("08-el-monumento", new Vector3(395f, 1.7f, 140f), new Vector3(410f, 16f, 187.5f)),
                 ("09-la-barranca", new Vector3(452f, -6.3f, 120f), new Vector3(440f, -1f, 190f)),
                 ("10-de-arriba", new Vector3(-120f, 230f, -150f), new Vector3(220f, 0f, 210f)),
+                ("11-kiosco-frente", KioskPoint(5.0f, -7.0f, 1.7f), KioskPoint(4.0f, 2.0f, 1.6f)),
+                ("12-kiosco-salon", KioskPoint(5.6f, 1.0f, 1.75f), KioskPoint(1.6f, 6.4f, 0.9f)),
+                ("13-kiosco-mostrador", KioskPoint(1.4f, 2.0f, 1.75f), KioskPoint(5.0f, 6.0f, 1.0f)),
+                ("14-kiosco-deposito", KioskPoint(6.4f, 8.6f, 1.75f), KioskPoint(2.2f, 13.2f, 0.7f)),
+                ("15-kiosco-pasillo", KioskPoint(8.2f, -2.0f, 1.7f), KioskPoint(8.0f, 11.5f, 1.2f)),
             };
             foreach ((string name, Vector3 position, Vector3 look) in views)
             {
@@ -149,6 +196,10 @@ namespace Litoral.Editor.Urp
             texture.Release();
             Debug.Log("[Litoral] Capturas del barrio en " + Path.GetFullPath(folder));
         }
+
+        /// <summary>Punto en los ejes del kiosco (X a lo largo del frente, Y hacia adentro, Z arriba).</summary>
+        private static Vector3 KioskPoint(float x, float y, float z) =>
+            GameObject.Find("Kiosco (interior y golpe)").transform.TransformPoint(new Vector3(x, z, y));
 
         // ------------------------------------------------------------------ piezas
 
@@ -216,6 +267,29 @@ namespace Litoral.Editor.Urp
             var volume = new GameObject("PostProceso").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = profile;
+        }
+
+        private static void WireArray(Object target, string field, Object[] values)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = serialized.FindProperty(field)
+                ?? throw new System.InvalidOperationException($"[Litoral] {target.GetType().Name} no tiene el campo {field}");
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static AudioSource Sound(string name, Transform parent, bool loop, float min, float max)
+        {
+            var source = new GameObject(name).AddComponent<AudioSource>();
+            if (parent != null) source.transform.SetParent(parent, false);
+            source.loop = loop;
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = min;
+            source.maxDistance = max;
+            return source;
         }
 
         private static void Wire(Object target, params (string field, Object value)[] fields)

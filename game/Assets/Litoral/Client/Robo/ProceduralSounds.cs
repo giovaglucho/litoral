@@ -49,6 +49,21 @@ namespace Litoral.Client.Robo
             return Make("Clic", data);
         }
 
+        /// <summary>Golpe con vidrio o chapa: ruido que cae rápido, con un tintineo agudo.</summary>
+        public static AudioClip Crash()
+        {
+            var data = new float[Rate * 7 / 10];
+            var random = new System.Random(5);
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(random.NextDouble() * 2.0 - 1.0);
+                float ring = Mathf.Sin(2f * Mathf.PI * 3100f * t) * Mathf.Sin(2f * Mathf.PI * 13f * t);
+                data[i] = 0.45f * noise * Mathf.Exp(-t * 9f) + 0.12f * ring * Mathf.Exp(-t * 4f);
+            }
+            return Make("Golpe", data);
+        }
+
         private static float Envelope(float x) => Mathf.Clamp01(x * 30f) * Mathf.Clamp01((1f - x) * 30f);
 
         private static AudioClip Make(string name, float[] data)

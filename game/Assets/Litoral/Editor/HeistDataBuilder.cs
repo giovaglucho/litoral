@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using Litoral.Client.Heists;
+using UnityEditor;
+using UnityEngine;
+
+namespace Litoral.Editor
+{
+    /// <summary>
+    /// Crea el asset con los números de los golpes chicos si todavía no existe.
+    /// Una vez creado, el asset manda: regenerar no lo pisa.
+    /// </summary>
+    public static class HeistDataBuilder
+    {
+        public const string AssetPath = "Assets/Litoral/Data/Golpes/GolpesChicos.asset";
+
+        public static HeistSettings GetOrCreate()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<HeistSettings>(AssetPath);
+            if (settings != null) return settings;
+
+            EditorFolders.Ensure("Assets/Litoral/Data/Golpes");
+            settings = ScriptableObject.CreateInstance<HeistSettings>();
+            // Valores iniciales propios de Litoral, pensados para un golpe chico de uno o dos minutos (GDD §3).
+            settings.InteractDistance = 1.3f;
+            settings.CancelSpeed = 0.6f;
+            settings.PanelTamperSeconds = 7f;
+            settings.PanelSmashSeconds = 1.5f;
+            settings.DoorForceSeconds = 2.5f;
+            settings.DoorPickSeconds = 8f;
+            settings.DoorOpenSeconds = 0.8f;
+            settings.RegisterSeconds = 5f;
+            settings.CaseSmashSeconds = 1.2f;
+            settings.CasePickSeconds = 6f;
+            settings.CabinetSeconds = 4f;
+            settings.SafeKeySeconds = 6f;
+            settings.AskKeySeconds = 2f;
+            settings.AimControlDistance = 8f;
+            settings.AimControlConeDegrees = 22f;
+            settings.EmployeeReactionSeconds = 4f;
+            settings.KeyAskDistance = 2.6f;
+            settings.CustomerFleeSpeed = 3.4f;
+            settings.CustomerFreezeSeconds = 1.6f;
+            settings.AlarmCountdownSeconds = 15f;
+            settings.NeighborCallSeconds = 20f;
+            settings.PoliceResponseSeconds = 25f;
+            settings.OfficerSprintSpeed = 7.4f;
+            settings.ArrestDistance = 1.4f;
+            settings.ArrestSeconds = 1f;
+            settings.EscapeDistance = 60f;
+            settings.LoseDistance = 25f;
+            settings.ReopenSeconds = 45f;
+            settings.Loot = new List<HeistSettings.FixtureLoot>
+            {
+                Loot("caja", 21800),
+                Loot("vitrina-1", 0, ("Celular usado", 26000), ("Celular usado", 26000), ("Auriculares inalámbricos", 9500)),
+                Loot("vitrina-2", 0, ("Reloj de pulsera", 34000), ("Encendedor de colección", 7500), ("Encendedor de colección", 7500)),
+                Loot("gabinete", 6400, ("Tarjetas de recarga", 18000)),
+                Loot("caja-fuerte", 112000),
+            };
+            AssetDatabase.CreateAsset(settings, AssetPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Litoral] Datos de los golpes chicos creados: " + AssetPath);
+            return AssetDatabase.LoadAssetAtPath<HeistSettings>(AssetPath);
+        }
+
+        private static HeistSettings.FixtureLoot Loot(string id, int cash, params (string name, int value)[] items)
+        {
+            var loot = new HeistSettings.FixtureLoot { FixtureId = id, Cash = cash };
+            foreach ((string name, int value) in items) loot.Items.Add(new HeistSettings.ItemData { Name = name, Value = value });
+            return loot;
+        }
+    }
+}
