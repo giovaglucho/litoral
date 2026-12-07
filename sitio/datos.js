@@ -2,10 +2,10 @@
 // estado: "hecho" (aprobado), "en-curso" o "pendiente". El porcentaje se calcula solo, contando tareas.
 window.LITORAL = {
   actualizado: "2026-12-07",
-  version: "0.9.0",
+  version: "0.10.0",
   ahora: {
-    titulo: "Próximo paso: la policía con inteligencia",
-    texto: "Patrulleros que recorren el barrio, responden a las alarmas, persiguen a pie y arrestan. Con más fama, más presión.",
+    titulo: "Próximo paso: caer y volver a empezar",
+    texto: "Que te derriben o te rindas, el parte policial en blanco y negro, reaparecer en el refugio y perder lo que llevabas en la mochila.",
   },
   hitos: [
     {
@@ -135,7 +135,18 @@ window.LITORAL = {
           ],
           videos: [{ src: "h2-5-fama.mp4", pie: "El mismo golpe, con fama." }],
         },
-        { titulo: "Policía con inteligencia: patrulla, alarmas, persecución y arresto", estado: "pendiente" },
+        {
+          titulo: "Policía con inteligencia: patrulla, alarmas, persecución y arresto",
+          estado: "hecho",
+          fecha: "2026-12-07",
+          texto: "Ahora hay policías caminando el barrio. Cuando denuncian un golpe va el más cercano y sale otro de la comisaría. Si te ven con el pasamontañas te corren, y si te alcanzan te esposan. Para zafar hay que cortarles la vista: doblar una esquina, meterse en algún lado o agacharse. Te buscan un rato donde te vieron y después vuelven a patrullar.",
+          fotos: [
+            { src: "h2-6-te-vio.jpg", pie: "Te vio la policía." },
+            { src: "h2-6-perdieron.jpg", pie: "Doblaste la esquina: te perdieron de vista." },
+            { src: "h2-6-dejaron.jpg", pie: "Escondido y agachado, hasta que dejan de buscar." },
+          ],
+          videos: [{ src: "h2-6-policia.mp4", pie: "Golpe, persecución y escape." }],
+        },
         { titulo: "Derribo, rendición y arresto; volver al refugio", estado: "pendiente" },
         { titulo: "La pantalla de juego definitiva", estado: "pendiente" },
       ],

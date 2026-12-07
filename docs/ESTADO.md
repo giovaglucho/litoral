@@ -6,8 +6,8 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** H2.6 — policía IA, **hecha; esperando que el supervisor la revise y apruebe**. H2.1 a H2.5 y la web de historial aprobados (web: https://giovaglucho.github.io/litoral/; plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
-- **Próxima tarea:** H2.7 (ver `docs/HITOS.md`). Al aprobar H2.6, cargarla en la web (`sitio/datos.js` y `tools/sitio-medios.ps1`).
+- **Tarea en curso:** H2.7 — derribo, rendición y arresto; parte en blanco y negro; reaparecer en el refugio; perder la mochila. H2.1 a H2.6 y la web de historial aprobados (web: https://giovaglucho.github.io/litoral/; plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
+- **Próxima tarea:** H2.8 — pantalla de juego según la maqueta aprobada (GDD §17). Pendiente chico de H2.6: el cartel del medio ("¡TE VIO LA POLICÍA!") tapa el horizonte, donde aparecen los perseguidores; reubicarlo en H2.8.
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
 - **Build para probar:** `builds/Litoral-0.10.0-h2.6-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; P mantener = pasamontañas; E / F mantener = acciones del menú junto al objeto; Tab = mochila; junto al furgón: E vender, F mantener = juntar la plata; la fama se ve abajo al centro; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. El kiosco da a la peatonal (manzana 2,1); el furgón arranca en la esquina de abajo a la izquierda del kiosco (cartel naranja "REDUCIDOR" con la distancia) y cada 4 minutos se muda (también atiende en el borde oeste y en el paseo del río). Capturas: `builds/barrio/` (Unity, 11 a 15 = kiosco, 16 a 20 = reducidor), `builds/arte/barrio/` y `builds/arte/furgon/` (Blender). Videos: `builds/demo-policia.mp4` (policía IA), `builds/demo-fama.mp4`, `builds/demo-reducidor.mp4`, `builds/demo-golpe.mp4`, `builds/demo-arresto.mp4`, `builds/demo-roles.mp4`, `builds/demo-robo.mp4`, `builds/demo-movimiento.mp4`.
 - **Comandos nuevos:** `tools/video-demo.ps1 -Golpe -Policia [-Semilla N]` (la policía acude, persigue, lo pierde y abandona). Opciones del juego: `-registro-policia`, `-semilla-policia N`, `-sin-policia`. De antes: `-Golpe -Fama`, `-Golpe -Reducidor`, `-Golpe`, `-Golpe -Arresto`, `tools/modelar.ps1 -Que barrio|furgon`, `tools/prueba-barrio.ps1`.
@@ -36,6 +36,8 @@
 - Animaciones de costado y para atrás (apuntando, el personaje camina de costado con la animación de frente). **Decidido (sesión 9): se hacen propias**, no se compra el paquete. No entra en H2; se ubica cuando toque (combate, H5).
 
 ## Bitácora
+### 2026-12-07 (sesión 9, cierre H2.6)
+- H2.6 aprobado por el supervisor y cargado en la web de historial. Se pasa a H2.7.
 ### 2026-12-07 (sesión 9, H2.6 — policía IA)
 - El supervisor aprobó la web de historial y pidió seguir con H2.6.
 - Simulación nueva `Litoral.Simulation/Police` (sin Unity, con tests): calles como grilla de esquinas con camino más corto, patrullas que caminan de esquina en esquina, aviso por radio con demora (la fama la acorta), patrulla más cercana más un refuerzo de la comisaría, vista en cono con distancia (agachado se ve menos), persecución corriendo, búsqueda donde lo vieron por última vez, arresto al alcanzarlo y vuelta a patrullar. Los números están en `Data/Policia/Policia.asset`.

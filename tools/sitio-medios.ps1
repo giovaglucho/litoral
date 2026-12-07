@@ -46,6 +46,10 @@ $lista = [ordered]@{
     'fama/cuadro-17.png'                      = 'h2-5-extra.jpg'
     'fama/cuadro-78.png'                      = 'h2-5-precio.jpg'
     'demo-fama.mp4'                           = 'h2-5-fama.mp4'
+    'demo-policia.mp4@35.5'                   = 'h2-6-te-vio.jpg'
+    'demo-policia.mp4@50'                     = 'h2-6-perdieron.jpg'
+    'demo-policia.mp4@71'                     = 'h2-6-dejaron.jpg'
+    'demo-policia.mp4'                        = 'h2-6-policia.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
