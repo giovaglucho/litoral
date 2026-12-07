@@ -7,7 +7,8 @@
 - **Etapa:** diseño cerrado; implementación **en espera de la orden del supervisor**.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
 - **Próxima tarea (cuando dé la orden):** H0 — proyecto Unity 6 nuevo para **escritorio (Windows)**, desde cero, reutilizando lo que sirva (reloj, movimiento y sus tests); ADR de escritorio y `CLAUDE.md` actualizado (hoy todavía dice "build Web").
-- **Tarea en curso:** maqueta de la pantalla de juego (GDD §17), pedida por el supervisor antes de aprobar esa sección.
+- **Tarea en curso:** ninguna.
+- **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
 - **Si aparecen más videos del género**, falta ver: golpe grande completo de bóveda, coima, construir la base colocando piezas, pelea de bandas por un comercio, producción de punta a punta, abrir la cuenta del banco, el título máximo del servidor.
 
@@ -35,7 +36,7 @@
 ### 2026-12-07 (sesión 6, diseño)
 - Análisis del video 3 (39 min, 1080p, partida en solitario): defensa de base perdida, colecciones, eventos con reloj, pago del reducidor sobre la mesa, elección de dónde reaparecer, contenedores para esconderse. Guardado fuera del repo.
 - Investigación de qué puede hacer cada rol y de los vehículos del género (fuera del repo).
-- Repaso completo del GDD con el supervisor, sección por sección y con opciones: **GDD 2.0**, **hoja de ruta 3** y `MUNDO.md` 2.0 aprobados. Cambios grandes: escritorio desde ya y arrancar de cero; arte semirrealista; sin islas; Penal y Parador; roles, golpes grandes, economía y bases con las reglas del género; Prontuario; vehículos por gamas argentinas con marcas inventadas. No se tocó código.
+- Repaso completo del GDD con el supervisor, sección por sección y con opciones: **GDD 2.0**, **hoja de ruta 3** y `MUNDO.md` 2.0 aprobados. Cambios grandes: escritorio desde ya y arrancar de cero; arte semirrealista; sin islas; Penal y Parador; roles, golpes grandes, economía y bases con las reglas del género; Prontuario; vehículos por gamas argentinas con marcas inventadas. Maqueta de la pantalla de juego y del inventario aprobada. No se tocó código.
 ### 2026-12-07 (sesión 5, cierre)
 - Sesión de diseño: GDD 1.0 → 1.2, `docs/MUNDO.md`, hoja de ruta 2 (H0–H12), ADR 0002 (jugadores IA), análisis de dos videos del género. No se tocó código. Todo subido.
 ### 2026-12-07 (sesión 5, video de 6 h)

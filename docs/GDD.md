@@ -352,7 +352,7 @@ Igual que el género en funcionamiento (cuartos de producción con mesas, ciclos
 
 ## 17. Pantalla, cámara e interacción
 
-Disposición como la del género, para que la información esté siempre en el mismo lugar; **diseño gráfico propio**. Pendiente: maqueta para aprobar.
+Disposición como la del género, para que la información esté siempre en el mismo lugar; **diseño gráfico propio**. Maqueta aprobada por el supervisor (sesión 6): https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN (paneles oscuros translúcidos, naranja de atardecer y celeste, tipografía condensada recta).
 
 - **Cámara a pie**: tercera persona al hombro, personaje a un tercio de la altura de la pantalla.
 - **Pantalla de juego**: minimapa arriba a la izquierda; rumbo arriba al centro; objetivo y eventos con reloj arriba a la derecha; avisos grandes al centro arriba; vida, chat y avisos de la Ciudad abajo a la izquierda; modo (solo/grupo), fama y bonificaciones abajo al centro; armas y herramientas en ranuras numeradas abajo a la derecha.
