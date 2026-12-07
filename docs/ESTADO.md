@@ -4,9 +4,9 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Etapa:** implementación, hoja de ruta 3. **H0 hecho** (proyecto de escritorio), **esperando la aprobación del supervisor**.
+- **Etapa:** implementación, hoja de ruta 3. **H0 aprobado** por el supervisor (proyecto de escritorio).
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** ninguna (H0 terminado, falta el OK del supervisor).
+- **Tarea en curso:** ninguna; H1.1 arranca cuando el supervisor dé la orden.
 - **Próxima tarea:** H1.1 — movimiento en 3ra persona en el proyecto nuevo (traer muñeco y cámara al hombro desde la etiqueta `etapa-web`).
 - **Build para probar:** `builds/Litoral-0.1.0-h0-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
@@ -35,6 +35,8 @@
 - Restos de la etapa web en la PC y en GitHub (no molestan): la regla de firewall del puerto 8080 para redes privadas (se borra con `tools/habilitar-red.ps1 -Remove`, recuperándolo de la etiqueta `etapa-web`) y la página de GitHub Pages con la costanera. Decidir si se bajan.
 
 ## Bitácora
+### 2026-12-07 (sesión 7, cierre H0)
+- H0 aprobado por el supervisor.
 ### 2026-12-07 (sesión 7, H0)
 - Etapa web archivada en la etiqueta git `etapa-web` (costanera, muñeco, cámara al hombro, build web, GitHub Pages, red de casa) y sacada de la rama principal.
 - Proyecto Unity 6 nuevo para **Windows**, desde cero: `ProjectSettings/` y `Packages/` generados por `tools/setup-project.ps1` con un manifiesto mínimo (URP 17.6, Test Framework 1.8, uGUI y módulos). Todo el código propio en `game/Assets/Litoral/` (Simulation, Client, Editor, Tests, Data, Scenes, Settings).

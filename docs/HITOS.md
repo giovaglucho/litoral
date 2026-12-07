@@ -8,7 +8,7 @@ Cada hito termina en algo **jugable en la PC (Windows)** que el supervisor prueb
 ## Etapa anterior (navegador) — archivada
 Proyecto Unity con build Web: repositorio, reglas, ensamblados, reloj de simulación, scripts de build web, GitHub Pages, prueba de rendimiento (costanera, aprobada: PC 60 FPS) y prueba de movimiento en 3ra persona (aprobada). Archivada en la etiqueta git `etapa-web`; se reutilizaron el reloj, el movimiento y sus tests.
 
-## H0 — Base nueva (escritorio) ✅ hecho (2026-12-07), falta el OK del supervisor
+## H0 — Base nueva (escritorio) ✅ aprobado (2026-12-07)
 1. Proyecto **Unity 6 para Windows** desde cero, generado por scripts.
 2. Simulación separada de la presentación (`Litoral.Simulation` sin `UnityEngine`), tests EditMode.
 3. Scripts para compilar el `.exe` y abrirlo; publicar una build para el supervisor.
