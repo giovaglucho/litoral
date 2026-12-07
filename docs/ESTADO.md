@@ -4,11 +4,11 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Etapa:** implementación, hoja de ruta 3. H0 y **H1.1 aprobados** por el supervisor.
+- **Etapa:** implementación, hoja de ruta 3. H0, **H1.1 y H1.2 aprobados** por el supervisor.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
 - **Tarea en curso:** H1.2 — prueba de arte semirrealista. Plan aprobado (sesión 8): Blender portátil manejado por scripts (`tools/blender/`), primero el auto solo con imágenes girando (prueba chica), después esquina con ochava y personaje (cuerpo base MPFB + ropa propia), build con recorrido que mide FPS y `.zip` para medir en una notebook. **Hecho; falta medir en la notebook y el OK del supervisor.**
 - **Próxima tarea:** H1.3 — robo al kiosco.
-- **Build para probar:** `builds/Litoral-0.2.0-h1.1-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`. Video de la demo: `builds/demo-movimiento.mp4`.
+- **Build para probar:** `builds/Litoral-0.3.0-h1.2-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`. Video de la demo: `builds/demo-movimiento.mp4`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
 - **Si aparecen más videos del género**, falta ver: golpe grande completo de bóveda, coima, construir la base colocando piezas, pelea de bandas por un comercio, producción de punta a punta, abrir la cuenta del banco, el título máximo del servidor.
