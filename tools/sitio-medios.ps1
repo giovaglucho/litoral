@@ -54,6 +54,10 @@ $lista = [ordered]@{
     'demo-rendicion.mp4@42.2'                 = 'h2-7-esposando.jpg'
     'demo-rendicion.mp4@46'                   = 'h2-7-parte.jpg'
     'demo-rendicion.mp4'                      = 'h2-7-rendicion.mp4'
+    'demo-policia.mp4@30'                     = 'h2-8-alarma.jpg'
+    'demo-policia.mp4@40'                     = 'h2-8-persecucion.jpg'
+    'demo-reducidor.mp4@84'                   = 'h2-8-reducidor.jpg'
+    'demo-policia.mp4@0'                      = 'h2-8-pantalla.mp4'  # @0: la misma fuente que h2-6, regrabada con la pantalla nueva
 }
 
 foreach ($origen in $lista.Keys) {

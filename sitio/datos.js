@@ -2,10 +2,10 @@
 // estado: "hecho" (aprobado), "en-curso" o "pendiente". El porcentaje se calcula solo, contando tareas.
 window.LITORAL = {
   actualizado: "2026-12-07",
-  version: "0.11.0",
+  version: "0.12.0",
   ahora: {
-    titulo: "Próximo paso: la pantalla de juego",
-    texto: "Ordenar todo lo que se ve en pantalla según la maqueta aprobada, para que se lea de un vistazo mientras robás y escapás.",
+    titulo: "Terminó la etapa H2: el primer golpe",
+    texto: "Ya se puede entrar a la Ciudad, ponerse el pasamontañas, robar el kiosco, escapar de la policía (o rendirse) y venderle lo robado al reducidor. Lo próximo es repasar las ideas que quedaron en espera y arrancar H3: qué hacer con la plata robada.",
   },
   hitos: [
     {
@@ -159,7 +159,18 @@ window.LITORAL = {
           ],
           videos: [{ src: "h2-7-rendicion.mp4", pie: "Rendirse, el parte y volver a empezar." }],
         },
-        { titulo: "La pantalla de juego definitiva", estado: "pendiente" },
+        {
+          titulo: "La pantalla de juego definitiva",
+          estado: "hecho",
+          fecha: "2026-12-07",
+          texto: "Todo lo que se ve mientras jugás quedó ordenado como en la maqueta: arriba a la izquierda un minimapa con el kiosco, el reducidor y la policía; arriba al centro el rumbo y los avisos grandes (la alarma con su cuenta, \"te persigue la policía\"); arriba a la derecha qué hacer ahora y los datos del golpe. Abajo, los últimos avisos y la vida, el rol y la fama, y lo que llevás encima con la mochila. Los menús junto a los objetos y el parte tienen el mismo estilo.",
+          fotos: [
+            { src: "h2-8-alarma.jpg", pie: "Saliendo del kiosco con la alarma en cuenta regresiva." },
+            { src: "h2-8-persecucion.jpg", pie: "Te persigue la policía: el minimapa la marca en rojo." },
+            { src: "h2-8-reducidor.jpg", pie: "El menú del reducidor y la barra de juntar la plata." },
+          ],
+          videos: [{ src: "h2-8-pantalla.mp4", pie: "Un golpe completo con la pantalla nueva." }],
+        },
       ],
     },
     {
