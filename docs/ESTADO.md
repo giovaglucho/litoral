@@ -5,14 +5,16 @@
 
 ## Ahora mismo
 - **Hito actual:** H1 — Pruebas de validación (H0 aprobado por el supervisor el 2026-12-07).
-- **Tarea en curso:** H1.2 — movimiento. Hecho y publicado (https://giovaglucho.github.io/litoral/); **falta que el supervisor lo pruebe y apruebe la sensación** (velocidades, salto, cámara).
-- **Próxima tarea:** H1.3 — robo de cajero (taladro manteniendo E, alarma, testigo, nivel de búsqueda).
+- **Tarea en curso:** ninguna. H1.2 aprobada; el supervisor pidió **no empezar H1.3 hasta que dé la orden**.
+- **Próxima tarea:** H1.3 — robo de cajero (taladro manteniendo E, alarma, testigo, nivel de búsqueda). **En pausa: esperar la orden del supervisor.**
 - **Bloqueos:** ninguno. Claude Code corre en la PC del supervisor, con Unity 6.6 (6000.6.12f1).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - Medir FPS en una notebook (H1.1): el supervisor no va a probar hasta próximos hitos. Para cuando quiera: red de casa (`tools/serve-web.ps1 -Lan`) o GitHub Pages (`tools/publish-pages.ps1`). La opción del pendrive se descartó.
 
 ## Bitácora
+### 2026-12-07 (sesión 4, cierre H1.2)
+- H1.2 aprobada por el supervisor. Ajustar velocidades, salto o cámara no tiene sentido por ahora. H1.3 en pausa hasta nueva orden.
 ### 2026-12-07 (sesión 4, H1.2)
 - `Litoral.Simulation.Movement`: `CharacterMotor` (reglas de caminar, correr, agacharse, saltar, gravedad y control en el aire) en C# puro, con 10 tests nuevos (13/13 en verde).
 - Valores de diseño en el asset `Assets/Data/Movimiento/MovimientoAPie.asset` (se crea una vez y no se pisa al regenerar): caminar 2,4 m/s, correr 6,2, agachado 1,5, salto ~0,8 m.
