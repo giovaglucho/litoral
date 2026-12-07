@@ -13,8 +13,6 @@ namespace Litoral.Simulation.Tests
 
         private HeistTuning tuning;
         private ShopLayout layout;
-        private MovementTuning officerTuning;
-        private TestWorld world;
         private HeistState state;
         private Backpack bag;
         private CharacterState thief;
@@ -35,11 +33,7 @@ namespace Litoral.Simulation.Tests
                 CustomerFreezeSeconds = 0.5f,
                 AlarmCountdownSeconds = 5f,
                 NeighborCallSeconds = 6f,
-                PoliceResponseSeconds = 4f,
-                ArrestDistance = 1.4f,
-                ArrestSeconds = 1f,
                 EscapeDistance = 30f,
-                LoseDistance = 15f,
                 ReopenSeconds = 3f,
                 PanelTamperSeconds = 3f,
                 PanelSmashSeconds = 1f,
@@ -75,14 +69,6 @@ namespace Litoral.Simulation.Tests
             layout.Employees.Add(new EmployeeSpec { Position = new Vec3(2f, 0f, 9.5f), Room = 1, HasKey = true });
             layout.Customers.Add(new CustomerSpec { Position = new Vec3(1.5f, 0f, 2f), Room = 0 });
             layout.Customers.Add(new CustomerSpec { Position = new Vec3(-1f, 0f, 1f), Room = 0, Flees = true });
-            officerTuning = new MovementTuning
-            {
-                WalkSpeed = 1.5f, JogSpeed = 4.6f, SprintSpeed = 7.5f, CrouchSpeed = 1.3f, AimWalkSpeed = 2f,
-                GroundAcceleration = 22f, GroundDeceleration = 26f, AirAcceleration = 4f, TurnSpeed = 600f,
-                JumpSpeed = 5.4f, Gravity = 18f, MaxFallSpeed = 40f, GroundStickSpeed = 2f,
-                StandingHeight = 1.8f, CrouchingHeight = 1.2f,
-            };
-            world = new TestWorld();
             state = new HeistState(layout);
             bag = new Backpack(5, 3);
             thief = new CharacterState { Position = new Vec3(0f, 0f, -3f), Grounded = true };
@@ -100,8 +86,7 @@ namespace Litoral.Simulation.Tests
 
         private bool Tick(int option = -1)
         {
-            HeistSystem.Tick(state, thief, robber, new HeistInput { HeldOption = option }, bag, tuning, layout,
-                officerTuning, world, Dt);
+            HeistSystem.Tick(state, thief, robber, new HeistInput { HeldOption = option }, bag, tuning, layout, Dt);
             return true;
         }
 
@@ -316,16 +301,31 @@ namespace Litoral.Simulation.Tests
             AimAt(layout.Employees[0].Position);
             Run(2.2f, option: 0);
             Assert.AreEqual(1000, bag.Cash);
-            // El cliente que huye avisa; el ladrón espera afuera a que llegue el policía.
+            // El cliente que huye avisa: el golpe queda denunciado.
             StandAt(new Vec3(0f, 0f, -5f));
-            bool arrested = Run(12f, watch: HeistEvent.Arrested);
-            Assert.IsTrue(arrested);
+            bool reported = Run(3f, watch: HeistEvent.PoliceDispatched);
+            Assert.IsTrue(reported);
+            HeistSystem.PoliceArrived(state);
+            Assert.AreEqual(PoliceState.OnScene, state.Police);
+            int lost = HeistSystem.RobberArrested(state, bag, tuning);
+            Assert.AreEqual(1000, lost);
             Assert.AreEqual(HeistOutcome.Arrested, state.Outcome);
             Assert.AreEqual(1000, state.LostValue);
             Assert.IsTrue(bag.IsEmpty);
             bool reopened = Run(3.2f, watch: HeistEvent.ShopReopened);
             Assert.IsTrue(reopened);
             Assert.IsTrue(state.ReadyToReopen);
+        }
+
+        [Test]
+        public void Escape_NotWhileAPoliceOfficerIsChasing()
+        {
+            StandAt(layout.Fixtures[0].Position);
+            AimAt(layout.Employees[0].Position);
+            Run(2.2f, option: 0);
+            StandAt(new Vec3(0f, 0f, -35f));
+            HeistSystem.Tick(state, thief, robber, new HeistInput { HeldOption = -1, PoliceOnTail = true }, bag, tuning, layout, Dt);
+            Assert.AreEqual(HeistOutcome.InProgress, state.Outcome);
         }
 
         [Test]
@@ -374,35 +374,24 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
-        public void Fame_GivesExtraLoot_AndBringsThePoliceSooner()
+        public void Fame_GivesExtraLoot()
         {
             layout.Customers.Clear();
             layout.BonusItems.Add(new LootItem("Cadenita", 700));
             state = new HeistState(layout);
             StandAt(layout.Fixtures[0].Position);
             AimAt(layout.Employees[0].Position);
-            var input = new HeistInput { HeldOption = 0, ExtraLootChance = 1f, PoliceResponseFactor = 0.5f };
+            var input = new HeistInput { HeldOption = 0, ExtraLootChance = 1f };
             bool bonus = false;
             for (float t = 0f; t < 2.2f; t += Dt)
             {
-                HeistSystem.Tick(state, thief, robber, input, bag, tuning, layout, officerTuning, world, Dt);
+                HeistSystem.Tick(state, thief, robber, input, bag, tuning, layout, Dt);
                 if (state.Events.Contains(HeistEvent.BonusLoot)) bonus = true;
             }
             Assert.IsTrue(bonus);
             Assert.AreEqual("Cadenita", state.Fixtures[0].Contents.Items[0].Item.Name);
             Assert.AreEqual(0, state.BrowsingFixture, "la caja no tenía objetos: ahora sí, y se abre su grilla");
 
-            // Con la mitad de tiempo de respuesta: el empleado sin controlar aprieta el pánico y la policía tarda la mitad.
-            state = new HeistState(layout);
-            StandAt(new Vec3(-2f, 0f, 3f), 180f);
-            thief.Aiming = false;
-            var calm = new HeistInput { HeldOption = -1, PoliceResponseFactor = 0.5f };
-            for (float t = 0f; t < 2.5f && state.Police == PoliceState.None; t += Dt)
-            {
-                HeistSystem.Tick(state, thief, robber, calm, bag, tuning, layout, officerTuning, world, Dt);
-            }
-            Assert.AreEqual(PoliceState.Dispatched, state.Police);
-            Assert.AreEqual(tuning.PoliceResponseSeconds * 0.5f, state.PoliceEta, 0.1f);
         }
     }
 }

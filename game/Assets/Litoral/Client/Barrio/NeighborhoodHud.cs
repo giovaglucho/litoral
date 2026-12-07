@@ -1,5 +1,6 @@
 using Litoral.Client.Characters;
 using Litoral.Client.Fame;
+using Litoral.Client.Police;
 using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
 using Litoral.Client.Inventory;
@@ -24,6 +25,7 @@ namespace Litoral.Client.Barrio
         [SerializeField] private ShopHeistController heist;
         [SerializeField] private FenceController fence;
         [SerializeField] private FameController fame;
+        [SerializeField] private PoliceController police;
 
         private GUIStyle panel;
         private GUIStyle text;
@@ -128,6 +130,13 @@ namespace Litoral.Client.Barrio
                 messageText = fence.MessageText;
                 titleStyle = fence.MessageGood ? bannerGood : bannerBad;
             }
+            if (police != null && police.MessageTime >= messageTime)
+            {
+                messageTime = police.MessageTime;
+                messageTitle = police.MessageTitle;
+                messageText = police.MessageText;
+                titleStyle = police.MessageGood ? bannerGood : bannerBad;
+            }
             if (fame != null && fame.MessageTime >= messageTime)
             {
                 messageTime = fame.MessageTime;
@@ -165,7 +174,7 @@ namespace Litoral.Client.Barrio
             // Controles
             if (ModalUi.Open) return;
             GUILayout.BeginArea(new Rect(16, Screen.height - 249, 470, 233), panel);
-            GUILayout.Label("BARRIO DE PRUEBA · H2.5", title);
+            GUILayout.Label("BARRIO DE PRUEBA · H2.6", title);
             GUILayout.Label("WASD moverse · Shift correr · Alt caminar · Espacio saltar", text);
             GUILayout.Label("C agacharse · clic derecho apuntar · Q hombro", text);
             GUILayout.Label("P (mantener, quieto) ponerse o sacarse el pasamontañas", text);

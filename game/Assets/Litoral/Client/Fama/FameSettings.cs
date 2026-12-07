@@ -14,7 +14,7 @@ namespace Litoral.Client.Fame
         [Tooltip("Nivel de arranque del que juega en grupo")] [Range(1, FameTuning.MaxLevel)] public int GroupStartLevel;
         [Tooltip("Lo que el reducidor paga de más, por nivel (1 = igual)")] public float[] PriceFactor = new float[FameTuning.MaxLevel];
         [Tooltip("Chance de un objeto extra al abrir un mueble, por nivel (0 a 1)")] public float[] ExtraLootChance = new float[FameTuning.MaxLevel];
-        [Tooltip("Multiplica el tiempo de llegada de la policía, por nivel (menos = antes)")] public float[] PoliceResponseFactor = new float[FameTuning.MaxLevel];
+        [Tooltip("Multiplica lo que tarda el aviso por radio a la policía, por nivel (menos = antes)")] public float[] PoliceResponseFactor = new float[FameTuning.MaxLevel];
 
         public FameTuning ToTuning() => new FameTuning
         {

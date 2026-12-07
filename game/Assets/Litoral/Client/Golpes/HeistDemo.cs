@@ -24,6 +24,8 @@ namespace Litoral.Client.Heists
     /// gabinete en silencio, pasa a la mochila lo que entra (no entra todo), se escapa, camina hasta el furgón del
     /// reducidor, le vende todo y junta la plata de la mesa.
     /// Con "-reducidor -fama-puntos N -semilla 1" (H2.5) sube de fama en el camino y la primera vitrina trae un extra.
+    /// Con "-policia" (H2.6) roba la caja sin controlar a nadie, espera a la patrulla, escapa doblando esquinas, se
+    /// agacha y espera a que lo dejen de buscar.
     /// Cada frame se guarda como JPG y al final se cierra.
     /// </summary>
     public sealed class HeistDemo : MonoBehaviour, ICharacterInputSource
@@ -41,6 +43,7 @@ namespace Litoral.Client.Heists
         [SerializeField] private Barrio.PassMonitor monitor;
         [SerializeField] private InventoryUi inventory;
         [SerializeField] private FenceController fence;
+        [SerializeField] private Litoral.Client.Police.PoliceController police;
 
         private readonly List<Step> steps = new List<Step>();
         private string folder;
@@ -78,6 +81,7 @@ namespace Litoral.Client.Heists
             frame = site.transform.parent;
             if (CommandLine.Has("-arresto")) BuildArrestSteps();
             else if (CommandLine.Has("-reducidor")) BuildFenceSteps();
+            else if (CommandLine.Has("-policia")) BuildPoliceSteps();
             else BuildSteps();
         }
 
@@ -156,6 +160,74 @@ namespace Litoral.Client.Heists
             Add("esperar a la policía", (s, t) => S().Outcome != HeistOutcome.InProgress || t > 60f, (s, t) => Face(P(-30f, -6f)));
             Add("esposado y libre", (s, t) => t >= 7f, (s, t) => Look());
         }
+
+        /// <summary>Variante "-policia": la policía IA atiende el aviso, lo persigue y lo pierde (H2.6).</summary>
+        private void BuildPoliceSteps()
+        {
+            HeistState S() => heist.State;
+            Litoral.Simulation.Police.PoliceForce F() => police.Force;
+            // Hacia dónde huye: la esquina de la peatonal más lejos del policía que lo persigue.
+            float side = 1f;
+            Vector3 Corner1() => new Vector3(side < 0f ? 187.5f : 277.5f, 0f, 187.5f);
+            Vector3 Corner2() => new Vector3(side < 0f ? 187.5f : 277.5f, 0f, 97.5f);
+            Vector3 Hide() => new Vector3(side < 0f ? 135f : 330f, 0f, 101.5f);
+            Vector3 Chaser()
+            {
+                Vector3 me = character.transform.position;
+                Vector3 best = me + Vector3.forward * 30f;
+                float distance = float.PositiveInfinity;
+                for (int i = 0; i < F().Officers.Length; i++)
+                {
+                    var o = F().Officers[i];
+                    if (o.Mode != Litoral.Simulation.Police.OfficerMode.Chase && o.Mode != Litoral.Simulation.Police.OfficerMode.Respond) continue;
+                    Vector3 at = police.Officers[i].transform.position;
+                    float d = (at - me).sqrMagnitude;
+                    if (d < distance)
+                    {
+                        distance = d;
+                        best = at;
+                    }
+                }
+                return best;
+            }
+
+            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            Walk("ir a la puerta", site.FrontDoorOutside.position);
+            Walk("entrar", P(5.6f, 3.0f));
+            Walk("rodear el mostrador", P(5.9f, 5.9f));
+            Walk("ir a la caja", site.Fixtures[0].Stand.position);
+            Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
+            Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
+            Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
+            Walk("salir", site.FrontDoorOutside.position, sprint: true);
+            Walk("esperar en la vereda", P(-2f, -2.5f));
+            Add("esperar a que lo vean", (s, t) => police.OnTail || t > 70f, (s, t) => Face(Chaser()));
+            Add("mirarlo un momento", (s, t) => t >= 1.8f, (s, t) => Face(Chaser()), begin: () =>
+            {
+                Vector3 me = character.transform.position;
+                side = Chaser().x > me.x ? -1f : 1f;
+            });
+            WalkTo("huir por la peatonal", Corner1, sprint: true);
+            WalkTo("doblar la esquina", Corner2, sprint: true);
+            WalkTo("seguir hasta esconderse", Hide, sprint: true);
+            Add("agacharse", (s, t) => t >= 0.2f, (s, t) =>
+            {
+                CharacterInput input = Face(Corner2());
+                input.CrouchPressed = t < 0.05f;
+                return input;
+            });
+            Add("esperar agachado", (s, t) => (!F().Hunting && t > 3f) || t > 50f, (s, t) => Face(Corner2()));
+            Add("pararse", (s, t) => t >= 0.2f, (s, t) =>
+            {
+                CharacterInput input = Face(Corner2());
+                input.CrouchPressed = t < 0.05f;
+                return input;
+            });
+            Add("final", (s, t) => t >= 5f, (s, t) => Face(Corner2()));
+        }
+
+        private void WalkTo(string name, Func<Vector3> target, bool sprint = false) =>
+            Add(name, (s, t) => Reached(s, target()) || t > 30f, (s, t) => GoTo(s, target(), sprint, null));
 
         /// <summary>Variante "-reducidor": mochila en grilla y venta al reducidor (H2.4).</summary>
         private void BuildFenceSteps()

@@ -1,5 +1,6 @@
 using Litoral.Client.Characters;
 using Litoral.Client.Fame;
+using Litoral.Client.Police;
 using Litoral.Client.Robo;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Characters;
@@ -13,15 +14,15 @@ namespace Litoral.Client.Heists
 {
     /// <summary>
     /// H2.3: corre las reglas de un golpe chico (<see cref="HeistSystem"/>) en cada tick y muestra el resultado:
-    /// panel de alarma, puertas y muebles que se abren, empleados con las manos arriba, clientes al piso o corriendo,
-    /// policía que llega y persigue. Las reglas las decide la simulación; esto solo dibuja y lee el teclado
+    /// panel de alarma, puertas y muebles que se abren, empleados con las manos arriba, clientes al piso o corriendo.
+    /// Cuando el golpe se denuncia le avisa a la policía IA (<see cref="PoliceController"/>), que va al lugar, persigue
+    /// y arresta. Las reglas las decide la simulación; esto solo dibuja y lee el teclado
     /// (E = primera acción del menú, F = segunda).
     /// </summary>
     [DefaultExecutionOrder(10)]
     public sealed class ShopHeistController : MonoBehaviour
     {
         public static readonly KeyCode[] OptionKeys = { KeyCode.E, KeyCode.F, KeyCode.G };
-        private const float ArrestHoldSeconds = 4f;
 
         [SerializeField] private SimulationRunner runner;
         [SerializeField] private PlayerCharacter player;
@@ -30,36 +31,26 @@ namespace Litoral.Client.Heists
         [SerializeField] private HeistSettings settings;
         [SerializeField] private MovementSettings movementSettings;
         [SerializeField] private ShopSite site;
-        [Tooltip("Dónde reaparece el ladrón arrestado (por ahora, en el Puente del lado del Cordón)")]
-        [SerializeField] private Transform releasePoint;
-        [SerializeField] private float releaseYaw = 270f;
-        [SerializeField] private Barrio.PassMonitor monitor;
         [SerializeField] private FameController fame;
+        [SerializeField] private PoliceController police;
 
         [Header("Personajes")]
-        [SerializeField] private NpcCharacter officer;
-        [SerializeField] private CharacterController officerBody;
         [SerializeField] private HandsUpPose[] employeeHands;
         [SerializeField] private NpcCharacter[] customers;
         [SerializeField] private HandsUpPose[] customerHands;
-        [SerializeField] private HandsUpPose playerHands;
 
         [Header("Local")]
         [SerializeField] private Renderer panelLamp;
         [SerializeField] private Light panelLight;
         [SerializeField] private FixtureView serviceDoor;
         [SerializeField] private AudioSource alarmSource;
-        [SerializeField] private AudioSource sirenSource;
         [SerializeField] private AudioSource clickSource;
         [SerializeField] private AudioSource crashSource;
 
         private HeistTuning tuning;
         private ShopLayout layout;
-        private MovementTuning officerTuning;
-        private UnityCharacterCollision officerCollision;
         private HeistState state;
         private MaterialPropertyBlock lampBlock;
-        private float arrestedAt = -1f;
         private Vector3[] fixtureAnchors;
         private bool bonusThisTick;
         private int nextSeed;
@@ -84,14 +75,9 @@ namespace Litoral.Client.Heists
             tuning = settings.ToTuning();
             Bag = new Backpack(settings.BackpackWidth, settings.BackpackHeight);
             layout = site.ToLayout(settings);
-            officerTuning = movementSettings.ToTuning();
-            officerTuning.SprintSpeed = settings.OfficerSprintSpeed;
-            officerCollision = new UnityCharacterCollision(officerBody);
-            officer.Setup(runner, officerTuning);
             foreach (NpcCharacter customer in customers) customer.Setup(runner, movementSettings.ToTuning());
             lampBlock = new MaterialPropertyBlock();
             alarmSource.clip = ProceduralSounds.Alarm();
-            sirenSource.clip = ProceduralSounds.Siren();
             clickSource.clip = ProceduralSounds.Click();
             crashSource.clip = ProceduralSounds.Crash();
             nextSeed = int.TryParse(CommandLine.Get("-semilla"), out int seed) ? seed : System.Environment.TickCount;
@@ -107,8 +93,6 @@ namespace Litoral.Client.Heists
         private void OpenShop()
         {
             state = new HeistState(layout, nextSeed++);
-            officer.gameObject.SetActive(false);
-            officerBody.gameObject.SetActive(false);
             foreach (HandsUpPose hands in employeeHands) hands.Raised = false;
             for (int i = 0; i < customers.Length; i++)
             {
@@ -129,7 +113,7 @@ namespace Litoral.Client.Heists
         {
             int held = -1;
             if (HeldOverride.HasValue) held = HeldOverride.Value;
-            else if (keyboard.Active && arrestedAt < 0f)
+            else if (keyboard.Active && !police.Cuffed)
             {
                 for (int i = 0; i < OptionKeys.Length; i++)
                 {
@@ -142,20 +126,18 @@ namespace Litoral.Client.Heists
             }
             bool isRobber = roles.Role != null && roles.Role.IsRobber;
 
-            if (state.Officer != null) officer.BeforeTick();
             foreach (NpcCharacter customer in customers) customer.BeforeTick();
 
             HeistSystem.Tick(state, player.State, isRobber, new HeistInput
             {
                 HeldOption = held,
-                PoliceResponseFactor = fame.PoliceResponseFactor,
                 ExtraLootChance = fame.ExtraLootChance,
-            }, Bag, tuning, layout,
-                officerTuning, officerCollision, deltaTime);
+                PoliceOnTail = police.OnTail,
+            }, Bag, tuning, layout, deltaTime);
+            if (state.Police == PoliceState.Dispatched) state.PoliceEta = police.Force.Eta;
 
             bonusThisTick = false;
             foreach (HeistEvent e in state.Events) OnEvent(e);
-            if (state.Officer != null) officer.AfterTick(state.Officer);
             for (int i = 0; i < customers.Length; i++) customers[i].AfterTick(state.Customers[i].Body);
             if (state.ReadyToReopen) OpenShop();
         }
@@ -235,28 +217,19 @@ namespace Litoral.Client.Heists
                         "Pasá a la mochila lo que te sirva (arrastrá, o clic derecho).", true);
                     break;
                 case HeistEvent.PoliceDispatched:
-                    Say("GOLPE DENUNCIADO", $"El patrullero llega en {state.PoliceEta:0} s.", false);
+                    police.Report(layout.FrontDoorInside);
+                    state.PoliceEta = police.Force.Eta;
+                    Say("GOLPE DENUNCIADO", $"La policía llega en unos {Mathf.Max(5f, Mathf.Round(state.PoliceEta / 5f) * 5f):0} s.", false);
                     break;
                 case HeistEvent.PoliceArrived:
-                    officerBody.gameObject.SetActive(true);
-                    officerCollision.Teleport(layout.PoliceSpawn.ToUnity());
-                    officer.gameObject.SetActive(true);
                     Say("¡LLEGÓ LA POLICÍA!", "Alejate del local sin que te alcance.", false);
                     break;
                 case HeistEvent.Escaped:
+                    police.CloseIncident();
                     if (!Bag.IsEmpty) fame.Escaped();
                     Say("¡TE ESCAPASTE!", Bag.IsEmpty
                         ? "Te fuiste sin nada."
                         : $"Llevás encima {Money(Bag.TotalValue)}. Los objetos se venden al reducidor.", true);
-                    break;
-                case HeistEvent.Arrested:
-                    arrestedAt = Time.time;
-                    fame.Arrested();
-                    keyboard.Frozen = true;
-                    playerHands.Raised = true;
-                    Say("¡TE ESPOSARON!", state.LostValue > 0
-                        ? $"Perdiste todo lo que llevabas encima: {Money(state.LostValue)}."
-                        : "No llevabas nada encima.", false);
                     break;
             }
         }
@@ -266,19 +239,28 @@ namespace Litoral.Client.Heists
             UpdatePeople();
             UpdateFixtures();
             UpdatePanelLamp();
-            UpdateSounds();
-            if (arrestedAt >= 0f && Time.time - arrestedAt >= ArrestHoldSeconds) Release();
         }
 
-        /// <summary>Por ahora el arrestado reaparece en el Puente, del lado del Cordón (el parte y el refugio llegan en H2.7).</summary>
-        private void Release()
+        /// <summary>La policía llegó al local.</summary>
+        /// <summary>La policía llegó al local. Con <paramref name="announce"/> en falso no muestra el cartel (ya lo están persiguiendo).</summary>
+        public void PoliceArrived(bool announce = true)
         {
-            arrestedAt = -1f;
-            playerHands.Raised = false;
-            keyboard.Frozen = false;
-            player.Teleport(releasePoint.position, releaseYaw);
-            monitor.Teleport(releasePoint.position);
-            Say("QUEDASTE LIBRE", "Por ahora reaparecés en el Puente, del lado del Cordón: sin mochila y ya no sos ladrón.", false);
+            if (!announce)
+            {
+                HeistSystem.PoliceArrived(state);
+                state.Events.Remove(HeistEvent.PoliceArrived);
+                return;
+            }
+            HeistSystem.PoliceArrived(state);
+            foreach (HeistEvent e in state.Events) OnEvent(e);
+        }
+
+        /// <summary>Lo esposaron: pierde la mochila (y si había un golpe en curso, termina en arresto). Devuelve lo perdido.</summary>
+        public int RobberArrested()
+        {
+            int lost = HeistSystem.RobberArrested(state, Bag, tuning);
+            police.CloseIncident();
+            return lost;
         }
 
         private void UpdatePeople()
@@ -341,17 +323,6 @@ namespace Litoral.Client.Heists
             panelLamp.SetPropertyBlock(lampBlock);
             panelLight.color = color;
             panelLight.intensity = (state.Alarm == AlarmState.Ringing ? 1f : 0.3f) * blink;
-        }
-
-        private void UpdateSounds()
-        {
-            bool sirenOn = state.Outcome == HeistOutcome.InProgress &&
-                ((state.Police == PoliceState.Dispatched && state.PoliceEta < 8f) || state.Police == PoliceState.OnScene);
-            if (sirenOn && !sirenSource.isPlaying) sirenSource.Play();
-            if (!sirenOn && sirenSource.isPlaying) sirenSource.Stop();
-            sirenSource.transform.position = state.Officer != null
-                ? officer.transform.position + Vector3.up * 1.5f
-                : layout.PoliceSpawn.ToUnity();
         }
 
         /// <summary>Dónde dibujar el menú: junto al objeto (no donde se para el ladrón).</summary>

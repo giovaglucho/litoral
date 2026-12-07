@@ -18,21 +18,20 @@ namespace Litoral.Simulation.Heists
     /// - Al abrir un mueble la plata va al bolsillo y los objetos quedan en la grilla del mueble, que se abre en
     ///   pantalla para pasar a la mochila lo que sirva (GDD §5.6 y §17); después se puede volver a revisar.
     /// - Menú chico junto al objeto con 1 a 3 acciones; cada acción se mantiene (Iniciar → Completar / Cancelar).
-    /// - La policía llega cuando alguien avisa; el ladrón se escapa alejándose o lo arrestan y pierde lo que lleva.
-    /// - La fama del ladrón (en <see cref="HeistInput"/>) apura a la policía y da chance de un objeto extra.
+    /// - Cuando alguien avisa, el golpe queda denunciado (la policía IA, <c>PoliceSystem</c>, va al lugar); el ladrón
+    ///   se escapa alejándose sin policía encima, o lo arrestan (<see cref="RobberArrested"/>) y pierde lo que lleva.
+    /// - La fama del ladrón (en <see cref="HeistInput"/>) da chance de un objeto extra.
     /// Solo el ladrón puede robar.
     /// </summary>
     public static class HeistSystem
     {
         public static void Tick(HeistState state, CharacterState thief, bool isRobber, in HeistInput input, Backpack bag,
-            HeistTuning tuning, ShopLayout layout, MovementTuning officerTuning, ICharacterCollision officerCollision,
-            float deltaTime)
+            HeistTuning tuning, ShopLayout layout, float deltaTime)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (thief == null) throw new ArgumentNullException(nameof(thief));
             if (bag == null) throw new ArgumentNullException(nameof(bag));
             state.Events.Clear();
-            state.PoliceResponseFactor = input.PoliceResponseFactor > 0f ? input.PoliceResponseFactor : 1f;
             state.ExtraLootChance = input.ExtraLootChance;
 
             if (state.Outcome != HeistOutcome.InProgress)
@@ -50,8 +49,7 @@ namespace Litoral.Simulation.Heists
             UpdateAction(state, thief, input, bag, tuning, layout, deltaTime);
             UpdateBrowsing(state, thief, tuning, layout);
             UpdateAlarm(state, tuning, deltaTime);
-            UpdatePolice(state, thief, layout, officerTuning, officerCollision, tuning, deltaTime);
-            UpdateOutcome(state, thief, bag, tuning, layout, deltaTime);
+            UpdateOutcome(state, thief, input, tuning, layout);
         }
 
         // ------------------------------------------------------------------ ladrón y personas
@@ -471,55 +469,39 @@ namespace Litoral.Simulation.Heists
         {
             if (state.Police != PoliceState.None) return;
             state.Police = PoliceState.Dispatched;
-            state.PoliceEta = tuning.PoliceResponseSeconds * state.PoliceResponseFactor;
             state.Events.Add(HeistEvent.PoliceDispatched);
         }
 
-        private static void UpdatePolice(HeistState state, CharacterState thief, ShopLayout layout,
-            MovementTuning officerTuning, ICharacterCollision officerCollision, HeistTuning tuning, float deltaTime)
+        /// <summary>La policía llegó al local (lo decide la policía IA).</summary>
+        public static void PoliceArrived(HeistState state)
         {
-            if (state.Police == PoliceState.Dispatched)
-            {
-                state.PoliceEta -= deltaTime;
-                if (state.PoliceEta > 0f) return;
-                state.PoliceEta = 0f;
-                state.Police = PoliceState.OnScene;
-                Vec3 toDoor = layout.FrontDoorOutside - layout.PoliceSpawn;
-                state.Officer = new CharacterState
-                {
-                    Position = layout.PoliceSpawn,
-                    FacingYaw = Angles.HeadingOf(toDoor.X, toDoor.Z),
-                };
-                state.Events.Add(HeistEvent.PoliceArrived);
-            }
-
-            if (state.Police != PoliceState.OnScene) return;
-            CharacterInput order = PoliceBrain.Think(state.Officer, thief, layout.IsInside, layout.FrontDoorOutside);
-            CharacterMovementSystem.Tick(state.Officer, order, officerTuning, officerCollision, deltaTime);
+            if (state.Police != PoliceState.Dispatched || state.Outcome != HeistOutcome.InProgress) return;
+            state.Police = PoliceState.OnScene;
+            state.Events.Add(HeistEvent.PoliceArrived);
         }
 
-        private static void UpdateOutcome(HeistState state, CharacterState thief, Backpack bag, HeistTuning tuning,
-            ShopLayout layout, float deltaTime)
+        /// <summary>
+        /// Lo esposaron (lo decide la policía IA): si había un golpe en curso, termina en arresto y se pierde
+        /// lo que llevaba encima. Devuelve lo que perdió.
+        /// </summary>
+        public static int RobberArrested(HeistState state, Backpack bag, HeistTuning tuning)
         {
-            if (state.Officer != null)
+            int lost = bag.Clear();
+            if (state.Outcome == HeistOutcome.InProgress && state.Started)
             {
-                Vec3 gap = thief.Position - state.Officer.Position;
-                bool close = gap.HorizontalLength <= tuning.ArrestDistance && MathF.Abs(gap.Y) < 1.5f;
-                state.ArrestProgress = close ? state.ArrestProgress + deltaTime : 0f;
-                if (state.ArrestProgress >= tuning.ArrestSeconds)
-                {
-                    Finish(state, HeistOutcome.Arrested, tuning);
-                    state.LostValue = bag.Clear();
-                    state.Events.Add(HeistEvent.Arrested);
-                    return;
-                }
+                Finish(state, HeistOutcome.Arrested, tuning);
+                state.LostValue = lost;
+                state.Events.Add(HeistEvent.Arrested);
             }
+            return lost;
+        }
 
+        private static void UpdateOutcome(HeistState state, CharacterState thief, in HeistInput input, HeistTuning tuning,
+            ShopLayout layout)
+        {
             if (!state.Started || state.ThiefInside) return;
             bool farFromShop = (thief.Position - layout.FrontDoorOutside).HorizontalLength >= tuning.EscapeDistance;
-            bool lostThePolice = state.Officer == null
-                || (thief.Position - state.Officer.Position).HorizontalLength >= tuning.LoseDistance;
-            if (farFromShop && lostThePolice)
+            if (farFromShop && !input.PoliceOnTail)
             {
                 Finish(state, HeistOutcome.Escaped, tuning);
                 state.Events.Add(HeistEvent.Escaped);
@@ -532,7 +514,6 @@ namespace Litoral.Simulation.Heists
             state.Active = null;
             state.Menu.Clear();
             state.ReopenTimer = tuning.ReopenSeconds;
-            if (state.Officer != null) state.Officer.Velocity = Vec3.Zero;
         }
 
         private static void UpdateReopen(HeistState state, CharacterState thief, ShopLayout layout, float deltaTime)

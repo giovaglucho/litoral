@@ -49,12 +49,7 @@ namespace Litoral.Editor
             settings.CustomerFreezeSeconds = 1.6f;
             settings.AlarmCountdownSeconds = 15f;
             settings.NeighborCallSeconds = 20f;
-            settings.PoliceResponseSeconds = 25f;
-            settings.OfficerSprintSpeed = 7.4f;
-            settings.ArrestDistance = 1.4f;
-            settings.ArrestSeconds = 1f;
             settings.EscapeDistance = 60f;
-            settings.LoseDistance = 25f;
             settings.ReopenSeconds = 45f;
             settings.Loot = new List<HeistSettings.FixtureLoot>
             {

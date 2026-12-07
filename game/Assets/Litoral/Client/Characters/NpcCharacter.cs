@@ -34,6 +34,9 @@ namespace Litoral.Client.Characters
             Tuning = tuning;
         }
 
+        /// <summary>El próximo estado se dibuja directo, sin interpolar desde el anterior (aparece en otro lugar).</summary>
+        public void Snap() => hasState = false;
+
         /// <summary>Antes del tick: guarda dónde estaba (la simulación modifica el mismo estado).</summary>
         public void BeforeTick()
         {

@@ -18,14 +18,8 @@ namespace Litoral.Simulation.Heists
         public float AlarmCountdownSeconds;
         /// <summary>Segundos entre romper el panel y que un vecino avise a la policía.</summary>
         public float NeighborCallSeconds;
-        /// <summary>Segundos entre el aviso y la llegada del policía.</summary>
-        public float PoliceResponseSeconds;
-        public float ArrestDistance;
-        public float ArrestSeconds;
-        /// <summary>Distancia a la puerta a partir de la cual el ladrón se escapó...</summary>
+        /// <summary>Distancia a la puerta a partir de la cual el ladrón se escapó (si ningún policía lo persigue).</summary>
         public float EscapeDistance;
-        /// <summary>...siempre que el policía esté más lejos que esto.</summary>
-        public float LoseDistance;
         /// <summary>Segundos hasta que el local vuelve a abrir después de un golpe.</summary>
         public float ReopenSeconds;
 

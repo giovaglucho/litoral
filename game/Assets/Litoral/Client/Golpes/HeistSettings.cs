@@ -62,12 +62,7 @@ namespace Litoral.Client.Heists
         [Header("Alarma y policía")]
         [Tooltip("s de cuenta regresiva")] public float AlarmCountdownSeconds;
         [Tooltip("s entre romper el panel y que un vecino avise")] public float NeighborCallSeconds;
-        [Tooltip("s desde el aviso hasta que llega")] public float PoliceResponseSeconds;
-        [Tooltip("m/s corriendo")] public float OfficerSprintSpeed;
-        [Tooltip("m")] public float ArrestDistance;
-        [Tooltip("s de contacto para esposar")] public float ArrestSeconds;
-        [Tooltip("m desde la puerta para escaparse")] public float EscapeDistance;
-        [Tooltip("m de ventaja sobre el policía para escaparse")] public float LoseDistance;
+        [Tooltip("m desde la puerta para escaparse (sin policía encima)")] public float EscapeDistance;
         [Tooltip("s hasta que el local vuelve a abrir")] public float ReopenSeconds;
 
         [Header("Botín de cada mueble")]
@@ -88,11 +83,7 @@ namespace Litoral.Client.Heists
             CustomerFreezeSeconds = CustomerFreezeSeconds,
             AlarmCountdownSeconds = AlarmCountdownSeconds,
             NeighborCallSeconds = NeighborCallSeconds,
-            PoliceResponseSeconds = PoliceResponseSeconds,
-            ArrestDistance = ArrestDistance,
-            ArrestSeconds = ArrestSeconds,
             EscapeDistance = EscapeDistance,
-            LoseDistance = LoseDistance,
             ReopenSeconds = ReopenSeconds,
             PanelTamperSeconds = PanelTamperSeconds,
             PanelSmashSeconds = PanelSmashSeconds,

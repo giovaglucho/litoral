@@ -468,7 +468,7 @@ def suelo(col, metros):
                  -0.05, ALTO_VEREDA, "Ciudad_Baldosa_Peatonal", "Ciudad_Cordon")
         for xb in (x - VEREDA + 0.3, x + LADO + VEREDA - 0.3):
             for k in range(6):
-                yb = PEATONAL[0] + VEREDA + 0.9 + k * 1.6
+                yb = (PEATONAL[0] + PEATONAL[1]) / 2 + (k - 2.5) * 1.6   # centrados: queda paso por el medio
                 v.cilindro(Matrix.Identity(4), (xb, yb, ALTO_VEREDA), 0.12, 0.8, "Ciudad_Hierro", segs=8)
     # veredas de los bordes (del otro lado de las calles del perímetro)
     for x in COLUMNAS:

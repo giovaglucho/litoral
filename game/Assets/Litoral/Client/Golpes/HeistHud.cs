@@ -138,7 +138,7 @@ namespace Litoral.Client.Heists
         {
             switch (state.Police)
             {
-                case PoliceState.Dispatched: return $"llega en {Mathf.CeilToInt(state.PoliceEta)} s";
+                case PoliceState.Dispatched: return state.PoliceEta < 1f ? "está llegando" : $"llega en {Mathf.CeilToInt(state.PoliceEta)} s";
                 case PoliceState.OnScene: return "¡en el lugar!";
                 default: return "nadie avisó";
             }

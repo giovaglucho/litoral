@@ -67,16 +67,14 @@ namespace Litoral.Simulation.Heists
         public int LostValue;
 
         public PoliceState Police = PoliceState.None;
+        /// <summary>Estimación de cuánto falta para que llegue la policía (la pone la policía IA).</summary>
         public float PoliceEta;
-        public CharacterState Officer;
-        public float ArrestProgress;
 
         /// <summary>Segundos hasta que el local vuelva a abrir (después del golpe).</summary>
         public float ReopenTimer;
         public bool ReadyToReopen;
 
         /// <summary>Efectos de la fama en este tick (los pone <see cref="HeistInput"/>).</summary>
-        public float PoliceResponseFactor = 1f;
         public float ExtraLootChance;
         /// <summary>Azar del golpe (objetos extra). Con semilla: se puede repetir.</summary>
         public readonly System.Random Random;
