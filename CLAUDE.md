@@ -14,7 +14,7 @@ Juego online gratuito, jugable desde el navegador, de **ladrones contra policía
 El juego se inspira en el género de ROB RUN (Kefir). Nunca:
 - extraer o reutilizar sus assets, código, interfaz, textos, nombres de ítems ni números de balance;
 - hacerlo parecer un mod u obra de ese estudio.
-`docs/referencia/` contiene un análisis de **arquitectura y mecánicas** (ideas, no contenido). Usarlo solo así.
+El análisis de **arquitectura y mecánicas** de referencia (ideas, no contenido) vive **fuera del repo** (`D:\Code\litoral-privado\referencia\`, solo en la PC del supervisor; el repo es público). Usarlo solo así y nunca subirlo. `docs/referencia/maqueta/` es nuestra maqueta visual.
 
 Ciudad: ficticia. Lugares reconocibles pero estilizados (río, islas, puente, puerto, silos, costanera, bulevares, monumento). Sin bandas, personas, clubes ni marcas reales; sin estigmatizar barrios reales; foco en robos y golpes, no en narcotráfico.
 

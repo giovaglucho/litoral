@@ -37,7 +37,7 @@
   - `tools/` → `setup-project.ps1`, `test.ps1`, `build-web.ps1`, `serve-web.ps1`, `unity-common.ps1`.
 - ADR 0001: estructura de ensamblados y proyecto generado por scripts.
 ### 2026-12-07
-- Análisis estático de ROB RUN (solo arquitectura y mecánicas) → `docs/referencia/`.
+- Análisis de referencia (solo arquitectura y mecánicas) → guardado fuera del repo.
 - Decidido: ambientación A (ciudad ficticia inspirada en Rosario), Unity con build Web, supervisor = usuario.
 - Maqueta visual aprobada ("me gusta mucho"): https://claude.ai/artifact/Pf7Fj8mJq7gNnD4c4uUpgS
 - Repositorio creado con Git + LFS, `CLAUDE.md`, GDD y hitos. Subido a https://github.com/giovaglucho/litoral
