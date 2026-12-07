@@ -10,6 +10,7 @@
 *.controller text merge=unityyamlmerge eol=lf
 *.meta      text eol=lf
 *.cs        text diff=csharp
+*.ps1       text eol=crlf
 
 # Binarios pesados -> Git LFS
 # Modelos 3D

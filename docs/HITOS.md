@@ -4,10 +4,10 @@ Cada hito termina en algo **jugable en el navegador** que el supervisor prueba y
 
 ## H0 — Base del proyecto
 - [x] Repositorio Git + LFS, reglas (`CLAUDE.md`), GDD inicial
-- [ ] Proyecto Unity 6.6 (URP) creado por línea de comandos en `game/`
-- [ ] Ensamblados `Litoral.Simulation` (C# puro) y `Litoral.Client`, con tests EditMode
-- [ ] Script de build Web (`tools/build-web.ps1`) y servidor local para probarlo
-- [ ] Repositorio privado en GitHub (lo crea el supervisor o autoriza `gh`)
+- [ ] Proyecto Unity 6.6 (URP) creado por línea de comandos en `game/` — scripts listos (`tools/setup-project.ps1`), **falta correrlos en la PC**
+- [ ] Ensamblados `Litoral.Simulation` (C# puro) y `Litoral.Client`, con tests EditMode — código escrito, **falta compilar y ver los tests en verde**
+- [ ] Script de build Web (`tools/build-web.ps1`) y servidor local para probarlo — escritos, **falta la primera build**
+- [x] Repositorio en GitHub (https://github.com/giovaglucho/litoral)
 
 ## H1 — Pruebas de validación (descartables)
 1. **Rendimiento:** un tramo de costanera estilizado (calle, río, baranda, faroles, edificios) corriendo en el navegador. Medir FPS en la PC del supervisor y en una notebook.

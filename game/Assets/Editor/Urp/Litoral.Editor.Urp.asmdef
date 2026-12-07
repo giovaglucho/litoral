@@ -1,0 +1,28 @@
+{
+    "name": "Litoral.Editor.Urp",
+    "rootNamespace": "Litoral.Editor.Urp",
+    "references": [
+        "Litoral.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "LITORAL_URP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "",
+            "define": "LITORAL_URP"
+        }
+    ],
+    "noEngineReferences": false
+}

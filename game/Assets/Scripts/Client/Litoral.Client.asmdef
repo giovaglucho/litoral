@@ -1,0 +1,16 @@
+{
+    "name": "Litoral.Client",
+    "rootNamespace": "Litoral.Client",
+    "references": [
+        "Litoral.Simulation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
