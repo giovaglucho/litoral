@@ -47,7 +47,7 @@ Criterio de éxito: el supervisor quiere robar "una vez más". ✅ **H2 cerrado 
 4. El Cordón sin ley, con rutas.
 
 ## H5 — Combate
-1. Armas ficticias (pistolas, revólver, subfusiles, escopetas, un fusil) con variantes; apuntado al hombro, recarga, caída de daño con la distancia.
+1. Armas ficticias (pistolas, revólver, subfusiles, escopetas, un fusil) con variantes; apuntado al hombro, recarga, caída de daño con la distancia. Incluye animaciones propias de caminar de costado y para atrás apuntando (decidido en sesión 9: se hacen, no se compran).
 2. Chaleco con placas, botiquines, escondites (roperos, contenedores).
 3. Pedido de captura.
 4. Desgaste y reparación en el taller.

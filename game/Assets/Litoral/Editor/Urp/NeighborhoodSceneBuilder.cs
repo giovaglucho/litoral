@@ -207,6 +207,15 @@ namespace Litoral.Editor.Urp
         {
             Build();
             Capture(GetArgument("-capturas") ?? "../builds/barrio");
+            // Prueba de los efectos de cámara (en espera): las mismas capturas con el perfil del barrio prendido.
+            string withEffects = GetArgument("-efectos");
+            if (withEffects != null)
+            {
+                Volume volume = GameObject.Find("PostProceso").GetComponent<Volume>();
+                volume.weight = 1f;
+                Capture(withEffects);
+                volume.weight = 0f;
+            }
         }
 
         private static void Capture(string folder)
