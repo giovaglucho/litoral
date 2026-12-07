@@ -4,36 +4,38 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Etapa:** diseño. El supervisor pidió **no implementar nada todavía**; la sesión 5 cerró solo con documentación.
-- **Hito actual:** H1 — Pruebas de validación (H1.1 y H1.2 aprobadas; H1.3 robo y H1.4 realismo pendientes).
-- **Tarea en curso:** ninguna.
-- **Pendiente del supervisor:**
-  1. Aprobar (o pedir cambios a) el **GDD 1.2**, `docs/MUNDO.md` y la **hoja de ruta 2** (`docs/HITOS.md`).
-  2. Decidir qué prueba va primero: **H1.3** (robo a un kiosco) o **H1.4** (realismo).
-  3. Si consigue más videos del género (mejor en 1080p), cubrir lo que todavía no se vio: golpe grande completo, coima, construir una base desde cero, defender la propia base, pelea de bandas por un comercio, fama subiendo de nivel, cultivo/producción, abrir la cuenta del banco, el título máximo del servidor.
+- **Etapa:** diseño cerrado; implementación **en espera de la orden del supervisor**.
+- **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
+- **Próxima tarea (cuando dé la orden):** H0 — proyecto Unity 6 nuevo para **escritorio (Windows)**, desde cero, reutilizando lo que sirva (reloj, movimiento y sus tests); ADR de escritorio y `CLAUDE.md` actualizado (hoy todavía dice "build Web").
+- **Tarea en curso:** maqueta de la pantalla de juego (GDD §17), pedida por el supervisor antes de aprobar esa sección.
 - **Bloqueos:** ninguno.
+- **Si aparecen más videos del género**, falta ver: golpe grande completo de bóveda, coima, construir la base colocando piezas, pelea de bandas por un comercio, producción de punta a punta, abrir la cuenta del banco, el título máximo del servidor.
 
 ## Material de referencia (fuera del repo, nunca se sube)
 - Radiografía del género: `D:\Code\litoral-privado\referencia\radiografia-2026-12-07.md`.
 - Video 1 (33 min) → análisis `D:\Code\litoral-privado\referencia\video-2026-12-07\analisis-video.md`.
 - Video 2 (6 h 25 min) → análisis `D:\Code\litoral-privado\referencia\video6h-2026-12-07\analisis-video6h.md`, notas tramo por tramo `notas-pasada-general.md`, cuadros cada 3 s en `cuadros\` y script `planilla.sh` para armar planillas de cualquier tramo.
+- Video 3 (39 min, 1080p, partida en solitario con cortes) → análisis `D:\Code\litoral-privado\referencia\video1080-2026-12-07\analisis-video1080.md`, cuadros cada 3 s en `cuadros\`, pantallas con texto en `ui\` y `planilla.sh`. Volcado al GDD 2.0.
+- Investigación de roles y de vehículos del género: `D:\Code\litoral-privado\referencia\roles-2026-12-07.md` y `vehiculos-2026-12-07.md` (incluye los modelos reales de referencia para modelar, que no van al repo).
 - Los videos están en `video/` dentro del repo (excluido por `.gitignore`).
 - Método que funcionó: pasada general (1 foto cada 30 s) para ubicar, pasadas densas (cada 3 s) en tramos clave, y fotos a resolución completa para pantallas con texto.
 
 ## Historia del diseño
-- GDD 1.0: hoja de ruta 2 a partir de la radiografía. GDD 1.1: video 1. GDD 1.2: video 2 y arte realista (§16, prueba H1.4).
+- GDD 1.0: hoja de ruta 2 a partir de la radiografía. GDD 1.1: video 1. GDD 1.2: video 2 y arte realista.
+- **GDD 2.0 (sesión 6):** repaso completo con el supervisor. Criterio: **fiel al género en estructura y mecánicas**, identidad propia en nombres, textos, pantallas, números y arte. Escritorio, arte semirrealista, sin islas, Penal de inicio, Parador, roles y economía del género, trueque, Prontuario, grupo de 3, bandas de 12, vehículos por gamas argentinas.
 
-## Decisiones de diseño del supervisor (2026-12-07)
-- Temporadas de 14 días; se conserva la Chapa (logros), no la plata.
-- La ciudad siempre se completa con **jugadores IA** que le dejan el lugar a los humanos que entran (ADR 0002). El multijugador humano es de lo último.
-- Ciudades de 30–60 lugares.
-- **Arte realista** (ni la maqueta estilizada ni semirrealista). Requiere modelos de terceros con licencia comercial y validar rendimiento en el navegador (H1.4).
-- Seguir en Unity 3D, tercera persona. Ciudad inspirada en Rosario por su forma, sin nombrarla; cuidar que el juego no se lea como incitación al delito (GDD §15).
+## Decisiones de diseño del supervisor
+- Todas las de la sesión 6 están en el GDD 2.0. Se mantienen de antes: jugadores IA (ADR 0002, ahora **indistinguibles** de los humanos), temporadas de 14 días, ciudades de 30–60 lugares, Unity 3D en tercera persona, ciudad inspirada en Rosario por su forma.
+- Implementación: **arrancar de cero** en escritorio; el port a navegador es la **última tarea** del juego.
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
-- Medir FPS en una notebook (H1.1): para cuando el supervisor quiera, por red de casa (`tools/serve-web.ps1 -Lan`) o GitHub Pages.
+- Medir FPS en una notebook: pasa a la prueba de arte de H1 (escritorio).
 
 ## Bitácora
+### 2026-12-07 (sesión 6, diseño)
+- Análisis del video 3 (39 min, 1080p, partida en solitario): defensa de base perdida, colecciones, eventos con reloj, pago del reducidor sobre la mesa, elección de dónde reaparecer, contenedores para esconderse. Guardado fuera del repo.
+- Investigación de qué puede hacer cada rol y de los vehículos del género (fuera del repo).
+- Repaso completo del GDD con el supervisor, sección por sección y con opciones: **GDD 2.0**, **hoja de ruta 3** y `MUNDO.md` 2.0 aprobados. Cambios grandes: escritorio desde ya y arrancar de cero; arte semirrealista; sin islas; Penal y Parador; roles, golpes grandes, economía y bases con las reglas del género; Prontuario; vehículos por gamas argentinas con marcas inventadas. No se tocó código.
 ### 2026-12-07 (sesión 5, cierre)
 - Sesión de diseño: GDD 1.0 → 1.2, `docs/MUNDO.md`, hoja de ruta 2 (H0–H12), ADR 0002 (jugadores IA), análisis de dos videos del género. No se tocó código. Todo subido.
 ### 2026-12-07 (sesión 5, video de 6 h)

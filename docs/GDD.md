@@ -1,26 +1,27 @@
 # Documento de diseño — Litoral (nombre provisorio)
 
-Versión 1.2 · 2026-12-07 · Estado: **borrador para aprobación del supervisor**.
-Reemplaza a la versión 0.1. La 1.1 sumó lo observado en un video de partida del género (flujo, ritmos, interacción); la 1.2 suma un segundo video de 6 h (aguantadero por dentro, asaltos, policía jugable, bandas y negocios, cierre de temporada) y la decisión de **arte realista**. Todo adaptado a Litoral. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
-Maqueta visual (estilizada, reemplazada por la decisión de arte realista del §16 para el aspecto; sigue valiendo para la paleta y el ambiente): https://claude.ai/artifact/Pf7Fj8mJq7gNnD4c4uUpgS
+Versión 2.0 · 2026-12-07 · Estado: **aprobado por el supervisor** (repaso completo en la sesión 6).
+Reemplaza a la 1.2. Criterio del supervisor: **fiel al género en estructura y mecánicas**, con identidad propia en nombres, textos, pantallas, números y arte (línea roja de `CLAUDE.md`). Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
 
-> Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. No se toma ningún nombre, número ni texto del juego de referencia del género.
+> Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. No se toma ningún nombre, número, texto, pantalla ni arte del juego de referencia del género.
+
+**Cambios principales respecto de la 1.2:** escritorio (Windows) en vez de navegador; arte semirrealista; sin islas; refugio afuera de la ciudad y cárcel jugable de inicio; roles, golpes grandes, economía, vehículos y bases con las reglas del género; Prontuario en vez de Chapa; sin pesos/dólares, sin Alcaidía, sin comercio fachada, sin Terminal; grupo de 3 y bandas de hasta 12.
 
 ---
 
 ## 1. Visión
 
-Una ciudad online del Litoral, gratis y en el navegador. Llegás con un bolso y nada más, y tenés una **temporada de 14 días** para subir: de recién llegado a dueño de un rancho en las islas, de ahí a una banda que controla una zona, y arriba de todo, **el Patrón del Río**. Podés hacerlo robando, persiguiendo ladrones como policía, o un poco de cada cosa.
+Una ciudad online del Litoral, gratis, para PC. Salís del Penal con un bolso y nada más, y tenés una **temporada de 14 días** para subir: de recién salido a dueño de una parcela, de ahí a una banda que controla un distrito y, arriba de todo, **el Patrón**. Podés hacerlo robando, persiguiendo ladrones como policía, o un poco de cada cosa.
 
-La ciudad nunca está vacía: si no hay suficientes personas, **la completan jugadores IA** (ladrones, policías y vecinos) que juegan con las mismas reglas que vos y le van dejando el lugar a la gente real a medida que entra.
+La ciudad nunca está vacía: si no hay suficientes personas, **la completan jugadores IA** (ladrones, policías y vecinos) que juegan con las mismas reglas que vos, **no se distinguen de un humano** y le van dejando el lugar a la gente real a medida que entra.
 
 ### Pilares
 1. **Siempre hay juego.** Un solo humano en el servidor ya tiene una ciudad viva: policías que patrullan, ladrones que compiten por el botín, vecinos que ven y avisan.
-2. **El golpe es fácil, salir es lo difícil.** Robar dura un minuto; llegar vivo al reducidor con la mochila llena es la partida.
-3. **Ley adentro, nada afuera.** La ciudad tiene policía, rendición y arreglo. Las islas y el cordón no tienen nada de eso.
-4. **Plata negra y plata blanca.** Lo que llevás encima se puede perder; lo que blanqueaste, no.
-5. **El techo es social.** Lo más alto no es un arma: es tener territorio y cobrarle cuota a los de abajo.
-6. **Identidad litoraleña.** Se siente rosarina sin ser Rosario: río marrón, barranca, islas, silos, bulevares.
+2. **El golpe es fácil, salir es lo difícil.** Robar dura un minuto; llegar vivo al comprador con la mochila llena es la partida.
+3. **Ley adentro, nada afuera.** La Ciudad tiene policía, rendición y coima. El Cordón no tiene nada de eso.
+4. **Plata sucia y plata limpia.** Lo que llevás encima se puede perder; lo que lavaste, no.
+5. **El techo es social.** Lo más alto no es un arma: es tener territorio y cobrarle impuesto a los de abajo.
+6. **Identidad litoraleña.** Se siente rosarina sin ser Rosario: río marrón, barranca, silos, bulevares, monumento.
 
 ### Tono
 Arcade y con humor, como una película de ladrones de barrio. El delito es un juego de riesgo con consecuencias, no una instrucción ni una apología (ver §15).
@@ -31,129 +32,123 @@ Arcade y con humor, como una película de ladrones de barrio. El delito es un ju
 
 | Zona | Reglas | Qué hay |
 |---|---|---|
-| **La Ciudad** (con ley) | Policía, alarmas, testigos, rendición, arreglo. Al entrar elegís rol. | Locales, casas, banco, museo, casino-hotel, puerto, la Pensión, la Terminal |
-| **Las Islas** (sin ley) | Nadie te protege; cualquiera te puede atacar. No hay rol. | Aguantaderos, talleres clandestinos, territorio de bandas, la Isla Grande (premio máximo) |
-| **El Cordón** (sin ley) | Igual que las Islas, por tierra. | Galpones, desarmaderos, silos de campo, pistas de tierra |
-| **Los Pasos** | Únicas conexiones entre ciudad y afuera; la policía puede poner retenes. | El Puente, los accesos de la Autopista y el Anillo, los embarcaderos |
+| **La Ciudad** (con ley) | Policía, alarmas, testigos, rendición, coima. Al entrar elegís rol. | Locales, casas, banco, museo, casino-hotel, puerto, comisarías, playas de estacionamiento |
+| **El Cordón** (sin ley) | Nadie te protege; cualquiera te puede atacar. No hay roles. | El Parador (refugio inicial), parcelas y asentamientos en hexágonos, distritos, compradores, el distrito central (premio máximo) |
+| **Los Pasos** | Únicas conexiones entre la Ciudad y el Cordón; la policía puede cortarlos un rato. | El Puente y los accesos de las autopistas |
 
-Ver el plano y la lista de lugares en `docs/MUNDO.md`.
+El río y la costanera son parte del paisaje de la Ciudad. **No hay islas jugables.** Ver el plano en `docs/MUNDO.md`.
 
 ---
 
 ## 3. Bucle de juego
 
-0. **Primera vez**: bajás del colectivo en la Terminal. En la boletería te piden el documento: ahí se arma el personaje (cara, piel, pelo, barba, ropa) y el apodo. Un personaje de la Terminal te manda a la Pensión. Todo jugable, sin menús sueltos.
-1. **Llegar** a la Terminal (inicio de temporada) o despertarte en la Pensión.
-2. **Elegir rol** al entrar a la Ciudad: vecino, ladrón o policía.
-3. **Marcar** un objetivo como vecino, sin levantar sospechas: entradas, alarma, ruta de escape.
-4. **Dar el golpe**: entrar, controlar al personal, abrir cajas, llenar la mochila.
-5. **Escapar**: perder a la policía y a la competencia, salir por un Paso o llegar a un comprador.
-6. **Vender** al reducidor o a un comprador de afuera (más plata, más riesgo).
-7. **Blanquear** la plata negra en una cueva, un comercio fachada o tu propio aguantadero.
-8. **Invertir**: alquilar terreno, armar un aguantadero, talleres, sumarte a una banda.
-9. **Repetir** más arriba en la escalera, hasta que llega **el Operativo** y cierra la temporada.
+0. **El Penal** (inicio y fin de cada temporada): cárcel jugable que funciona como menú. Ahí armás el personaje (cara, piel, pelo, barba, ropa, apodo), elegís ciudad y ves tu Prontuario y tus tatuajes.
+1. **Salir al Parador**, el refugio común en la ruta del Cordón: cama, escondite con tope, mercado negro, timba, trueque. El dueño te lava plata por comisión.
+2. **Alquilar un auto** gratis y cruzar un Paso hasta la Ciudad.
+3. **Elegir rol** al entrar: vecino, ladrón o policía.
+4. **Marcar** un objetivo como vecino: entradas, panel de alarma, ruta de escape.
+5. **Dar el golpe**: entrar, controlar al personal, abrir muebles, llenar la mochila.
+6. **Escapar**: perder a la policía y a la competencia.
+7. **Vender** al reducidor o a compradores del Cordón (más plata, más riesgo).
+8. **Lavar** la plata sucia: el dueño del Parador o el escritorio de lavado de tu base.
+9. **Invertir**: parcela, base, garaje, talleres, banda.
+10. **Repetir** más arriba en la escalera, hasta que llega **el Operativo** y cierra la temporada; lo secuestrado se convierte en años de **Prontuario** y volvés al Penal.
 
-Cada vuelta arriesga lo que llevás encima. Lo blanqueado y lo invertido aguanta hasta el Operativo; lo que pasa la temporada es la **Chapa** (§11).
-
-**Ritmo buscado** (a validar en pruebas): un golpe chico dura alrededor de un minuto adentro del local; la policía llega en menos de un minuto después de la alarma; cruzar la Ciudad en auto lleva un par de minutos. La Pensión queda **dentro** de la Ciudad (Barrio Estación), así no hay viajes largos ni pantallas de carga entre el refugio y los golpes: en el género, ese viaje pesa mucho y aburre.
+**Ritmo buscado** (a validar): un golpe chico dura alrededor de un minuto adentro del local; la policía llega en menos de un minuto después de la alarma; cruzar la Ciudad en auto lleva un par de minutos. El viaje entre el Cordón y la Ciudad existe (como en el género) y se cuida que no aburra: rutas con algo que ver, eventos en el camino y pantallas de carga cortas.
 
 ---
 
 ## 4. Roles en la Ciudad
 
-El rol se elige cada vez que entrás a la Ciudad y solo existe ahí. Afuera no hay roles.
+El rol se elige al entrar a la Ciudad y solo existe ahí. En el Cordón no hay roles.
 
 | | Vecino | Ladrón | Policía |
 |---|---|---|---|
-| Cómo se activa | Entrar a cara descubierta | Ponerse el pasamontañas | Tomar turno en una comisaría (si hay cupo humano) |
-| Qué hace | Recorrer, marcar objetivos, operar en el banco, comprar | Robar locales, casas, cajeros, bóvedas, camiones | Atender avisos, perseguir, arrestar, secuestrar botín, aceptar o rechazar arreglos |
-| Equipo | El propio | El propio | El de la fuerza (gratis, se devuelve al terminar el turno) |
-| Ingresos | Ninguno directo | Venta de botín | Sueldo por turno + premio por lo secuestrado + arreglos |
-| Si cae | Conserva lo suyo (salvo que sea atacado afuera) | Ver §6 | Pierde el equipo de la fuerza; espera más para volver si cae seguido |
-| Cómo sale | — | Ser ladrón **no se borra** al sacarse el pasamontañas: hay que salir de la Ciudad o pasar un tiempo sin ser visto | Terminar el turno |
+| Cómo se activa | Entrar a cara descubierta | Ponerse el pasamontañas (en cualquier lugar de la Ciudad) | Anotarse en una comisaría, **si hay cupo**; o responder un llamado de refuerzo |
+| Qué puede hacer | Recorrer, marcar objetivos, **abrir la cuenta del banco** (solo como vecino), comprar | Robar locales, casas, cajeros, bóvedas, cargamentos; vender botín | Atender alarmas, perseguir, ordenar rendirse, esposar, secuestrar mochila y carga, aceptar o rechazar coimas |
+| Qué no puede hacer | Usar armas, robar, vender botín | — | Dañar a quien no sea ladrón; saquear, abrir muebles o comerciar durante el turno |
+| Equipo | El propio | El propio | El de la fuerza, gratis, según su rango; se devuelve al terminar |
+| Ingresos | Ninguno directo | Venta de botín | Sueldo + pago por arresto (mucho más que por derribar) + **una parte de lo secuestrado, en objetos y plata**; tope por turno; se cobra al terminar |
+| Si cae | **Conserva todo**; la policía no lo puede dañar (otros ladrones sí) | Ver §6 | Pierde el equipo de la fuerza y la insignia usada; la espera para volver crece si cae seguido |
+| Cómo sale | — | **Solo saliendo de la Ciudad**: sacarse el pasamontañas no alcanza. Desconectarse siendo ladrón equivale a caer. | Terminar el turno |
 
-**Diseño propio respecto del género:**
-- Si faltan policías humanos, la **policía IA** cubre la ciudad (§9). Nunca queda una ciudad sin ley.
-- El policía gana menos que un ladrón exitoso pero arriesga mucho menos: es la vía recomendada para aprender el mapa.
-- Rangos policiales por desempeño (no por plata) que desbloquean mejor equipo de la fuerza.
-- Recursos policiales: patrullero, retén en un Paso (temporal, con espera), pedido de refuerzos, **División Fluvial** con lancha.
+**El policía, paso a paso**
+1. **Anotarse** en la mesa de entradas de una comisaría (si hay cupo; en grupo, todos tienen que estar ahí).
+2. **Elegir equipo** según el rango: el básico es gratis; los mejores se habilitan gastando **insignias** (se encuentran en la Ciudad, se canjean de a varias por una superior o se compran).
+3. **Patrullar**: ve en pantalla las alarmas y golpes en curso. El patrullero es más rápido que un auto común y puede tirar bolardos; la sirena y la orden de "¡rendite!" dan bonificaciones cortas al pago.
+4. **Intervenir**: a un rendido o derribado se lo **esposa** (acción con barra) y se lo entrega tras una demora. Otros ladrones pueden intentar liberarlo. Puede quitar taladros y reparar paneles de alarma. Puede cortar un Paso un rato.
+5. **Coima**: el arrestado puede ofrecer plata desde su cuenta; el policía acepta o no. Si acepta, el ladrón conserva todo.
+6. **Faltas**: dañar a quien no debe, matar a un rendido o esposado (paga cero) o manejar mal con sirena suman puntos; al acumular, celda corta o fin del turno.
+7. **Terminar el turno**: devuelve el equipo de la fuerza, recupera sus cosas y cobra.
 
-**Un turno de policía, paso a paso**
-1. **Alistarse** en la mesa de entradas de una comisaría (el turno se toma como un trámite, en el lugar).
-2. **Elegir equipo** según el rango alcanzado: cada rango abre un juego más completo (arma larga, arma corta, chaleco, patrullero, consumibles). El juego básico es gratis; los mejores cuestan **méritos** ganados en turnos anteriores.
-3. **Patrullar**: el policía ve en pantalla los avisos de la Ciudad (alarmas, golpes en curso, pedidos de captura) como marcas. El patrullero es más rápido que un auto común.
-4. **Intervenir**: perseguir a pie o en auto; a un rendido o derribado se lo **palpa y esposa** (acción con barra) y se lo lleva al patrullero o directamente queda detenido.
-5. **Entregar lo secuestrado** en la comisaría: el botín del detenido aparece en una grilla de "secuestros" y el policía cobra un **premio** proporcional (no se queda con los ítems: decisión propia, para que ser policía no sea otra forma de robar).
-6. Si cae, vuelve a la comisaría con el equipo básico; la espera crece si cae seguido.
-7. **Terminar el turno**: devuelve el equipo de la fuerza y cobra el sueldo.
+Si faltan policías humanos, la **policía IA** cubre la Ciudad (§9): nunca queda sin ley. Rangos de la fuerza con nombres propios (por ejemplo agente, sargento, subcomisario, comisario).
 
 ---
 
 ## 5. Golpes
 
 ### Golpes chicos (siempre disponibles)
-Kiosco, almacén, farmacia, estación de servicio, casas del barrio residencial, cajeros, autos estacionados (baúl).
+Kiosco, almacén, farmacia, estación de servicio, joyería, locales de comida, oficinas, casas, cajeros, baúles de autos.
 
-**Paso a paso de un golpe chico**
-0. (Opcional) Planificar en la **pizarra** del aguantadero: el mapa del barrio con marcas propias de objetivos, compradores y rutas.
-1. Marcar como vecino: entrada, cámaras, panel de alarma, salida. Muchos locales tienen **puerta de servicio** al fondo y el **panel de alarma en la pared de afuera**: manipularlo antes de entrar permite un golpe silencioso.
-2. Desactivar o romper cámaras / panel (opcional, hace ruido o lleva tiempo).
-3. Entrar: en silencio (lento, con ganzúa) o a la fuerza (rápido, dispara la alarma y la cuenta regresiva).
-4. **Controlar al personal**: apuntado, el empleado no avisa. Si lo lastimás, sube el *pedido de captura*.
-5. Abrir caja registradora, vitrinas, cajones y cajas fuertes. Cada mueble tiene su acción (abrir, romper, revisar) y su tiempo. Algunas cajas fuertes **no se abren sin su llave** o una herramienta: la llave sale de otro golpe o del trueque.
-6. Revisar un mueble abre su contenido en grilla (§17) y pasás lo que te sirve a la mochila.
-7. Llenar la mochila y salir antes de que llegue la policía o la competencia.
+**Paso a paso**
+0. (Opcional) Planificar en la **pizarra** de tu base.
+1. Marcar como vecino: entrada, cámaras, **panel de alarma en la pared de afuera**, puerta de servicio, salida.
+2. Romper cámaras o manipular el panel (opcional, lleva tiempo o hace ruido).
+3. Entrar: en silencio (ganzúa, lento) o a la fuerza (rápido, dispara la alarma con cuenta regresiva).
+4. **Controlar al personal**: el empleado apuntado levanta las manos y no avisa. Lastimar sube el pedido de captura.
+5. Abrir caja, vitrinas, gabinetes y cajas fuertes; cada mueble tiene su acción y su tiempo. Algunas cajas fuertes **piden su llave** o una herramienta.
+6. Revisar un mueble abre su contenido en grilla (§17); pasás lo que sirve a la mochila.
+7. Salir antes de que llegue la policía o la competencia.
 
-**Reacción de la gente**: el empleado apuntado levanta las manos y queda quieto (si dejás de apuntarle mucho tiempo, puede intentar avisar). Los clientes y vecinos se tiran al piso o salen corriendo y llaman a la policía. Toda la Ciudad recibe un aviso de "golpe en curso" con el barrio, no con la dirección exacta.
+**Reacción de la gente**: empleados con manos arriba, clientes al piso o corriendo, aviso de "golpe en curso" con el barrio (no la dirección).
 
-### Golpes grandes (necesitan un plano)
-Los golpes chicos y algunas actividades dan **datos** (piezas de información: horarios, claves parciales, copias de llaves). Juntando datos, **el Ingeniero** de la Pensión te arma el **plano** de un golpe grande, que trae lo que hace falta para entrar.
+### Colecciones
+Algunos objetos chicos forman **juegos** (por ejemplo, una serie de figuras o de relojes). En la **mesa de colecciones** de tu base se empaqueta el juego completo como **cargamento**, que vale mucho más y solo se vende en la Ciudad: hay que llevarlo con las dos manos y en el auto. Les da sentido a los objetos chicos y genera viajes con riesgo.
 
-| Golpe | Qué pide | Detalle |
-|---|---|---|
-| Bóveda del Banco Ribereño | Plano + taladro pesado | Golpe largo, ruidoso, en equipo |
-| Museo de la Barranca | Plano + herramienta de vitrina | Una pieza única, pesada y muy buscada por la policía |
-| Casino-hotel Costa Sur | Plano + inhibidor | Sala de conteo y un auto de colección en exhibición |
-| Camión de cereal del Puerto Sur | Saber la ruta | Asalto en movimiento; la carga se mueve con camioneta |
-| Blindado | Saber el horario | Evento del servidor; atrae a todos |
+### Golpes grandes (necesitan herramienta o tarjeta)
+Los golpes chicos dan **piezas** que se cambian en el **trueque** (puerta de atrás del Parador) por la herramienta o tarjeta de cada golpe grande.
+
+| Golpe | Qué pide |
+|---|---|
+| Bóveda del Banco Ribereño | Taladro pesado |
+| Bóveda de oro del Banco Ribereño | Tarjeta que se arma juntando el juego completo de llaves de las cajas de seguridad |
+| Armería de la comisaría | Tarjeta que se canjea por evidencias |
+| Museo de la Barranca (pieza de exhibición) | Cortavidrios |
+| Auto exhibido en el casino-hotel Costa Sur | Inhibidor |
 
 ### Fama y pedido de captura
-- **Fama** (niveles a definir, 3 en el primer prototipo): sube mientras seguís de ladrón en la Ciudad. Mejora lo que te pagan y la chance de botín extra, pero hace que la policía te busque con más ganas.
-- **Pedido de captura**: otro medidor, sube si lastimás o matás vecinos o empleados. En el máximo, toda la Ciudad ve dónde estás.
-- **Ventaja del que juega solo**: arranca con fama más alta y mejor botín. El grupo máximo es de **4** (a validar).
+- **Fama**: **5 niveles**. Sube mientras seguís de ladrón en la Ciudad; mejora lo que te pagan y la chance de botín extra, y aumenta la presión policial. **El que juega solo arranca en un nivel alto.**
+- **Pedido de captura**: sube si lastimás o matás vecinos o empleados. En el máximo, toda la Ciudad ve dónde estás.
 
-### Eventos de la ciudad
-Cajeros recargados, blindados, camiones especiales del puerto, "datos" que se filtran en la Pensión, tormentas (§13).
-Cada evento llega como un **dato con reloj**: un aviso del tipo "un cajero del Centro va a tener mucha plata en 8 minutos", visible para todos. Todos corren al mismo lugar: ahí se cruzan ladrones, policías y la competencia.
+### Eventos de la Ciudad
+Llegan como un **dato con reloj**, visible para todos: un cajero que va a recibir mucha plata, un blindado, una carga valiosa en el baúl de un auto. Todos corren al mismo lugar.
 
 ### Avisos de la Ciudad
-Carteles cortos para todos los presentes: alguien con pedido de captura, un golpe grande en curso, un premio en la timba, un terreno que se libera. Sirven para que la ciudad se sienta habitada (también por los jugadores IA).
+Carteles cortos para todos: alguien con pedido de captura, una bóveda forzada, un premio en la timba, una ciudad nueva abierta. También los generan los jugadores IA.
 
 ---
 
 ## 6. Riesgo y pérdida
 
-Siempre hay una salida "menos mala" que cuesta algo: **caer < rendirse < arreglar**.
+Siempre hay una salida "menos mala" que cuesta algo: **caer < rendirse < coima**.
 
 | Situación | Qué perdés | Qué conservás |
 |---|---|---|
 | Ladrón derribado | Nada todavía: un compañero te levanta o un policía te esposa | — |
-| Ladrón muerto en la Ciudad | Mochila y equipo puesto | Plata blanca |
-| Ladrón que se rinde / es arrestado | La mochila (secuestrada) + tiempo en la Alcaidía | Equipo puesto |
-| Ladrón que arregla y el policía acepta | El arreglo (sale de tu plata blanca) | Todo lo demás |
-| Vecino atacado en la Ciudad | Lo arriesgado es poco: el atacante gana pedido de captura | Casi todo |
-| Policía caído | El equipo de la fuerza | Lo personal; espera creciente |
-| Cualquiera caído en las Islas o el Cordón | Todo lo que lleva encima | Plata blanca |
-| Aguantadero asaltado | Lo que había en los sectores abiertos | Plata blanca, lo que estaba en sectores no abiertos |
-| Fin de temporada (el Operativo) | Terreno, aguantaderos, vehículos, ítems, plata | Chapa, cosméticos, apodo, apariencia, configuración |
+| Ladrón muerto en la Ciudad | Mochila (y equipo puesto, a definir en pruebas) | Plata limpia, auto |
+| Ladrón que se rinde o es arrestado | La mochila y la carga (secuestradas) | Equipo puesto |
+| Ladrón que paga coima y el policía acepta | La coima (desde tu cuenta) | Todo lo demás |
+| Vecino atacado en la Ciudad | Nada | Todo |
+| Policía caído | Equipo de la fuerza e insignia usada | Lo personal; espera creciente |
+| Cualquiera caído en el Cordón | Todo lo que lleva encima | Plata limpia |
+| Base asaltada | Lo que había en los edificios abiertos (incluida la plata a medio lavar) | Plata limpia, edificios no abiertos |
+| Fin de temporada (el Operativo) | Parcelas, bases, vehículos, ítems, plata | Prontuario, cosméticos, apodo, apariencia, configuración |
 
-**Caer o ser arrestado**: la imagen se apaga a blanco y negro y aparece un parte corto (qué perdiste y por qué). Se elige dónde volver: la Pensión, o tu **aguantadero** si tenés uno (o la Alcaidía si te arrestaron).
+**Caer o ser arrestado**: la imagen pasa a blanco y negro con un parte corto (qué perdiste y por qué) y elegís dónde reaparecer: **tu base o el Parador**, con una cuenta regresiva. No hay cárcel durante la temporada.
 
-**Alcaidía**: al ser arrestado vas unos minutos a la Alcaidía (jugable: patio, teléfono, trueque menor, intento de fuga arriesgado). No es el lugar de inicio de la temporada.
+**Desgaste**: el equipo se gasta al caer y **se repara en un taller** (decisión propia: en el género no se puede y es una queja fuerte).
 
-**Desgaste**: el equipo se gasta al caer y **se puede reparar** en un taller (decisión propia, fue muy pedido en el género).
-
-**Protección contra ventas por error**: pedir confirmación al vender ítems valiosos.
+**Protección contra ventas por error**: confirmación al vender ítems valiosos.
 
 ---
 
@@ -163,158 +158,166 @@ Peleas cortas, a corta distancia y con margen para reaccionar, rendirse o huir.
 
 - Tiempo para matar alto, bonificación moderada en la cabeza, daño que cae fuerte con la distancia. Sin francotiradores.
 - Un arma principal a la vez; cambiar tarda.
-- Escondites (roperos, contenedores, maleza en las islas) que ocultan, también del mapa policial.
+- Escondites (roperos, contenedores de basura) que ocultan, también del mapa policial.
 - Barras de vida visibles solo para tu grupo.
-- Armas ficticias, sin modelos ni marcas reales: pistolas, revólver, subfusiles, escopetas, un fusil. Variantes por calidad y accesorios que se encuentran.
+- Armas ficticias, sin modelos ni marcas reales: pistolas, revólver, subfusiles, escopetas, un fusil. Variantes por calidad y accesorios.
 - Chaleco con placas, botiquines.
-- **Derribo**: antes de morir quedás en el piso con un contador; podés **rendirte** desde ahí (te esposan y vas a la Alcaidía con el equipo puesto) o esperar a que un compañero te levante. Un policía puede esposarte; un rival, rematarte.
+- **Derribo**: antes de morir quedás en el piso con un contador; podés **rendirte** desde ahí o esperar que te levanten. Un policía puede esposarte; un rival, rematarte.
 - **Rendición**: manos arriba; evita el daño y habilita el arresto.
-- No letales para la policía: esposas, bastón, aturdidor (a validar).
 
 ---
 
 ## 8. Vehículos
 
-- Auto de alquiler gratis en playas de estacionamiento al empezar.
-- Auto propio: necesita terreno con garaje.
-- Tipos: auto, camioneta (más carga), moto, lancha y **moto de agua** (islas y río); más adelante, avioneta en el aeródromo (fuera de alcance por ahora).
-- Baúles que se fuerzan; carga visible en mano o en el baúl.
-- **Carga física**: los cajones grandes (contrabando, cajas fuertes, mercadería) se llevan **con las dos manos**: no podés disparar ni correr rápido, y hay que cargarlos al baúl o a la camioneta.
-- Cámara en auto: de persecución, alta y alejada, para ver la calle y a los perseguidores.
-- Patrulleros más rápidos que autos comunes; pueden tirar pinchos (con espera).
-- Rampas, pasajes, la barranca y el río como rutas de escape.
-- **Colectivos** de línea que recorren la ciudad: moverse sin auto (y sin baúl que te roben).
+Igual que en el género, adaptado a vehículos típicos argentinos. En el juego cada vehículo tiene **forma reconocible y marca inventada**, sin logos ni detalles que identifiquen la marca real. Las referencias de modelos reales para modelar quedan fuera del repo.
+
+| Gama | Función |
+|---|---|
+| 1. Baja | Alquiler gratis y primer auto propio: hatchback chico y viejo, lento, baúl chico |
+| 2. Utilitario | Furgón de carga: lento, el baúl más grande |
+| 3. Media | Primer auto rápido: sedán o hatch moderno, baúl chico-medio |
+| 4. Media-alta | Pickup: rápida y con buena carga, la mejor por la plata |
+| 5. Alta | SUV: rápida y para todo, carga media |
+| 6. Alta, deportivo | Huida rápida: hatch deportivo, muy buen manejo, baúl chico |
+| 7. Tope | Superdeportivo importado: el más rápido, sin carga; también se roba exhibido en el casino-hotel |
+| Aire | Helicóptero chico: estatus, sin carga; pide helipuerto y base en el distrito central (más adelante) |
+| Policía | Sedán patrullero, pickup y furgón de traslado; no se compran |
+| Ambiente y eventos | Blindado de caudales, furgón del reducidor, ambulancia, moto de agua en el río |
+
+**Reglas**
+- Auto de alquiler gratis en las **playas de estacionamiento** si no tenés auto activo; al tener auto propio se devuelve (lo del baúl cae al piso).
+- Auto propio: se compra según el **nivel de la parcela** y necesita **garaje** (de 1 o 2 lugares).
+- **Mejoras** (solo auto propio): velocidad, aceleración, manejo, baúl, espacios de carga, radio policial.
+- **Baúles** que cualquiera puede forzar en cualquier momento.
+- **Carga física**: cajones, cajas fuertes y colecciones se llevan **con las dos manos** (sin disparar ni correr rápido) hasta el baúl.
+- Al caer no perdés el auto ni sus mejoras; el Operativo se lleva todo.
+- Cámara en auto: de persecución, alta y alejada.
+- Patrulleros más rápidos, con bolardos (con espera); la policía puede cortar un Paso un rato.
+- Rampas, pasajes y la barranca como rutas de escape.
 
 ---
 
 ## 9. La ciudad viva: jugadores IA
 
-**El problema:** un juego de policías contra ladrones necesita mucha gente para funcionar, y el juego multijugador llega tarde en el desarrollo. **La solución:** la ciudad siempre tiene una población objetivo, y la completan **jugadores IA**.
+**El problema:** un juego de policías contra ladrones necesita mucha gente, y el multijugador llega tarde en el desarrollo. **La solución:** cada ciudad tiene una población objetivo y la completan **jugadores IA**.
 
 **Reglas**
-- Cada ciudad tiene una **población objetivo** por rol (p. ej. N policías, M ladrones, K vecinos con actividad). Valores en datos.
-- Los jugadores IA **juegan con las mismas reglas** que un humano: roban, venden, blanquean, persiguen, arrestan, pierden la mochila. La economía funciona aunque no haya nadie más.
-- **Cuando entra un humano** con un rol, un jugador IA de ese rol **se retira de forma natural** (termina el turno, se va en auto por un Paso, entra a su casa). El humano **no hereda** lo de la IA: arranca con lo suyo.
+- **Población objetivo** por rol (valores en datos).
+- Los jugadores IA **juegan con las mismas reglas** que un humano: roban, venden, lavan, persiguen, arrestan, asaltan bases, forman bandas, pierden la mochila.
+- **No se distinguen de los humanos**: el jugador no tiene forma de saber quién es quién.
+- **Cuando entra un humano**, un jugador IA de ese rol **se retira de forma natural** (termina el turno, se va por un Paso, entra a su casa). El humano no hereda lo de la IA.
 - **Cuando sale un humano**, si la población quedó por debajo del objetivo, vuelve a entrar un jugador IA.
-- La **policía IA tiene un mínimo** que nunca se va, aunque haya muchos humanos, para que la Ciudad nunca quede sin ley (y se reduce según la cantidad de policías humanos).
-- Dificultad y "personalidad" de la IA por datos (cauteloso, agresivo, corrupto, honesto).
+- La **policía IA tiene un mínimo** que nunca se va, para que la Ciudad nunca quede sin ley.
+- Dificultad y personalidad por datos (cauteloso, agresivo, corrupto, honesto).
 
-**Un humano solo puede:**
-- ser ladrón contra policías IA y competir con ladrones IA por el botín;
-- ser policía contra ladrones IA;
-- recorrer como vecino y vender datos.
+**Prioridad máxima: que la IA juegue bien de verdad.** Si los jugadores notan que la IA falla, no van a querer jugar. Cada hito que agrega IA se prueba con ese criterio.
 
-**Además, la gente del barrio** (NPCs que no juegan): empleados, peatones, testigos que huyen y avisan, choferes de colectivo, tráfico liviano.
+**Además**, la gente del barrio (NPCs que no juegan): empleados, peatones, testigos que huyen y avisan, tráfico liviano.
 
-**Pregunta abierta:** ¿los jugadores IA se distinguen de los humanos (marca en el nombre) o no? Recomendación: sí, por honestidad con el jugador.
-
-**Arquitectura:** la IA vive en `Litoral.Simulation` y manda los mismos *inputs* que un jugador. Así funciona igual en un jugador y en el servidor (ver ADR 0002).
+**Arquitectura:** la IA vive en `Litoral.Simulation` y manda los mismos *inputs* que un jugador (ver ADR 0002).
 
 ---
 
 ## 10. Economía
 
-### Plata negra y plata blanca
-- **Plata negra**: efectivo encima, en el baúl o en el aguantadero. Se pierde, se secuestra, se roba.
-- **Plata blanca**: en tu cuenta. Nadie te la saca hasta el Operativo.
-- Sacar plata del cajero la vuelve negra.
+Funciona **igual que en el género**.
 
-### Pesos y dólares (idea propia)
-- Durante la temporada el peso **se devalúa de a poco** (curva en datos). Guardar pesos negros mucho tiempo es perder plata.
-- En una **cueva** pasás pesos a dólares, con comisión y riesgo (la cueva puede estar vigilada). Los dólares no se devalúan pero ocupan lugar en la mochila y algunos compradores no los aceptan.
+### Plata sucia y plata limpia
+- **Plata sucia**: efectivo encima, en el baúl o en la base. Se pierde, se secuestra, se roba.
+- **Plata limpia**: en tu cuenta del **Banco Ribereño**. Nadie te la saca hasta el Operativo.
+- Sacar plata del cajero la vuelve sucia.
 
 ### Dónde se vende
 | Comprador | Qué compra | Riesgo / pago |
 |---|---|---|
-| Reducidor (en la Ciudad) | Botín común | El más simple; paga poco. Atiende desde una **camioneta que cambia de lugar** cada tanto (marcada en el mapa), así su puerta no se vuelve una trampa fija |
-| Desarmadero (en el Cordón) | Autos y autopartes | Afuera, sin ley |
-| Fleteros del Puerto | Mercadería grande, contrabando | Pagan más; entrega con camioneta |
-| Compradores de las Islas | Piezas especiales | Pagan mejor; peligroso llegar |
+| Reducidor (en la Ciudad) | Botín común | El más simple; atiende desde una **camioneta que cambia de lugar**. Paga en efectivo **sobre una mesa** y hay que juntarlo: unos segundos de exposición |
+| Contrabandistas (varios puntos) | Cargamentos y contrabando | Pagan más, más riesgo |
+| Centro de ventas de tu zona del Cordón | Solo para quien tiene parcela ahí | Paga mejor, más riesgo |
+| Comprador de colecciones (en la Ciudad) | Colecciones empaquetadas | El mejor pago; hay que llegar con la carga |
 
-### Blanqueo
-1. Abrir cuenta en el Banco Ribereño (como vecino, con un mínimo de plata). **Sin cuenta, nada se blanquea**: ni la cueva ni el escritorio del aguantadero funcionan.
-2. Antes de tener aguantadero: la **cueva** o el dueño de la Pensión blanquean por comisión.
-3. Con terreno propio: un **escritorio de blanqueo** en el aguantadero (dejás plata negra y se va pasando a la cuenta de a poco, incluso desconectado) y, más arriba, un **comercio fachada** (lavadero, remisería, kiosco) que blanquea más rápido; ambos se mejoran.
-4. Cada blanqueo paga **cuota** al dueño de la zona (ver §12).
+### Lavado
+1. Abrir cuenta en el Banco Ribereño **como vecino**, con un mínimo de plata. Sin cuenta no se lava.
+2. Sin base: el **dueño del Parador** lava por comisión.
+3. Con base: el **escritorio de lavado** pasa plata sucia a la cuenta de a poco, incluso desconectado; se mejora. Lo que todavía no se lavó queda expuesto si te asaltan.
+4. Cada lavado (y cada compra en el mercado negro) paga **impuesto** hacia arriba en la escalera (§12).
 
-### Producción ilegal (sin narcotráfico)
-Talleres en tu aguantadero: **desarmado de autopartes**, **imprenta de billetes truchos**, **alambique** (bebida trucha), **reacondicionado de electrónica de contrabando**. Ciclos de producción en tiempo real; se venden en compradores de afuera.
+### Refugio y timba
+- El **escondite** del Parador tiene tope.
+- La **timba** del Parador (ruleta) usa solo plata del juego; pasar efectivo a fichas ocupa menos lugar.
+
+### Producción (sin narcotráfico)
+Igual que el género en funcionamiento (cuartos de producción con mesas, ciclos de tiempo, mejoras, venta a compradores), con productos propios: **desarmado de autopartes**, **imprenta de billetes truchos**, **alambique** (bebida trucha) y **reacondicionado de electrónica**. Las cajas fuertes robadas se abren en el **banco de trabajo** de la base (rinde más que venderlas cerradas).
 
 ### Catálogo y desbloqueos
-- **Mercado negro** en la Pensión y en la computadora del aguantadero.
-- **Árbol de contactos**: ramas (herramientas, vehículos, documentos, construcción, armas, muebles). Primero conseguís el contacto, después comprás.
-- Lo que podés comprar depende de tu escalón (§12): alquilar terreno abre catálogo que el de la Pensión no tiene.
+- **Mercado negro** en el Parador y en la computadora de tu base, con secciones de equipo, vehículos y construcción.
+- **Árbol de compras** con ramas (herramientas, vehículos, documentos, construcción, armas, muebles): primero se desbloquea, después se compra.
+- Lo disponible depende del nivel de tu parcela.
 
 ---
 
-## 11. Temporadas y Chapa
+## 11. Temporadas y Prontuario
 
 - Cada ciudad vive **14 días** (valor en datos). Las ciudades se abren escalonadas: siempre hay una nueva para entrar.
-- **El Operativo** cierra la temporada: llega desde afuera y barre terrenos, aguantaderos, vehículos, ítems y plata.
-- **El parte del Operativo**: cada jugador ve una pantalla de cierre con lo que hizo en la temporada (golpes, arrestos, escalón, zonas, bandas) y lo que el Operativo le secuestró, y cuánta **Chapa** ganó por eso. Es el momento de orgullo de la temporada: tiene que verse bien y poder compartirse. (En lugar de un juicio, como en el género: es un recuento de hazañas, no una condena.)
-- **Chapa**: la única progresión que pasa de temporada. Se gana por **logros** (golpes grandes, arrestos, escalón alcanzado, zonas controladas, sobrevivir hasta el final), no por plata acumulada.
-- La Chapa desbloquea: apodos, cosméticos, tatuajes, ventajas chicas de arranque (un contacto, un bolso más grande), y acceso a ciudades "curtidas" para veteranos.
-- Topes de Chapa por día y por temporada contra el abuso.
-- Emparejamiento: las ciudades se agrupan por "edad" para que un veterano del día 12 no aplaste a uno del día 1.
-- Cambiar de ciudad: se puede, perdiendo lo de la ciudad anterior; tiene que ser simple (un menú, no un trámite).
+- **El Operativo** cierra la temporada: llega desde afuera y secuestra parcelas, bases, vehículos, ítems y plata.
+- **Prontuario**: lo secuestrado se convierte en **años de prontuario**; cuanto más rico terminás, más largo. Es la única progresión que pasa de temporada, con **topes** por temporada y por día.
+- El Prontuario desbloquea tatuajes, cosméticos, ventajas chicas de arranque y el acceso a ciudades de veteranos.
+- **El Penal**: la temporada empieza y termina en una cárcel jugable que funciona como menú (personaje, ciudad, tatuajes). Cambiar de ciudad tiene que ser simple, perdiendo lo de la ciudad anterior.
+- Quien controla el distrito central al cierre queda como **el Patrón** de esa temporada.
+- Emparejamiento: las ciudades se agrupan por edad para que un veterano del día 12 no aplaste a uno del día 1.
 
 ---
 
-## 12. La escalera: aguantaderos, bandas y territorio
+## 12. La escalera: bases, bandas y territorio
 
 ### Los cinco escalones
-| Escalón | Qué tiene | A quién le paga cuota |
+| Escalón | Qué tiene | A quién le paga impuesto |
 |---|---|---|
-| **Recién llegado** | Cama en la Pensión, escondite chico | Al dueño de la Pensión (comisión) |
-| **Inquilino** | Terreno alquilado en las Islas o el Cordón, un rancho | Al dueño de la zona |
-| **Dueño** | Terreno propio, aguantadero, talleres, garaje | A la banda de la región |
-| **Banda** | Controla una región entera (varias zonas) | Al Patrón del Río |
-| **Patrón del Río** | Una sola banda por ciudad: controla la Isla Grande | — (cobra a todos) |
+| **Recién salido** | Cama y escondite en el Parador | Al dueño del Parador (comisión) |
+| **Inquilino** | Parcela alquilada en un asentamiento del Cordón, casilla inicial | Al dueño del asentamiento |
+| **Dueño de asentamiento** | Controla un asentamiento | A la banda del distrito |
+| **Banda de distrito** | Controla un distrito (varios asentamientos) | A la banda del Patrón |
+| **El Patrón** | Una sola banda por ciudad: controla el distrito central | — (cobra a todos) |
 
-### Aguantaderos
-- Se alquila o compra una parcela en una zona (hexágonos en el mapa de afuera). Se empieza con un rancho sobre pilotes o un galpón.
-- **Por dentro es jugable**: cama (punto de regreso al caer), **pizarra de planificación**, computadora con el mercado negro, **depósito en grilla**, **escritorio de blanqueo**, mesa de trabajo para abrir cajas robadas, garaje para el auto propio. Cada mueble se compra y se coloca.
-- Construcción por ítems: rancho, galpón, cercos, talleres, garaje, cajas fuertes, estanterías, banco de trabajo.
-- Lugares cercanos dan bonus (un muelle acelera las lanchas, un monte tupido oculta del mapa).
+### Bases
+- Se alquila o compra una parcela (hexágonos en el mapa del Cordón; niveles I a III). Se empieza con una **casilla rodante**, con cerco y portón.
+- **Por dentro es jugable**: cama (punto de reaparición), **pizarra de planificación**, computadora con el mercado negro, depósito y estanterías en grilla, **escritorio de lavado**, **mesa de colecciones**, banco de trabajo, garaje.
+- Construcción por ítems: casa, cercos, garaje, cajas fuertes, estanterías, talleres de producción. Cada mueble se compra y se coloca; muebles y auto se pueden **mejorar**.
+- Lugares cercanos dan bonificaciones.
 
-### Asalto y defensa (metáfora física, propia)
-- Cada edificio tiene **cerramientos** con resistencia: candado, reja, puerta blindada (calidades).
-- Los atacantes usan **herramientas** con potencia: cortafierro, amoladora, soplete (calidades). Se gastan.
-- **Forzar lleva minutos, no segundos**: al empezar aparece un **reloj** visible para el atacante, y el dueño y su banda reciben un aviso con la ubicación. El atacante puede alejarse y volver (el reloj sigue), pero tiene que aguantar la posición hasta que termine: así hay tiempo real para que el dueño vuelva a defender.
-- Cada edificio se abre por separado; cajas fuertes piden su propia herramienta.
-- **Alarmas** y **perros** avisan al dueño y a la banda.
-- **Horario de asalto**: cada aguantadero elige una franja diaria en la que puede ser asaltado; fuera de ella está protegido. Cuida al que no juega todo el día. (Decisión propia.)
+### Asalto y defensa (igual al género, con metáfora propia)
+- Cada edificio tiene un **cerramiento** con protección (candados y rejas de distinta calidad).
+- Los atacantes usan **herramientas** con potencia (cortafierro, amoladora, soplete; de distinta calidad) que se gastan.
+- Forzar lleva **minutos**, con un **reloj** visible; el atacante puede alejarse y volver. El dueño puede reparar lo forzado.
+- Cada edificio se abre por separado; cajas fuertes y estanterías cerradas piden su propia llave.
+- **Alarmas** que avisan al dueño, a su banda o a los que están cerca.
+- **Sin horario protegido**: se puede asaltar a cualquier hora.
 - Llevarse todo (muebles, autos) necesita un ítem rarísimo.
 
-### Bandas
-- Hasta 30 miembros (a validar, para ciudades de 30–60). El grupo activo sigue siendo de 4.
-- Rangos propios definidos por la banda.
-- **Pantalla de la banda**: aviso del jefe, novedades (quién entró, quién subió de rango, cobros), **caja de la banda** (se puede pasar plata a la cuenta propia según rango), reputación, beneficios activos (blanqueo más rápido, zonas y comercios controlados), disputas en curso.
+### Grupos y bandas
+- **Grupo activo de 3.**
+- **Bandas de hasta 12** (a validar): en ciudades de 30–60 lugares quedan varias bandas en competencia. Los jugadores IA también forman bandas.
+- **Equilibrio**: el que juega solo tiene ventajas explícitas (fama alta, mejor botín) para que no sea injusto contra grupos; se ajusta contando a los jugadores IA.
+- Rangos propios de la banda. **Pantalla de la banda**: aviso del jefe, novedades, caja (con paso a la cuenta propia según rango), reputación, beneficios activos, disputas.
 
-### Comercios protegidos (control de negocios de la Ciudad)
-- Cada comercio de la Ciudad (kiosco, estación de servicio, boliche, banco, casino-hotel) puede quedar **bajo la protección** de una banda: le deja una ganancia por hora a su caja.
-- Para disputarlo, una banda pone una **apuesta** desde su caja y se anota para una **toma**, con día y hora fijados (aviso para todos). A esa hora, en el comercio, pelean las bandas anotadas con grupos del mismo tamaño y tiempo límite: gana quien controla el lugar al final.
-- Los comercios protegidos **no se pueden robar** por la banda que los protege, pero sí por otras (que así le "faltan el respeto").
-- Valores (apuestas, ganancias, tamaños) en datos y a validar en H10.
-- Disputan regiones; treguas y alianzas con reglas simples dentro del juego (pacto con duración).
-- La **Isla Grande** da mejores tasas de blanqueo y cuota de todas las bandas. Quien la controle al Operativo queda como Patrón del Río en el salón de la fama de esa temporada.
+### Comercios protegidos
+- Cada comercio de la Ciudad puede quedar bajo la protección de una banda: le deja una ganancia por hora a su caja.
+- Para disputarlo, una banda pone una **apuesta** desde su caja y se anota para una **toma** con día y hora fijados (aviso para todos). A esa hora pelean grupos del mismo tamaño, con tiempo límite.
+- Disputa de distritos; treguas con duración.
 
 ---
 
-## 13. Clima y el río (ideas propias)
+## 13. Clima (idea propia)
 
 - Ciclo de día y noche.
-- **Tormentas de verano**: menos visibilidad, menos ruido; buen momento para un golpe.
-- **Crecientes y bajantes**: abren o cierran pasos entre islas.
-- **Niebla en el río**: esconde lanchas.
+- **Tormentas de verano**: menos visibilidad y menos ruido; buen momento para un golpe.
 
 ---
 
 ## 14. Monetización
 
 - **100% gratis.** Si algún día se cobra algo, solo **cosméticos**, sin ventaja de juego.
-- Nada de pagar para entrar a servidores "limpios": el acceso a ciudades de veteranos se gana con Chapa.
-- Sin apuestas con plata real. La timba de la Pensión (truco, bingo) usa solo plata del juego.
+- Nada de pagar para entrar a servidores "limpios": las ciudades de veteranos se ganan con Prontuario.
+- La timba usa solo plata del juego.
 
 ---
 
@@ -322,66 +325,54 @@ Talleres en tu aguantadero: **desarmado de autopartes**, **imprenta de billetes 
 
 **Objetivo:** que nadie pueda decir que el juego enseña o promueve delitos reales, y que no ofenda a la ciudad que lo inspira.
 
-- **Ciudad ficticia**: nombre inventado, lugares estilizados y reconocibles por su forma (río, barranca, islas, monumento, silos), nunca por su nombre real. No se nombra la ciudad real en el juego.
-- **Nada real como blanco**: bancos, casinos, comercios, museos, clubes, empresas, fuerzas de seguridad: todo inventado.
-- **Sin bandas, personas, víctimas ni hechos reales.** Sin narcotráfico. Sin estigmatizar barrios: ningún barrio ficticio es "el peligroso" que remite a uno real.
-- **Mecánicas abstractas**: abrir una cerradura es mantener una tecla; blanquear es un menú. El juego no muestra técnicas reales.
-- **El delito tiene consecuencias** dentro del juego y la policía es un rol jugable y atractivo, no un enemigo caricaturizado.
-- Tono arcade y humor; nada de violencia gráfica explícita.
-- Clasificación por edad a definir (orientativo: mayores de 16).
-- Antes de publicar abiertamente o monetizar: consulta con un abogado en propiedad intelectual y contenidos de Argentina, y búsqueda del nombre final en el INPI.
+- **Ciudad ficticia**: nombre inventado, lugares reconocibles por su forma, nunca por su nombre real.
+- **Nada real como blanco**: bancos, casinos, comercios, museos, clubes, empresas, fuerzas y **marcas de vehículos**: todo inventado.
+- **Sin bandas, personas, víctimas ni hechos reales. Sin narcotráfico.** Sin estigmatizar barrios.
+- **Mecánicas abstractas**: abrir una cerradura es mantener una tecla; lavar es un menú.
+- **El delito tiene consecuencias** y la policía es un rol jugable y atractivo.
+- Tono arcade y humor; nada de violencia gráfica explícita. Clasificación orientativa: mayores de 16.
+- Fiel al género en mecánicas, nunca en su contenido: ni nombres, ni textos, ni pantallas, ni números, ni arte.
+- Antes de publicar o monetizar: consulta con un abogado de propiedad intelectual de Argentina y búsqueda del nombre en el INPI.
 
 ---
 
-## 16. Plataforma, servidores y tecnología
+## 16. Plataforma y tecnología
 
-- Unity 6 (URP), build **Web**. Tercera persona, cámara al hombro (validado en H1).
-- **Dirección de arte: realista** (decisión del supervisor, 2026-12-07). Personajes, autos, edificios y vegetación con aspecto real, luz de día creíble y atardecer sobre el río. Consecuencias:
-  - se usan **modelos y texturas de terceros con licencia comercial** (registrados en `docs/LICENCIAS.md`), adaptados a la ciudad;
-  - el navegador obliga a cuidar el peso: niveles de detalle, texturas comprimidas, carga por zonas;
-  - antes de invertir, una **prueba descartable de realismo** (H1.4) mide cómo se ve y a cuántos FPS corre en la PC del supervisor y en una notebook. Si el navegador no alcanza, se discute: bajar calidad o pasar a versión de escritorio.
-- La caída del servidor en plena partida es lo peor que le puede pasar a este género (se vio en el video de referencia): reconexión automática y guardado frecuente desde el hito de multijugador.
-- **Ciudades de 30–60 lugares** (humanos + IA). Si se llena de humanos, se abre otra.
-- Servidor dedicado **autoritativo**; transporte WebSocket; cliente con predicción.
-- **Transacciones atómicas** para todo movimiento de plata e ítems (nada de duplicados ni pérdidas por una caída).
-- Herramientas de moderación y reportes **antes** de abrir al público. Protección contra DDoS y servidor en **Sudamérica** desde el lanzamiento.
+- **Unity 6 (URP), versión de escritorio para Windows.** El proyecto se arranca de cero (H0), reutilizando solo lo que sirva de las pruebas anteriores. **El port a navegador es la última tarea** del juego, si se puede.
+- Tercera persona, cámara al hombro.
+- **Arte semirrealista**: el nivel de detalle del género, con aspecto propio (paleta, edificios, personajes y vehículos nuestros). Vehículos y personajes modelados en **Blender** a partir de fotos de referencia, sin logos ni detalles que identifiquen marcas reales. Assets de terceros solo con licencia comercial, registrados en `docs/LICENCIAS.md`.
+- **Ciudades de 30–60 lugares** (humanos + IA).
+- Servidor dedicado **autoritativo** con predicción en el cliente; la librería y el transporte se deciden en un ADR en H8 (en escritorio se puede usar UDP).
+- **Transacciones atómicas** para todo movimiento de plata e ítems.
+- Reconexión automática y guardado frecuente desde el multijugador: la caída del servidor es lo peor que le puede pasar al género.
+- Moderación, reportes y anti-trampas **antes** de abrir al público. Protección contra DDoS y servidor en **Sudamérica**.
 - Arquitectura: ver `CLAUDE.md` y `docs/decisiones/`.
 
 ---
 
 ## 17. Pantalla, cámara e interacción
 
-Disposición pensada para que la información esté siempre en el mismo lugar. El diseño gráfico es propio (estética litoraleña, ver la maqueta), no se copia el de ningún juego.
+Disposición como la del género, para que la información esté siempre en el mismo lugar; **diseño gráfico propio**. Pendiente: maqueta para aprobar.
 
-- **Cámara a pie**: tercera persona al hombro (validada en H1.2), personaje a un tercio de la altura de la pantalla.
-- **Pantalla de juego**:
-  - arriba a la izquierda, minimapa;
-  - arriba al centro, rumbo (puntos cardinales y marcas);
-  - arriba a la derecha, objetivo actual y eventos con reloj;
-  - centro arriba, avisos grandes (alarma con cuenta regresiva, pedido de captura, eventos);
-  - abajo a la izquierda, vida, chat y avisos de la Ciudad;
-  - abajo al centro, rol, fama y efectos activos;
-  - abajo a la derecha, armas y herramientas en ranuras numeradas.
-- **Interacción**: al mirar algo aparece un menú chico al lado con 1–3 acciones (por ejemplo: abrir en silencio / romper; comerciar / hablar). Las acciones largas muestran una barra y se cancelan al moverse o recibir daño (patrón Iniciar → Completar / Cancelar).
-- **Inventario en grilla**: la mochila, los muebles, el baúl, el escondite y los compradores usan la misma grilla; cada ítem ocupa casillas según su tamaño. Ranuras de equipo al costado (arma principal, arma corta, chaleco, herramientas).
-- **Mapas**: mapa de la Ciudad en 2D limpio con íconos y marcas propias; mapa de afuera con zonas hexagonales.
-- **Diálogos**: personajes de la Pensión y la Terminal hablan con opciones de respuesta, con voz rioplatense escrita.
-- **Lista de ciudades**: nombre, días que le quedan a la temporada, cuánta gente hay (humanos y IA).
+- **Cámara a pie**: tercera persona al hombro, personaje a un tercio de la altura de la pantalla.
+- **Pantalla de juego**: minimapa arriba a la izquierda; rumbo arriba al centro; objetivo y eventos con reloj arriba a la derecha; avisos grandes al centro arriba; vida, chat y avisos de la Ciudad abajo a la izquierda; modo (solo/grupo), fama y bonificaciones abajo al centro; armas y herramientas en ranuras numeradas abajo a la derecha.
+- **Interacción**: menú chico al lado del objeto con 1–3 acciones. Las acciones largas muestran una barra y se cancelan al moverse o recibir daño (patrón Iniciar → Completar / Cancelar).
+- **Inventario en grilla**: mochila, muebles, baúl, escondite y compradores usan la misma grilla; ranuras de equipo al costado.
+- **Mapas**: Ciudad en 2D limpio; Cordón con hexágonos.
+- **Diálogos** con opciones, en voz rioplatense escrita.
 
 ---
 
 ## 18. Fuera de alcance (por ahora)
 
-Gráficos realistas; ciudad tamaño GTA; tráfico y peatones densos; historia guionada; construcción libre pieza por pieza; más de 60 lugares por ciudad; celulares; chat de voz; pagar para ganar; armas, autos o marcas reales; aviones y helicópteros.
+Ciudad tamaño GTA; tráfico y peatones densos; historia guionada; construcción libre pieza por pieza; más de 60 lugares por ciudad; islas jugables; celulares; chat de voz; pagar para ganar; armas, autos o marcas reales; aviones.
 
 ---
 
 ## 19. Preguntas abiertas
 
-- Nombre del juego y de la ciudad.
-- ¿Los jugadores IA se marcan como IA? (recomendado: sí)
-- Tamaño de grupo (4) y de banda (30): validar en pruebas.
-- ¿Policía humana con cupo fijo o proporcional a los ladrones humanos?
-- ¿Cuánto dura la condena en la Alcaidía y qué tan fácil es fugarse?
+- Nombre del juego, de la ciudad y de los lugares del Cordón.
+- Cupo de policías humanos: ¿fijo o proporcional a los ladrones?
+- Si el ladrón muerto pierde también el equipo puesto o solo la mochila (las fuentes del género no coinciden): definir en pruebas.
+- Tamaño de banda (12) y equilibrio solo/grupo: validar en pruebas.
 - Clasificación por edad.
-- Si la prueba de realismo (H1.4) no corre bien en el navegador: ¿bajamos calidad o hacemos versión de escritorio?
