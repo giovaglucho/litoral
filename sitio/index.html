@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Litoral · cómo va el juego</title>
+  <meta name="description" content="Historial del desarrollo de Litoral: ladrones contra policías en una ciudad ficticia del Litoral argentino.">
+  <meta property="og:title" content="Litoral · cómo va el juego">
+  <meta property="og:description" content="Ladrones contra policías en una ciudad ficticia del Litoral argentino. Hito por hito, con capturas y videos.">
+  <meta property="og:image" content="medios/h2-1-puente.jpg">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="portada">
+    <img class="portada-fondo" src="medios/h2-1-puente.jpg" alt="">
+    <div class="portada-velo"></div>
+    <div class="portada-texto">
+      <p class="sobre">Diario de desarrollo</p>
+      <h1>LITORAL</h1>
+      <p class="bajada">Ladrones contra policías en una ciudad ficticia del Litoral argentino, inspirada en Rosario: el río, el puente, la costanera y los bulevares. Online y gratis, para PC.</p>
+      <div class="avance">
+        <div class="avance-numero"><span id="porcentaje">0</span><small>%</small></div>
+        <div class="avance-detalle">
+          <div class="barra"><div class="barra-lleno" id="barra"></div></div>
+          <p id="avance-texto"></p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mapa" id="mapa" aria-label="Hitos"></nav>
+
+  <main>
+    <section class="ahora" id="ahora"></section>
+    <div id="hitos"></div>
+  </main>
+
+  <footer>
+    <p>Proyecto en desarrollo. La ciudad, los lugares, las personas y las marcas del juego son ficticios. Todo el arte es propio.</p>
+    <p id="actualizado"></p>
+  </footer>
+
+  <div class="visor" id="visor" hidden>
+    <button class="visor-cerrar" id="visor-cerrar" aria-label="Cerrar">×</button>
+    <img id="visor-img" alt="">
+    <p id="visor-pie"></p>
+  </div>
+
+  <script src="datos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

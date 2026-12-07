@@ -39,6 +39,7 @@
 ### 2026-12-07 (sesión 9, web de historial)
 - H2.5 aprobado por el supervisor. Con su permiso, Claude borró la rama vieja `gh-pages` de GitHub (restos de la etapa web).
 - Pedido nuevo, antes de H2.6: una web estática que funcione como historial del proyecto (porcentaje de avance, hito por hito, capturas y videos) para mostrar a sus amigos.
+- Web en `sitio/` (HTML, CSS y JS sin dependencias): portada con el porcentaje (tareas terminadas sobre el total de la hoja de ruta: 13 de 63 = 21 %), tira de hitos H0–H12, "lo último" y "lo que viene", y cada hito con sus tareas, textos para amigos, fotos (se agrandan al tocarlas) y videos. Contenido en `sitio/datos.js`; medios (17 MB: imágenes a 1280 y videos a 960 × 540) con `tools/sitio-medios.ps1`. Los medios de `sitio/` van fuera de LFS, porque GitHub Pages no sirve archivos de LFS. Probada en PC y celular.
 ### 2026-12-07 (sesión 9, H2.5 — fama de 5 niveles)
 - H2.4 aprobado por el supervisor.
 - Simulación `Litoral.Simulation/Fame` (C# puro): `FameSystem` con 5 niveles; suma puntos por segundo siendo ladrón en la Ciudad y un empujón al escaparse de un golpe con algo encima; dejar de ser ladrón o caer arrestado la vuelve al nivel de arranque (solo 3, grupo 1). Cada nivel da un factor de precio del reducidor, una chance de objeto extra al abrir un mueble y un factor del tiempo de respuesta de la policía.

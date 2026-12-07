@@ -1,0 +1,72 @@
+# Prepara las capturas y los videos de la web de historial (sitio/medios) a partir de builds\ (necesita ffmpeg).
+# Las imágenes salen en JPG de 1280 de ancho; los videos, comprimidos a 960 x 540 para que la web cargue rápido.
+# Para sumar un hito: agregar sus archivos a la lista de abajo, correr este script y cargar el hito en sitio/datos.js.
+# Uso: powershell -ExecutionPolicy Bypass -File tools\sitio-medios.ps1 [-Todo]   (sin -Todo, solo lo que falta)
+param([switch]$Todo)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$builds = Join-Path $root 'builds'
+$destino = Join-Path $root 'sitio\medios'
+$ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+if (-not $ffmpeg) { throw 'No encuentro ffmpeg.' }
+New-Item -ItemType Directory -Force $destino | Out-Null
+
+# Origen (dentro de builds\) -> nombre en la web. "video.mp4@12" = cuadro del video a los 12 s.
+$lista = [ordered]@{
+    'captura-h0.png'                          = 'h0-ventana.jpg'
+    'captura-h1-1.png'                        = 'h1-1-movimiento.jpg'
+    'demo-movimiento.mp4'                     = 'h1-1-movimiento.mp4'
+    'arte/auto/vista-01.png'                  = 'h1-2-auto.jpg'
+    'arte/esquina/01-esquina-kiosco.png'      = 'h1-2-esquina.jpg'
+    'arte/esquina/02-por-la-vereda.png'       = 'h1-2-vereda.jpg'
+    'arte/personaje/personaje-vistas.jpg'     = 'h1-2-personaje.jpg'
+    'robo/02-frente-del-kiosco.png'           = 'h1-3-kiosco.jpg'
+    'robo/05-manos-arriba.png'                = 'h1-3-manos-arriba.jpg'
+    'robo/06-policia.png'                     = 'h1-3-policia.jpg'
+    'demo-robo.mp4'                           = 'h1-3-robo.mp4'
+    'arte/barrio/08-plano.png'                = 'h2-1-plano.jpg'
+    'barrio/01-llegando-por-el-puente.png'    = 'h2-1-puente.jpg'
+    'barrio/04-la-peatonal.png'               = 'h2-1-peatonal.jpg'
+    'barrio/08-el-monumento.png'              = 'h2-1-monumento.jpg'
+    'barrio/10-de-arriba.png'                 = 'h2-1-de-arriba.jpg'
+    'arte/personaje/detalle-pasamontanas.png' = 'h2-2-pasamontanas.jpg'
+    'demo-roles.mp4@8'                        = 'h2-2-entrada.jpg'
+    'demo-roles.mp4'                          = 'h2-2-roles.mp4'
+    'barrio/11-kiosco-frente.png'             = 'h2-3-frente.jpg'
+    'barrio/12-kiosco-salon.png'              = 'h2-3-salon.jpg'
+    'barrio/14-kiosco-deposito.png'           = 'h2-3-deposito.jpg'
+    'demo-golpe.mp4'                          = 'h2-3-golpe.mp4'
+    'demo-arresto.mp4'                        = 'h2-3-arresto.mp4'
+    'arte/furgon/vista-01.png'                = 'h2-4-furgon.jpg'
+    'barrio/16-reducidor-1.png'               = 'h2-4-reducidor.jpg'
+    'barrio/20-reducidor-mesa.png'            = 'h2-4-mesa.jpg'
+    'demo-reducidor.mp4@15'                   = 'h2-4-mochila.jpg'
+    'demo-reducidor.mp4'                      = 'h2-4-reducidor.mp4'
+    'fama/cuadro-4.png'                       = 'h2-5-nivel.jpg'
+    'fama/cuadro-17.png'                      = 'h2-5-extra.jpg'
+    'fama/cuadro-78.png'                      = 'h2-5-precio.jpg'
+    'demo-fama.mp4'                           = 'h2-5-fama.mp4'
+}
+
+foreach ($origen in $lista.Keys) {
+    $salida = Join-Path $destino $lista[$origen]
+    if ((Test-Path $salida) -and -not $Todo) { continue }
+    $archivo, $segundo = $origen -split '@'
+    $entrada = Join-Path $builds $archivo
+    if (-not (Test-Path $entrada)) { Write-Warning "Falta $entrada"; continue }
+    if ($salida.EndsWith('.mp4')) {
+        & $ffmpeg -loglevel error -y -i $entrada -vf 'scale=960:-2' -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -an -movflags +faststart $salida
+        # Portada del video (un cuadro a los 6 s)
+        & $ffmpeg -loglevel error -y -ss 6 -i $entrada -frames:v 1 -vf 'scale=960:-2' -q:v 4 ($salida -replace '\.mp4$', '.jpg')
+    }
+    elseif ($segundo) {
+        & $ffmpeg -loglevel error -y -ss $segundo -i $entrada -frames:v 1 -vf "scale='min(1280,iw)':-2" -q:v 4 $salida
+    }
+    else {
+        & $ffmpeg -loglevel error -y -i $entrada -vf "scale='min(1280,iw)':-2" -q:v 4 $salida
+    }
+    if ($LASTEXITCODE -ne 0) { throw "ffmpeg falló con $origen" }
+    Write-Host "  $($lista[$origen])"
+}
+$mb = [math]::Round(((Get-ChildItem $destino | Measure-Object Length -Sum).Sum) / 1MB, 1)
+Write-Host "Medios de la web listos en $destino ($mb MB)." -ForegroundColor Green

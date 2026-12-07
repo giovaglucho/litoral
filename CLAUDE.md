@@ -24,6 +24,7 @@ game/        Proyecto Unity 6 (URP, build Windows); código propio en game/Asset
 builds/      Salida de las builds (no se sube)
 docs/        GDD, hitos, decisiones (ADR), referencia
 tools/       Scripts de build y utilidades (PowerShell / Node)
+sitio/       Web estática de historial (avance, hito por hito, capturas y videos) para mostrar el proyecto
 server/      (más adelante) servidor dedicado
 ```
 
@@ -45,7 +46,7 @@ server/      (más adelante) servidor dedicado
 0. **Al empezar cada sesión:** leer `docs/ESTADO.md` y decirle al supervisor en 2–3 líneas dónde estamos y cuál es la próxima tarea.
 1. Cada tarea sale de `docs/HITOS.md` (o de un issue). **Una tarea a la vez.**
 2. Al terminarla: tests en verde, build de Windows si cambia algo visible, y mostrar el resultado al supervisor.
-3. **Actualizar `docs/ESTADO.md`** (tarea en curso, próxima tarea, bitácora) y marcar el avance en `docs/HITOS.md`.
+3. **Actualizar `docs/ESTADO.md`** (tarea en curso, próxima tarea, bitácora) y marcar el avance en `docs/HITOS.md`. Cuando el supervisor aprueba una tarea, cargarla en la web de historial: `sitio/datos.js` (estado, texto para amigos, fotos y videos) y sus medios con `tools/sitio-medios.ps1`.
 4. Commit chico y descriptivo y `git push` a `origin main` (https://github.com/giovaglucho/litoral). El supervisor autorizó subir el progreso. Nunca subir secretos.
 5. Decisiones técnicas importantes → ADR corto en `docs/decisiones/NNNN-titulo.md`.
 
@@ -67,6 +68,7 @@ Todos se corren desde la raíz del repo en la PC del supervisor (Windows), con `
 - Video de la demo de movimiento (el juego se juega solo y se graba; necesita ffmpeg): `tools/video-demo.ps1` → `builds/demo-movimiento.mp4` (con `-Robo` el robo, con `-Roles` vecino y ladrón, con `-Golpe` el golpe chico al kiosco, con `-Golpe -Arresto` uno que termina en arresto con `-Golpe -Reducidor` la mochila en grilla y la venta al reducidor y con `-Golpe -Fama` el mismo golpe subiendo de fama, con un objeto extra y mejor precio).
 - Furgón del reducidor: `tools/modelar.ps1 -Que furgon` (Blender: modela, hornea y exporta; fotos en `builds/arte/furgon/`).
 - Barrio de prueba: `tools/modelar.ps1 -Que barrio` (Blender: modela y exporta) y `tools/prueba-barrio.ps1` (genera la escena `Barrio` y saca capturas en `builds/barrio/`).
+- Web de historial: `tools/sitio-medios.ps1` copia y comprime las capturas y videos elegidos de `builds/` a `sitio/medios/` (la lista está en el script); el contenido está en `sitio/datos.js`. Para verla local: `python -m http.server 8090 --directory sitio`.
 - Armar el `.zip` para el supervisor: `tools/publish-build.ps1` (queda en `builds/`, no se sube).
 - La etapa web anterior (costanera, movimiento en el navegador, GitHub Pages) está archivada en la etiqueta git `etapa-web`.
 - Logs de Unity: `game/Logs/` (no se suben).
