@@ -3,6 +3,7 @@ using Litoral.Client;
 using Litoral.Client.Barrio;
 using Litoral.Client.Cameras;
 using Litoral.Client.Characters;
+using Litoral.Client.Roles;
 using Litoral.Client.Robo;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -30,11 +31,13 @@ namespace Litoral.Editor.Urp
         {
             ProjectConfigurator.ConfigureUrp();
             MovementDataBuilder.GetOrCreate();
+            RoleDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
             GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Crear la escena descarga los assets sin usar: se cargan de nuevo después.
             var movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MovementDataBuilder.AssetPath);
+            var roleSettings = AssetDatabase.LoadAssetAtPath<RoleSettings>(RoleDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
             characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(characterPrefab));
             if (movement == null || neighborhoodPrefab == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
@@ -77,8 +80,14 @@ namespace Litoral.Editor.Urp
             var monitor = new GameObject("Paso de salida").AddComponent<PassMonitor>();
             Wire(monitor, ("player", character), ("lineStart", Mark(neighborhood, "Paso_A")),
                 ("lineEnd", Mark(neighborhood, "Paso_B")), ("outsidePoint", Mark(neighborhood, "Paso_Afuera")));
+            var balaclava = playerModel.AddComponent<BalaclavaView>();
+            var roles = player.AddComponent<PlayerRoleController>();
+            Wire(roles, ("player", character), ("monitor", monitor), ("settings", roleSettings),
+                ("balaclava", balaclava), ("keyboard", keyboard));
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
-            Wire(hud, ("monitor", monitor), ("keyboard", keyboard));
+            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard));
+            var demo = new GameObject("Demo de roles").AddComponent<RolesDemo>();
+            Wire(demo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles));
 
             BuildPostProcessing();
             DynamicGI.UpdateEnvironment();

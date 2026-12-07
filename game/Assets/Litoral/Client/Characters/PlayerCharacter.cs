@@ -46,6 +46,15 @@ namespace Litoral.Client.Characters
             LandedSinceLastRead = false;
         }
 
+        /// <summary>Lleva al personaje a otro lugar (y lo deja como nuevo punto de reaparición).</summary>
+        public void Teleport(Vector3 position, float yaw)
+        {
+            spawnPosition = position;
+            spawnYaw = yaw;
+            ResetToSpawn();
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+        }
+
         private void Awake()
         {
             tuning = settings.ToTuning();

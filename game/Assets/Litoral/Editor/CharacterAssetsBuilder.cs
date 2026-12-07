@@ -291,6 +291,8 @@ namespace Litoral.Editor
             foreach (SkinnedMeshRenderer skinned in body.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 skinned.updateWhenOffscreen = true;
+                // El pasamontañas arranca guardado: lo muestra BalaclavaView cuando el personaje se lo pone.
+                if (skinned.name == Litoral.Client.Roles.BalaclavaView.MaskPart) skinned.enabled = false;
             }
 
             Animator animator = body.GetComponent<Animator>() ?? body.AddComponent<Animator>();

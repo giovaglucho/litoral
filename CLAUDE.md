@@ -64,7 +64,7 @@ Todos se corren desde la raíz del repo en la PC del supervisor (Windows), con `
 - Tests: `tools/test.ps1`
 - Build de Windows: `tools/build-windows.ps1` (con `-Run` abre el juego al terminar). Sale en `builds/windows/Litoral.exe`.
 - Abrir el juego: `tools/run-windows.ps1` (con `-Captura <archivo.png>` saca una captura a los 3 s y se cierra; sirve para mostrar avances).
-- Video de la demo de movimiento (el juego se juega solo y se graba; necesita ffmpeg): `tools/video-demo.ps1` → `builds/demo-movimiento.mp4`.
+- Video de la demo de movimiento (el juego se juega solo y se graba; necesita ffmpeg): `tools/video-demo.ps1` → `builds/demo-movimiento.mp4` (con `-Robo` el robo, con `-Roles` vecino y ladrón).
 - Barrio de prueba: `tools/modelar.ps1 -Que barrio` (Blender: modela y exporta) y `tools/prueba-barrio.ps1` (genera la escena `Barrio` y saca capturas en `builds/barrio/`).
 - Armar el `.zip` para el supervisor: `tools/publish-build.ps1` (queda en `builds/`, no se sube).
 - La etapa web anterior (costanera, movimiento en el navegador, GitHub Pages) está archivada en la etiqueta git `etapa-web`.

@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Personaje_Pasamontanas
+    second: {fileID: 2100000, guid: fe2e7432ab27b30408334742ba004318, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Personaje_Pelo
     second: {fileID: 2100000, guid: a12e220e494652246b8b9c6de9826ff8, type: 2}
   - first:

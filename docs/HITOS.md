@@ -22,8 +22,8 @@ Proyecto Unity con build Web: repositorio, reglas, ensamblados, reloj de simulac
 Resultado: decisión de seguir o ajustar estilo. ✅ **H1 cerrado (2026-12-07): se sigue con este estilo** (arte semirrealista propio, tercera persona al hombro, robos de mantener tecla con alarma y policía). Si más adelante algo no convence, se ajusta sobre la marcha.
 
 ## H2 — El primer golpe (un jugador contra IA)
-1. **Plano de la ciudad** (maqueta 2D para aprobar) y **barrio de prueba** de la Ciudad + un Paso de salida, generados por scripts. Hecho (2026-12-07), **esperando la aprobación del supervisor**: maqueta aprobada; barrio de 4 × 4 manzanas con Costanera, Monumento y barranca; el Puente es el Paso de salida (cruzarlo avisa "SALISTE DE LA CIUDAD" / "ENTRASTE A LA CIUDAD").
-2. **Roles** vecino y ladrón con las reglas del GDD §4 (el ladrón deja de serlo solo saliendo de la Ciudad).
+1. **Plano de la ciudad** (maqueta 2D para aprobar) y **barrio de prueba** de la Ciudad + un Paso de salida, generados por scripts. ✅ aprobado (2026-12-07): maqueta aprobada; barrio de 4 × 4 manzanas con Costanera, Monumento y barranca; el Puente es el Paso de salida (cruzarlo avisa "SALISTE DE LA CIUDAD" / "ENTRASTE A LA CIUDAD").
+2. **Roles** vecino y ladrón con las reglas del GDD §4 (el ladrón deja de serlo solo saliendo de la Ciudad). Hecho (2026-12-07), **esperando la aprobación del supervisor**: al entrar a la Ciudad sos vecino; manteniendo P te ponés el pasamontañas y pasás a ser ladrón; sacártelo no alcanza; salir por el Puente termina el rol. Video `builds/demo-roles.mp4`.
 3. **Golpes chicos**: puerta de servicio y panel de alarma, alarma con cuenta regresiva, empleados con manos arriba, clientes al piso, caja, vitrinas, gabinetes, cajas fuertes con llave. Menú de acciones junto a cada objeto.
 4. **Mochila en grilla** y **reducidor** en una camioneta que cambia de lugar y paga sobre la mesa.
 5. **Fama de 5 niveles** (el que juega solo arranca alto).

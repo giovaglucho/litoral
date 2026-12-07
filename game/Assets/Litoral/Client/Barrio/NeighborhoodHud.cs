@@ -1,11 +1,13 @@
 using Litoral.Client.Characters;
-using Litoral.Simulation.World;
+using Litoral.Client.Roles;
+using Litoral.Simulation.Roles;
 using UnityEngine;
 
 namespace Litoral.Client.Barrio
 {
     /// <summary>
-    /// Pantalla del barrio de prueba: dónde estás (Ciudad o Cordón), aviso al cruzar el Paso, controles y FPS.
+    /// Pantalla del barrio de prueba: dónde estás (Ciudad o Cordón) y con qué rol, avisos,
+    /// barra del pasamontañas, controles y FPS.
     /// Maneja la captura del mouse: clic para capturarlo, Esc para soltarlo.
     /// </summary>
     public sealed class NeighborhoodHud : MonoBehaviour
@@ -13,6 +15,7 @@ namespace Litoral.Client.Barrio
         private const float BannerSeconds = 4.5f;
 
         [SerializeField] private PassMonitor monitor;
+        [SerializeField] private PlayerRoleController roles;
         [SerializeField] private KeyboardMouseInput keyboard;
 
         private GUIStyle panel;
@@ -22,6 +25,9 @@ namespace Litoral.Client.Barrio
         private GUIStyle bannerSmall;
         private Texture2D cityColor;
         private Texture2D outsideColor;
+        private Texture2D robberColor;
+        private Texture2D barBack;
+        private Texture2D barFill;
         private float fps;
 
         public bool Hidden { get; set; }
@@ -52,39 +58,63 @@ namespace Litoral.Client.Barrio
         {
             if (Hidden) return;
             EnsureStyles();
-            bool inCity = monitor.InCity;
+            PlayerRole role = roles.Role;
+            CityRole current = role?.Role ?? (monitor.InCity ? CityRole.Neighbor : CityRole.None);
 
-            // Dónde estás
+            // Dónde estás y con qué rol
             var zone = new GUIStyle(panel);
-            zone.normal.background = inCity ? cityColor : outsideColor;
-            GUILayout.BeginArea(new Rect(16, 16, 300, 74), zone);
-            GUILayout.Label(inCity ? "LA CIUDAD" : "EL CORDÓN", title);
-            GUILayout.Label(inCity ? "Con ley: hay policía." : "Sin ley: nadie te protege.", text);
+            zone.normal.background = current == CityRole.Robber ? robberColor : current == CityRole.Neighbor ? cityColor : outsideColor;
+            GUILayout.BeginArea(new Rect(16, 16, 470, 74), zone);
+            switch (current)
+            {
+                case CityRole.Robber:
+                    GUILayout.Label("LA CIUDAD · LADRÓN", title);
+                    GUILayout.Label("La policía te puede dañar. Dejás de serlo solo saliendo.", text);
+                    break;
+                case CityRole.Neighbor:
+                    GUILayout.Label("LA CIUDAD · VECINO", title);
+                    GUILayout.Label("A cara descubierta: no podés robar ni usar armas.", text);
+                    break;
+                default:
+                    GUILayout.Label("EL CORDÓN · SIN ROL", title);
+                    GUILayout.Label("Sin ley: nadie te protege.", text);
+                    break;
+            }
             GUILayout.EndArea();
             GUI.Label(new Rect(Screen.width - 110, 16, 94, 24), $"{fps:0} FPS", text);
 
-            // Aviso al cruzar el Paso
-            float since = Time.time - monitor.LastCrossingTime;
+            // Avisos (cruzar el Paso, cambiar de rol)
+            float since = Time.time - roles.MessageTime;
             if (since < BannerSeconds)
             {
                 float alpha = Mathf.Clamp01((BannerSeconds - since) / 0.8f);
                 Color previous = GUI.color;
                 GUI.color = new Color(1f, 1f, 1f, alpha);
-                bool left = monitor.LastCrossing == PassCrossingKind.LeftCity;
-                var area = new Rect(Screen.width / 2f - 330, Screen.height * 0.2f, 660, 110);
+                var area = new Rect(Screen.width / 2f - 380, Screen.height * 0.2f, 760, 110);
                 GUI.Box(area, GUIContent.none, panel);
-                GUI.Label(new Rect(area.x, area.y + 14, area.width, 50), left ? "SALISTE DE LA CIUDAD" : "ENTRASTE A LA CIUDAD", banner);
-                GUI.Label(new Rect(area.x, area.y + 64, area.width, 30),
-                    left ? $"Cruzaste {monitor.LastPassName}: estás en el Cordón." : $"Por {monitor.LastPassName}. Acá hay ley y policía.",
-                    bannerSmall);
+                GUI.Label(new Rect(area.x, area.y + 14, area.width, 50), roles.MessageTitle, banner);
+                GUI.Label(new Rect(area.x, area.y + 64, area.width, 30), roles.MessageText, bannerSmall);
                 GUI.color = previous;
             }
 
+            // Barra del pasamontañas
+            if (role != null && role.MaskInProgress)
+            {
+                var area = new Rect(Screen.width / 2f - 200, Screen.height * 0.68f, 400, 62);
+                GUI.Box(area, GUIContent.none, panel);
+                GUI.Label(new Rect(area.x + 14, area.y + 6, area.width - 28, 24),
+                    role.MaskOn ? "Sacándote el pasamontañas…" : "Poniéndote el pasamontañas…", text);
+                var bar = new Rect(area.x + 14, area.y + 36, area.width - 28, 12);
+                GUI.DrawTexture(bar, barBack);
+                GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * role.MaskProgress, bar.height), barFill);
+            }
+
             // Controles
-            GUILayout.BeginArea(new Rect(16, Screen.height - 176, 440, 160), panel);
-            GUILayout.Label("BARRIO DE PRUEBA · H2.1", title);
+            GUILayout.BeginArea(new Rect(16, Screen.height - 200, 470, 184), panel);
+            GUILayout.Label("BARRIO DE PRUEBA · H2.2", title);
             GUILayout.Label("WASD moverse · Shift correr · Alt caminar · Espacio saltar", text);
             GUILayout.Label("C agacharse · clic derecho apuntar · Q hombro", text);
+            GUILayout.Label("P (mantener, quieto) ponerse o sacarse el pasamontañas", text);
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 GUILayout.Label("Esc soltar el mouse · F1 robo · F4 volver al barrio", text);
@@ -104,6 +134,9 @@ namespace Litoral.Client.Barrio
             panel.normal.background = Solid(new Color(0.06f, 0.07f, 0.09f, 0.72f));
             cityColor = Solid(new Color(0.08f, 0.2f, 0.42f, 0.8f));
             outsideColor = Solid(new Color(0.45f, 0.2f, 0.06f, 0.8f));
+            robberColor = Solid(new Color(0.5f, 0.06f, 0.06f, 0.85f));
+            barBack = Solid(new Color(1f, 1f, 1f, 0.15f));
+            barFill = Solid(new Color(1f, 0.62f, 0.25f, 1f));
             text = new GUIStyle(GUI.skin.label) { fontSize = 15 };
             text.normal.textColor = new Color(0.92f, 0.93f, 0.95f);
             title = new GUIStyle(text) { fontSize = 17, fontStyle = FontStyle.Bold };

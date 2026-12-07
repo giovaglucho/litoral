@@ -17,6 +17,22 @@
       "tex_mascara": "Personaje_Ropa_Mascara.png"
     },
     {
+      "nombre": "Personaje_Pasamontanas",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "lisura": 0.0,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "color_lineal": true,
+      "tex_color": "Personaje_Pasamontanas_Color.png",
+      "tex_normal": "Personaje_Pasamontanas_Normal.png",
+      "tex_oclusion": "Personaje_Pasamontanas_Oclusion.png",
+      "tex_mascara": "Personaje_Pasamontanas_Mascara.png"
+    },
+    {
       "nombre": "Personaje_Piel",
       "color": [
         1.0,

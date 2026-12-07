@@ -35,6 +35,7 @@ JEAN = (0.028, 0.042, 0.075)
 ZAPATILLA = (0.62, 0.61, 0.58)
 SUELA = (0.36, 0.34, 0.30)
 CORDONES = (0.42, 0.41, 0.39)
+PASAMONTANAS = (0.014, 0.014, 0.016)   # tejido negro (se pone y se saca en el juego)
 
 
 def mpfb():
@@ -123,12 +124,44 @@ def zonas(proxy, rig):
             pantalon.add(i)
         if h.startswith(("foot", "ball")) or (h.startswith("calf") and p.z < tobillo + 0.02):
             calzado.add(i)
-    return {"remera": remera, "pantalon": pantalon, "calzado": calzado}, esq
+    return {"remera": remera, "pantalon": pantalon, "calzado": calzado,
+            "pasamontanas": zona_pasamontanas(proxy, dom, cuello)}, esq
+
+
+OJOS = {}
+
+
+def zona_pasamontanas(proxy, dom, cuello):
+    """Cabeza y cuello enteros menos una ranura para los ojos (adelante es -Y)."""
+    ojos = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("low-poly"))
+    pts = [ojos.matrix_world @ v.co for v in ojos.data.vertices]
+    ojo_z = sum(p.z for p in pts) / len(pts)
+    ojo_x = sum(p.x for p in pts) / len(pts)
+    ojo_y = min(p.y for p in pts)
+    medio_ancho = max(abs(p.x - ojo_x) for p in pts)
+    OJOS.update(x=ojo_x, y=ojo_y, z=ojo_z)
+    centro = Vector((ojo_x, ojo_y + 0.09, ojo_z - 0.02))
+    mw = proxy.matrix_world
+    zona = set()
+    for i, v in enumerate(proxy.data.vertices):
+        p = mw @ v.co
+        h = dom[i]
+        if not h or not h.startswith(("head", "neck")) or p.z < cuello - 0.04:
+            continue
+        ranura = (p.y < ojo_y + 0.012 and abs(p.z - ojo_z) < 0.019
+                  and abs(p.x - ojo_x) < medio_ancho + 0.012)
+        # Interior de la boca: normales que miran hacia adentro de la cabeza
+        n = (mw.to_3x3() @ v.normal).normalized()
+        hacia_afuera = (p - centro).normalized()
+        boca = p.z < ojo_z - 0.02 and p.y < ojo_y + 0.05 and n.dot(hacia_afuera) < 0.1
+        if not ranura and not boca:
+            zona.add(i)
+    return zona
 
 
 # ---------------------------------------------------------------- prendas
 
-def prenda(proxy, nombre, indices, holgura, material, espesor=0.005, suavizado=4):
+def prenda(proxy, nombre, indices, holgura, material, espesor=0.005, suavizado=4, alisar=None, tapar=None):
     """Copia la zona del cuerpo, la infla según `holgura(p)` y le da borde con espesor."""
     ob = proxy.copy()
     ob.data = proxy.data.copy()
@@ -141,6 +174,8 @@ def prenda(proxy, nombre, indices, holgura, material, espesor=0.005, suavizado=4
     sobran = [v for v in bm.verts if v.index not in indices]
     bmesh.ops.delete(bm, geom=sobran, context="VERTS")
     _sacar_islas(bm, 40)
+    if tapar:
+        _tapar_agujeros(bm, proxy.matrix_world, tapar)
     _suavizar_bordes(bm, 12)
     bm.normal_update()
     mw = proxy.matrix_world
@@ -149,6 +184,12 @@ def prenda(proxy, nombre, indices, holgura, material, espesor=0.005, suavizado=4
     interiores = [v for v in bm.verts if not v.is_boundary]
     for _ in range(suavizado):
         bmesh.ops.smooth_vert(bm, verts=interiores, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    if alisar:
+        # Zona que la tela no copia (tela estirada): se alisa más; `alisar` = (condición sobre el punto, vueltas)
+        cond, vueltas = alisar
+        zona = [v for v in interiores if cond(mw @ v.co)]
+        for _ in range(vueltas):
+            bmesh.ops.smooth_vert(bm, verts=zona, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
     for v in interiores:
         v.co += v.normal * 0.002
@@ -167,6 +208,26 @@ def prenda(proxy, nombre, indices, holgura, material, espesor=0.005, suavizado=4
     # El espesor va antes que la deformación por huesos
     ob.modifiers.move(len(ob.modifiers) - 1, 0)
     return ob
+
+
+def _tapar_agujeros(bm, mw, cond):
+    """Cierra los agujeros del borde cuyo centro cumple `cond` (por ejemplo, la boca en el pasamontañas)."""
+    borde = {e for e in bm.edges if e.is_boundary}
+    while borde:
+        lazo, pila = set(), [borde.pop()]
+        while pila:
+            e = pila.pop()
+            lazo.add(e)
+            for v in e.verts:
+                for f in v.link_edges:
+                    if f in borde:
+                        borde.discard(f)
+                        pila.append(f)
+        verts = {v for e in lazo for v in e.verts}
+        centro = sum((mw @ v.co for v in verts), Vector()) / len(verts)
+        if cond(centro):
+            caras = bmesh.ops.holes_fill(bm, edges=list(lazo), sides=0)["faces"]
+            bmesh.ops.triangulate(bm, faces=caras)
 
 
 def _sacar_islas(bm, minimo):
@@ -401,6 +462,19 @@ def construir():
     tobillo = esq.cabeza("foot_l").z + 0.035
     for lado in ("l", "r"):
         zapatilla(proxy, rig, lado, suelo, tobillo, calzado, dom)
+    def boca_y_nariz(p):
+        return (p.y < OJOS["y"] + 0.035 and OJOS["z"] - 0.12 < p.z < OJOS["z"] - 0.02
+                and abs(p.x - OJOS["x"]) < 0.055)
+
+    def holgura_pasamontanas(p):
+        # Ajustado a la cara; más grueso abajo para tapar el cuello de la remera y sobre boca y nariz
+        t = max(0.0, min(1.0, (cuello + 0.03 - p.z) / 0.05))
+        return 0.006 + 0.012 * t + (0.006 if boca_y_nariz(p) else 0.0)
+
+    cuello = esq.cabeza("neck_01").z + 0.005
+    prenda(proxy, "Pasamontanas", regiones["pasamontanas"], holgura_pasamontanas,
+           tela("Ropa_Pasamontanas", PASAMONTANAS, 0.95, 380.0, 0.35, 0.08), espesor=0.004, suavizado=3,
+           alisar=(boca_y_nariz, 40), tapar=boca_y_nariz)
     ocultar_cubierto(proxy, regiones["remera"] | regiones["pantalon"] | regiones["calzado"])
     base.hide_render = True
     base.hide_set(True)
@@ -461,6 +535,26 @@ def exportar(rig, base, destino):
     datos = [horneado.describir_material(final, rutas)]
     datos[0]["lisura"] = 0.0
 
+    # El pasamontañas va aparte: el juego lo muestra u oculta
+    masc = bpy.data.objects["Pasamontanas"]
+    bpy.context.view_layer.objects.active = masc
+    for mod in [m for m in masc.modifiers if m.type == "SOLIDIFY"]:
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    horneado.desplegar_uv(masc, margen=0.01)
+    tapados = [o for o in rig.children if o.name.endswith(("short02", "eyebrow001", "eyelashes01"))]
+    for o in tapados:
+        o.hide_render = True
+    rutas_m = horneado.hornear(masc, destino, "Personaje_Pasamontanas", 1024)
+    for o in tapados:
+        o.hide_render = False
+    final_m = horneado.material_horneado("Personaje_Pasamontanas", rutas_m)
+    for p in masc.data.polygons:
+        p.material_index = 0
+    masc.data.materials.clear()
+    masc.data.materials.append(final_m)
+    datos.append(horneado.describir_material(final_m, rutas_m))
+    datos[-1]["lisura"] = 0.0
+
     for sufijo, nombre, lisura, recorte, doble in PARTES_MPFB:
         ob = next(o for o in rig.children if o.name.endswith(sufijo))
         ob.name = nombre
@@ -506,8 +600,21 @@ if __name__ == "__main__":
         print(f"LITORAL pieza {o.name}: {comun.triangulos(o)} triangulos")
     print(f"LITORAL triangulos del personaje: {sum(comun.triangulos(o) for o in piezas)}")
     estudio.armar()
+    if bpy.data.objects.get("Pasamontanas"):
+        bpy.data.objects["Pasamontanas"].hide_render = True
     estudio.vistas(fotos, objetivo=(0, 0, 0.92), distancia=3.0, n=8)
+    masc = bpy.data.objects.get("Pasamontanas")
     estudio.detalle(fotos, "detalle-cara.png", (0.25, -0.9, 1.62), (0, 0, 1.6), lente=60)
+    if masc:
+        masc.hide_render = False
+        pelo = next((o for o in bpy.data.objects if o.name.endswith(("short02", "Personaje_Pelo"))), None)
+        if pelo:
+            pelo.hide_render = True
+        estudio.detalle(fotos, "detalle-pasamontanas.png", (0.25, -0.9, 1.62), (0, 0, 1.6), lente=60)
+        estudio.detalle(fotos, "detalle-pasamontanas-costado.png", (0.9, -0.2, 1.62), (0, 0, 1.6), lente=60)
+        if pelo:
+            pelo.hide_render = False
+        masc.hide_render = True
     estudio.detalle(fotos, "detalle-pies.png", (0.5, -1.1, 0.45), (0, 0, 0.2), lente=50)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(fotos, "personaje.blend"))
     print("LITORAL listo")

@@ -5,7 +5,8 @@ namespace Litoral.Client.Robo
 {
     /// <summary>
     /// Elige la escena: F1 robo, F2 esquina (arte y FPS), F3 pista de movimiento, F4 barrio de prueba.
-    /// Desde la línea de comandos: -benchmark va a la esquina y -demo a la pista.
+    /// Desde la línea de comandos: -benchmark va a la esquina, -demo a la pista y -demo-robo al robo
+    /// (-demo-roles se graba en el barrio, que es la escena de entrada).
     /// </summary>
     public sealed class SceneRouter : MonoBehaviour
     {
@@ -28,6 +29,7 @@ namespace Litoral.Client.Robo
 
             if (CommandLine.Has("-benchmark")) SceneManager.LoadScene(ArtScene);
             else if (CommandLine.Has("-demo")) SceneManager.LoadScene(MovementScene);
+            else if (CommandLine.Has("-demo-robo")) SceneManager.LoadScene(RobberyScene);
         }
 
         private void Update()

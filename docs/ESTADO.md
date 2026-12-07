@@ -6,11 +6,11 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** H2.1 — **barrio de prueba y Paso de salida, hechos; esperando que el supervisor los pruebe y apruebe.** Plano aprobado: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt
-- **Próxima tarea:** H2.2 — roles vecino y ladrón (GDD §4: el ladrón deja de serlo solo saliendo de la Ciudad por un Paso).
+- **Tarea en curso:** H2.2 — roles vecino y ladrón, **hecho; esperando que el supervisor lo pruebe y apruebe** (video `builds/demo-roles.mp4`). H2.1 aprobado (plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
+- **Próxima tarea:** H2.3 — golpes chicos.
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
-- **Build para probar:** `builds/Litoral-0.5.0-h2.1-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. Capturas: `builds/barrio/` (Unity) y `builds/arte/barrio/` (Blender).
-- **Comandos nuevos:** `tools/modelar.ps1 -Que barrio` (modela y exporta el barrio en Blender) y `tools/prueba-barrio.ps1` (genera la escena `Barrio` y saca 10 capturas).
+- **Build para probar:** `builds/Litoral-0.6.0-h2.2-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; P mantener = pasamontañas; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. Capturas: `builds/barrio/` (Unity) y `builds/arte/barrio/` (Blender). Videos: `builds/demo-roles.mp4`, `builds/demo-robo.mp4`, `builds/demo-movimiento.mp4`.
+- **Comandos nuevos:** `tools/modelar.ps1 -Que barrio` (modela y exporta el barrio en Blender), `tools/prueba-barrio.ps1` (genera la escena `Barrio` y saca 10 capturas) y `tools/video-demo.ps1 -Roles` (video de los roles).
 - **Pendiente del supervisor:** borrar la rama vieja de la web: `git push origin --delete gh-pages` (Claude no tiene permiso).
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
@@ -38,6 +38,12 @@
 - Restos de la etapa web. **Decidido (sesión 9): se borran.** La regla del firewall ya se sacó. Falta borrar la rama `gh-pages` de GitHub (baja la página vieja); lo hace el supervisor con `git push origin --delete gh-pages`.
 
 ## Bitácora
+### 2026-12-07 (sesión 9, H2.2 — roles vecino y ladrón)
+- Simulación `Litoral.Simulation/Roles` (`PlayerRole`, C# puro, 8 tests nuevos, 50/50 en verde): en el Cordón no hay roles; entrar a cara descubierta = vecino; ponerse el pasamontañas en la Ciudad (acción de mantener, 1,6 s, se cancela al moverse) = ladrón; sacárselo no alcanza; solo salir de la Ciudad termina el rol; entrar con el pasamontañas puesto = entrar como ladrón. Ya expone qué puede hacer cada rol (robar, armas, cuenta del banco, si la policía lo puede dañar, desconectarse = caer) para las tareas que siguen.
+- Pasamontañas propio en Blender (`personaje.py`, misma técnica que la ropa: hereda los huesos), con ranura para los ojos; en Unity se muestra al ponérselo y oculta el pelo. Datos en `Data/Roles/Roles.asset`.
+- Pantalla: panel de zona y rol (LA CIUDAD · VECINO / LADRÓN, EL CORDÓN · SIN ROL), avisos y barra del pasamontañas. Demo grabada `-demo-roles` → `builds/demo-roles.mp4`. Arreglo: `-demo-robo` volvía a abrir en el barrio; ahora va al robo.
+### 2026-12-07 (sesión 9, cierre H2.1)
+- H2.1 aprobado por el supervisor. Próximo: H2.2.
 ### 2026-12-07 (sesión 9, H2.1 — barrio de prueba)
 - Maqueta aprobada. Barrio generado por scripts: `tools/blender/barrio.py` + `barrio_modelo.py` (≈1 millón de triángulos, 21 marcas `Marca_*` para el juego) → `Art/Propio/Ciudad/Barrio`; escena `Barrio` con `NeighborhoodSceneBuilder` (río, sol, niebla, jugador en el Puente). El juego ahora abre ahí.
 - 4 × 4 manzanas con ochavas, peatonal, plaza, avenida, Costanera con parque, barranca, escaleras, paseo bajo y Monumento genérico; comisaría, Banco Ribereño (cerrado hasta H3), playa de estacionamiento y silos; seis comercios (kiosco, almacén, farmacia, electro, estación, bar); muros invisibles en los bordes.
