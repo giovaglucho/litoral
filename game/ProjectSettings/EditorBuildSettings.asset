@@ -6,6 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Litoral/Scenes/Arranque.unity
-    guid: 21ce20f2ed563f3439e4d45ce3fb3695
+    path: Assets/Litoral/Scenes/PruebaMovimiento.unity
+    guid: 38a74d6a6d5991840a102581eb1c0693
   m_configObjects: {}

@@ -1,0 +1,31 @@
+﻿# Graba la demo de la prueba de movimiento y arma un video .mp4 (necesita ffmpeg).
+# El juego se abre solo, recorre la pista y se cierra; cada frame se guarda y después se arma el video.
+# Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Salida builds\demo-movimiento.mp4]
+param([string]$Salida)
+. (Join-Path $PSScriptRoot 'unity-common.ps1')
+
+if (-not (Test-Path $GameExe)) { throw "No hay build. Correr primero tools\build-windows.ps1" }
+if (-not $Salida) { $Salida = Join-Path $BuildsPath 'demo-movimiento.mp4' }
+$Salida = [System.IO.Path]::GetFullPath($Salida)
+$ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+if (-not $ffmpeg) { throw 'No encontré ffmpeg (se instala con: winget install Gyan.FFmpeg).' }
+
+$frames = Join-Path $BuildsPath 'demo-cuadros'
+if (Test-Path $frames) { Remove-Item -Recurse -Force $frames }
+New-Item -ItemType Directory -Force $frames | Out-Null
+$log = Join-Path $BuildsPath 'ultima-demo.log'
+
+Write-Host 'Grabando la demo (el juego se abre y se cierra solo)...' -ForegroundColor Cyan
+$arguments = @('-demo', "`"$frames`"", '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$process = Start-Process -FilePath $GameExe -ArgumentList $arguments -PassThru
+if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "La demo no terminó en 5 minutos. Log: $log" }
+
+$count = (Get-ChildItem $frames -Filter '*.jpg').Count
+if ($count -eq 0) { throw "La demo no guardó cuadros. Log: $log" }
+Write-Host "$count cuadros. Armando el video..." -ForegroundColor Cyan
+
+& $ffmpeg -loglevel error -y -framerate 30 -i (Join-Path $frames 'cuadro_%05d.jpg') -vf 'scale=trunc(iw/2)*2:trunc(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -crf 20 $Salida
+if ($LASTEXITCODE -ne 0) { throw 'ffmpeg falló.' }
+Remove-Item -Recurse -Force $frames
+$mb = [math]::Round((Get-Item $Salida).Length / 1MB, 1)
+Write-Host "Video listo: $Salida ($mb MB, $([math]::Round($count / 30, 1)) s)" -ForegroundColor Green

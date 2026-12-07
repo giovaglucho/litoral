@@ -17,12 +17,13 @@ namespace Litoral.Editor.Urp
         private const string RendererPath = SettingsFolder + "/URP-Renderer.asset";
         private const string PipelinePath = SettingsFolder + "/URP-Pipeline.asset";
 
-        [MenuItem("Litoral/Configurar proyecto (URP + escena)")]
+        [MenuItem("Litoral/Configurar proyecto (URP, personaje y escena)")]
         public static void Run()
         {
             PlayerConfigurator.Apply();
             ConfigureUrp();
-            SceneBuilder.CreateBootScene();
+            CharacterAssetsBuilder.Build();
+            MovementTestSceneBuilder.Build();
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Proyecto configurado.");
         }

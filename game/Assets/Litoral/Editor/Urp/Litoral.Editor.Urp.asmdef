@@ -4,6 +4,7 @@
     "references": [
         "Litoral.Editor",
         "Litoral.Client",
+        "Litoral.Simulation",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

@@ -16,7 +16,7 @@ Proyecto Unity con build Web: repositorio, reglas, ensamblados, reloj de simulac
 5. ADR de escritorio; `CLAUDE.md` actualizado (build Windows, comandos nuevos).
 
 ## H1 — Pruebas de validación (descartables)
-1. **Movimiento**: 3ra persona, cámara al hombro, correr, saltar, agacharse, en el proyecto nuevo.
+1. **Movimiento**: 3ra persona, cámara al hombro, correr, saltar, agacharse, en el proyecto nuevo. ✅ hecho de cero (2026-12-07), falta el OK del supervisor.
 2. **Arte semirrealista**: una esquina de la Ciudad con un auto de gama baja y un personaje modelados en Blender a partir de fotos (sin logos). Medir FPS en la PC del supervisor y en una notebook.
 3. **Robo**: un kiosco con panel de alarma afuera, empleado con manos arriba, caja registradora (mantener tecla) y un policía IA simple que llega.
 Resultado: decisión de seguir o ajustar estilo.

@@ -31,6 +31,12 @@ namespace Litoral.Simulation
         public long CurrentTick { get; private set; }
 
         /// <summary>
+        /// Fracción (0 a 1) del próximo tick que ya pasó. La presentación la usa para dibujar
+        /// suave entre el estado del tick anterior y el actual.
+        /// </summary>
+        public float InterpolationAlpha => (float)Math.Min(1.0, accumulatedSeconds / TickDuration);
+
+        /// <summary>
         /// Avanza el reloj y devuelve cuántos ticks hay que simular ahora.
         /// Si el juego se trabó mucho, se limita a <c>maxTicksPerAdvance</c>
         /// para no entrar en una espiral de recuperación.

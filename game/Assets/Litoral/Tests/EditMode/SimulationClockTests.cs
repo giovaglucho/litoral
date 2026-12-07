@@ -36,5 +36,16 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(8, clock.Advance(5.0));
             Assert.AreEqual(0, clock.Advance(0.0));
         }
+
+        [Test]
+        public void InterpolationAlphaIsTheFractionOfTheNextTick()
+        {
+            var clock = new SimulationClock(ticksPerSecond: 10, maxTicksPerAdvance: 100);
+
+            clock.Advance(0.125);
+
+            Assert.AreEqual(1, clock.CurrentTick);
+            Assert.AreEqual(0.25f, clock.InterpolationAlpha, 1e-4f);
+        }
     }
 }
