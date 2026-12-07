@@ -5,7 +5,7 @@
 
 ## Ahora mismo
 - **Hito actual:** H1 — Pruebas de validación (H0 aprobado por el supervisor el 2026-12-07).
-- **Tarea en curso:** H1.1 — prueba de rendimiento. Medida en la PC (60 FPS). La medición en notebook queda **postergada por decisión del supervisor** hasta próximos hitos. Acceso por la red de casa listo; publicación en GitHub Pages pendiente de hacer público el repo.
+- **Tarea en curso:** H1.1 — prueba de rendimiento. Medida en la PC (60 FPS). La medición en notebook queda **postergada por decisión del supervisor** hasta próximos hitos. Acceso por la red de casa y publicación en GitHub Pages listos: **https://giovaglucho.github.io/litoral/**. Falta que el supervisor apruebe el estilo para cerrar H1.1.
 - **Próxima tarea:** H1.2 — movimiento en 3ra persona.
 - **Bloqueos:** ninguno. Claude Code corre en la PC del supervisor, con Unity 6.6 (6000.6.12f1).
 
@@ -15,7 +15,11 @@
 ## Bitácora
 ### 2026-12-07 (sesión 4)
 - Red de casa: la conexión Ethernet de la PC pasó de "Pública" a "Privada" y se abrió el puerto 8080 solo para redes privadas (`tools/habilitar-red.ps1`, con `-Remove` se deshace). `tools/serve-web.ps1 -Lan` sirve la build a la red e indica la dirección (hoy `http://192.168.1.76:8080/`). Probado entrando por esa IP.
-- GitHub Pages: `tools/publish-pages.ps1` compila una build comprimida (gzip, ~16 MB en vez de 53 MB; probada en local) y la sube a la rama `gh-pages` reemplazándola cada vez. Requiere que el repo sea público (cuenta gratis).
+- GitHub Pages: `tools/publish-pages.ps1` compila una build comprimida (gzip, ~16 MB en vez de 53 MB) y la sube a la rama `gh-pages` reemplazándola cada vez. Publicada y probada en https://giovaglucho.github.io/litoral/.
+- Repo público (decisión del supervisor). Antes se limpió:
+  - el análisis de referencia salió del repo y de todo el historial; queda solo en `D:\Code\litoral-privado\referencia\`;
+  - los commits usan el mail privado de GitHub (`234228857+giovaglucho@users.noreply.github.com`, configurado en este repo);
+  - para no dejar restos en la caché de GitHub, el repo viejo se renombró a `giovaglucho/litoral-respaldo-privado` (privado, con el historial original) y se creó un `litoral` nuevo con el historial limpio. Respaldo local: `D:\Code\litoral-respaldo-2026-12-07.git`.
 ### 2026-12-07 (sesión 3, H1.1)
 - Prueba descartable de rendimiento: `tools/prueba-costanera.ps1` genera la escena `Assets/Pruebas/Costanera` (todo por código, sin assets de terceros) y compila la build Web.
   - Contenido: ~480 m de costanera (calle, vereda, cantero, paseo, baranda, faroles con luces, árboles, bancos, autos estacionados), 3 filas de edificios con ventanas encendidas, monumento genérico, silos, puente atirantado, islas, río con olas, cielo de atardecer, sombras y post-proceso (bloom, ACES).
