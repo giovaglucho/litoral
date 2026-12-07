@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa de la ciudad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7cc4f0}a:hover{color:#b9e0f7}
+</style>
+</helmet>
+<div style="width: 1200px; height: 900px; box-sizing: border-box; padding: 40px; display: flex; gap: 32px; font-family: Inter, system-ui, sans-serif; color: #f4f1ea; background: #141b2b">
+
+<div style="width: 820px; height: 820px; position: relative; flex-shrink: 0; border-radius: 16px; overflow: hidden; background: #33402f" role="img" aria-label="Mapa de la ciudad con sus zonas, el río al este y las islas">
+<div style="position: absolute; left: 600px; top: 0; width: 100px; height: 820px; background: #7a6a4f"></div>
+<div style="position: absolute; left: 700px; top: 0; width: 120px; height: 820px; background: #3f6b45"></div>
+<div style="position: absolute; left: 740px; top: 0; width: 14px; height: 820px; background: #7a6a4f"></div>
+<div style="position: absolute; left: 700px; top: 380px; width: 120px; height: 12px; background: #7a6a4f"></div>
+<div style="position: absolute; left: 560px; top: 104px; width: 260px; height: 10px; background: #e6e0d2"></div>
+
+<div style="position: absolute; left: 20px; top: 40px; width: 280px; height: 160px; border-radius: 12px; background: #c7d9cf; color: #142019; padding: 12px; box-sizing: border-box"><div style="font: 700 16px Space Grotesk, sans-serif">Aeródromo</div><div style="font-size: 12px">Helicópteros · hangares</div></div>
+<div style="position: absolute; left: 320px; top: 40px; width: 260px; height: 160px; border-radius: 12px; background: #f3b866; color: #241504; padding: 12px; box-sizing: border-box"><div style="font: 700 16px Space Grotesk, sans-serif">Barrio de bares</div><div style="font-size: 12px">Mucha gente de noche · bares y locales</div></div>
+<div style="position: absolute; left: 20px; top: 220px; width: 90px; height: 420px; border-radius: 12px; background: #f3b866; color: #241504; padding: 10px; box-sizing: border-box"><div style="font: 700 15px Space Grotesk, sans-serif">Zona industrial</div><div style="font-size: 12px">Galpones · desarmaderos</div></div>
+<div style="position: absolute; left: 130px; top: 220px; width: 210px; height: 200px; border-radius: 12px; background: #f3b866; color: #241504; padding: 12px; box-sizing: border-box"><div style="font: 700 16px Space Grotesk, sans-serif">Bulevares</div><div style="font-size: 12px">Casonas · joyerías · comisaría central</div></div>
+<div style="position: absolute; left: 360px; top: 220px; width: 230px; height: 200px; border-radius: 12px; background: #b8402e; color: #fff7f2; padding: 12px; box-sizing: border-box"><div style="font: 700 16px Space Grotesk, sans-serif">Centro y costanera</div><div style="font-size: 12px">Bancos · monumento junto al río · casas de cambio</div></div>
+<div style="position: absolute; left: 150px; top: 440px; width: 210px; height: 190px; border-radius: 12px; background: #c7d9cf; color: #142019; padding: 12px; box-sizing: border-box"><div style="font: 700 16px Space Grotesk, sans-serif">Parque grande</div><div style="font-size: 12px">Lago · tranquilo · punto de encuentro</div></div>
+<div style="position: absolute; left: 380px; top: 440px; width: 210px; height: 200px; border-radius: 12px; background: #b8402e; color: #fff7f2; padding: 12px; box-sizing: border-box"><div style="font: 700 16px Space Grotesk, sans-serif">Puerto y silos</div><div style="font-size: 12px">Contenedores · camiones de granos · barcos</div></div>
+<div style="position: absolute; left: 20px; top: 660px; width: 570px; height: 140px; border-radius: 12px; background: #c7d9cf; color: #142019; padding: 12px; box-sizing: border-box"><div style="font: 700 16px Space Grotesk, sans-serif">Barrios del sur</div><div style="font-size: 12px">Terrenos para guaridas · talleres · garajes</div></div>
+<div style="position: absolute; left: 708px; top: 420px; width: 104px; padding: 8px; box-sizing: border-box; border-radius: 10px; background: rgba(10,14,22,0.7)"><div style="font: 700 14px Space Grotesk, sans-serif">Islas</div><div style="font-size: 11px; color: #d9d4c7">Escondites · solo en lancha</div></div>
+<div style="position: absolute; left: 610px; top: 300px; transform: rotate(-90deg); transform-origin: left top; font: 700 15px Space Grotesk, sans-serif; color: #f4e6cf; letter-spacing: 0.3em">RÍO</div>
+<div style="position: absolute; left: 640px; top: 76px; font-size: 11px; font-weight: 700; color: #f4f1ea; background: rgba(10,14,22,0.7); padding: 3px 6px; border-radius: 4px">Puente · control policial</div>
+
+<div style="position: absolute; left: 520px; top: 380px; width: 16px; height: 16px; background: #8fe0a8; transform: rotate(45deg); border: 2px solid #0f1a14"></div>
+<div style="position: absolute; left: 270px; top: 760px; width: 16px; height: 16px; background: #8fe0a8; transform: rotate(45deg); border: 2px solid #0f1a14"></div>
+<div style="position: absolute; left: 60px; top: 600px; width: 18px; height: 18px; border-radius: 50%; background: #f59e3b; border: 2px solid #241504"></div>
+<div style="position: absolute; left: 540px; top: 600px; width: 18px; height: 18px; border-radius: 50%; background: #f59e3b; border: 2px solid #fff"></div>
+<div style="position: absolute; left: 240px; top: 380px; width: 18px; height: 18px; border-radius: 4px; background: #3fa2ff; border: 2px solid #fff"></div>
+<div style="position: absolute; left: 640px; top: 520px; width: 18px; height: 18px; border-radius: 4px; background: #3fa2ff; border: 2px solid #fff"></div>
+<div style="position: absolute; left: 60px; top: 260px; width: 22px; height: 22px; border-radius: 4px; background: #1e2a44; border: 2px solid #3fa2ff"></div>
+<div style="position: absolute; left: 400px; top: 730px; width: 16px; height: 16px; background: #f4f1ea; border: 2px solid #142019"></div>
+<div style="position: absolute; left: 440px; top: 730px; width: 16px; height: 16px; background: #f4f1ea; border: 2px solid #142019"></div>
+<div style="position: absolute; left: 480px; top: 730px; width: 16px; height: 16px; background: #f4f1ea; border: 2px solid #142019"></div>
+</div>
+
+<div style="flex: 1; display: flex; flex-direction: column; gap: 22px; min-width: 0">
+<div>
+<h1 style="margin: 0 0 6px; font: 700 28px Space Grotesk, sans-serif">La ciudad</h1>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #d9d4c7">Ciudad ficticia del litoral. Punta a punta en auto: unos 2 minutos.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font: 700 14px Space Grotesk, sans-serif">Riesgo y botín</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 22px; height: 22px; border-radius: 6px; background: #c7d9cf"></span>Bajo · poca policía, poco botín</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 22px; height: 22px; border-radius: 6px; background: #f3b866"></span>Medio</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 22px; height: 22px; border-radius: 6px; background: #b8402e"></span>Alto · bancos y puerto</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font: 700 14px Space Grotesk, sans-serif">Puntos</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 14px; height: 14px; margin: 0 4px; background: #8fe0a8; transform: rotate(45deg)"></span>Lavado de dinero</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 18px; height: 18px; margin: 0 2px; border-radius: 50%; background: #f59e3b"></span>Comprador de mercadería</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 18px; height: 18px; margin: 0 2px; border-radius: 4px; background: #3fa2ff"></span>Comisaría / Prefectura</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 18px; height: 18px; margin: 0 2px; border-radius: 4px; background: #1e2a44; border: 2px solid #3fa2ff; box-sizing: border-box"></span>Prisión</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 16px; height: 16px; margin: 0 3px; background: #f4f1ea"></span>Terreno libre para guarida</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.45; color: #d9d4c7">
+<div style="font: 700 14px Space Grotesk, sans-serif; color: #f4f1ea">Lo propio del litoral</div>
+<div>Lanchas por el río y fugas a las islas.</div>
+<div>Contrabando en camiones de granos del puerto.</div>
+<div>El puente como ruta de escape, con retenes.</div>
+<div>Tormentas que apagan cámaras e inundan calles.</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

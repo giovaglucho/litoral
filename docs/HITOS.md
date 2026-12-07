@@ -1,0 +1,31 @@
+# Hitos
+
+Cada hito termina en algo **jugable en el navegador** que el supervisor prueba y aprueba.
+
+## H0 — Base del proyecto
+- [x] Repositorio Git + LFS, reglas (`CLAUDE.md`), GDD inicial
+- [ ] Proyecto Unity 6.6 (URP) creado por línea de comandos en `game/`
+- [ ] Ensamblados `Litoral.Simulation` (C# puro) y `Litoral.Client`, con tests EditMode
+- [ ] Script de build Web (`tools/build-web.ps1`) y servidor local para probarlo
+- [ ] Repositorio privado en GitHub (lo crea el supervisor o autoriza `gh`)
+
+## H1 — Pruebas de validación (descartables)
+1. **Rendimiento:** un tramo de costanera estilizado (calle, río, baranda, faroles, edificios) corriendo en el navegador. Medir FPS en la PC del supervisor y en una notebook.
+2. **Movimiento:** personaje en 3ra persona, cámara al hombro, correr, saltar, agacharse.
+3. **Robo:** cajero que se taladra manteniendo E, alarma, testigo que llama a la policía, nivel de búsqueda.
+Resultado: decisión de seguir, ajustar estilo o cambiar de enfoque.
+
+## H2 — Bucle del ladrón (un jugador)
+Policías IA, persecución a pie, arresto, prisión simple, venta y lavado, interfaz completa.
+
+## H3 — Vehículos
+Autos con física, entrar/salir, carga en el baúl, persecución con patrulleros IA, lancha en el río.
+
+## H4 — Multijugador
+Servidor dedicado, predicción del cliente, roles de policía y ladrón entre jugadores, 2–8 jugadores en una ciudad de prueba.
+
+## H5 — Ciudad completa y persistencia
+Todas las zonas, base de datos de cuentas, dinero limpio persistente, guaridas.
+
+## H6 — Bandas, territorio y lanzamiento abierto
+Clanes, control de zonas, hosting público, link para compartir.

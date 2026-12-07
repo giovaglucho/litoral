@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pantalla de juego</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7cc4f0}a:hover{color:#b9e0f7}
+</style>
+</helmet>
+<div style="width: 1600px; height: 900px; position: relative; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #f4f1ea; background: #141b2b">
+
+<svg width="1600" height="900" viewBox="0 0 1600 900" style="position: absolute; inset: 0" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18223d"/><stop offset="0.55" stop-color="#5a3f5c"/><stop offset="1" stop-color="#e08a55"/></linearGradient>
+<linearGradient id="river" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6f52"/><stop offset="1" stop-color="#4c4236"/></linearGradient>
+<radialGradient id="siren" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff4d4d" stop-opacity="0.75"/><stop offset="1" stop-color="#ff4d4d" stop-opacity="0"/></radialGradient>
+<radialGradient id="sirenb" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3fa2ff" stop-opacity="0.75"/><stop offset="1" stop-color="#3fa2ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="lamp" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffd38a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd38a" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="470" fill="url(#sky)"/>
+<path d="M0 120 Q200 60 420 110 T900 90 L900 0 L0 0 Z" fill="#0f1628" opacity="0.6"/>
+<g fill="#2a2f45">
+<rect x="0" y="300" width="70" height="170"/><rect x="80" y="340" width="55" height="130"/><rect x="560" y="320" width="60" height="150"/><rect x="630" y="280" width="48" height="190"/><rect x="690" y="350" width="80" height="120"/><rect x="780" y="310" width="50" height="160"/>
+</g>
+<g fill="#ffd38a" opacity="0.8">
+<rect x="12" y="320" width="8" height="6"/><rect x="40" y="350" width="8" height="6"/><rect x="95" y="360" width="8" height="6"/><rect x="575" y="340" width="8" height="6"/><rect x="645" y="300" width="8" height="6"/><rect x="660" y="330" width="8" height="6"/><rect x="705" y="372" width="8" height="6"/><rect x="795" y="330" width="8" height="6"/><rect x="810" y="380" width="8" height="6"/>
+</g>
+<g fill="#3b3f52"><rect x="160" y="300" width="44" height="170" rx="20"/><rect x="208" y="300" width="44" height="170" rx="20"/><rect x="256" y="300" width="44" height="170" rx="20"/><rect x="304" y="300" width="44" height="170" rx="20"/><rect x="150" y="280" width="210" height="26"/></g>
+<rect x="430" y="170" width="34" height="300" fill="#4a4660"/><rect x="380" y="420" width="170" height="50" fill="#4a4660"/><rect x="424" y="160" width="46" height="14" fill="#4a4660"/>
+<rect x="0" y="465" width="1600" height="18" fill="#2f4a3a"/>
+<rect x="0" y="480" width="1600" height="110" fill="url(#river)"/>
+<g stroke="#c9a77a" stroke-opacity="0.35" stroke-width="2"><line x1="120" y1="510" x2="220" y2="510"/><line x1="520" y1="540" x2="640" y2="540"/><line x1="980" y1="520" x2="1090" y2="520"/><line x1="1300" y1="560" x2="1420" y2="560"/></g>
+<g stroke="#d9d3c4" stroke-width="2" opacity="0.85">
+<line x1="1150" y1="250" x2="960" y2="452"/><line x1="1150" y1="250" x2="1040" y2="452"/><line x1="1150" y1="250" x2="1260" y2="452"/><line x1="1150" y1="250" x2="1330" y2="452"/>
+<line x1="1420" y1="250" x2="1340" y2="452"/><line x1="1420" y1="250" x2="1380" y2="452"/><line x1="1420" y1="250" x2="1500" y2="452"/><line x1="1420" y1="250" x2="1590" y2="452"/>
+</g>
+<rect x="1142" y="240" width="16" height="250" fill="#e6e0d2"/><rect x="1412" y="240" width="16" height="250" fill="#e6e0d2"/>
+<rect x="880" y="450" width="720" height="10" fill="#e6e0d2"/>
+<rect x="0" y="586" width="1600" height="8" fill="#8b8f99"/>
+<g fill="#8b8f99"><rect x="40" y="566" width="4" height="22"/><rect x="200" y="566" width="4" height="22"/><rect x="360" y="566" width="4" height="22"/><rect x="520" y="566" width="4" height="22"/><rect x="1080" y="566" width="4" height="22"/><rect x="1240" y="566" width="4" height="22"/><rect x="1400" y="566" width="4" height="22"/><rect x="1560" y="566" width="4" height="22"/></g>
+<rect x="0" y="594" width="1600" height="60" fill="#5d5a57"/>
+<rect x="0" y="654" width="1600" height="246" fill="#2d2f36"/>
+<g fill="#e9e2cf" opacity="0.6"><rect x="60" y="770" width="120" height="8"/><rect x="300" y="770" width="120" height="8"/><rect x="1080" y="770" width="120" height="8"/><rect x="1320" y="770" width="120" height="8"/></g>
+<circle cx="560" cy="540" r="120" fill="url(#lamp)"/><rect x="556" y="470" width="8" height="190" fill="#1b1d22"/><rect x="540" y="464" width="40" height="8" fill="#1b1d22"/>
+<g>
+<rect x="150" y="690" width="290" height="120" rx="16" fill="#3d5a73"/><rect x="190" y="650" width="190" height="60" rx="12" fill="#3d5a73"/><rect x="205" y="662" width="70" height="40" rx="6" fill="#1b2533"/><rect x="290" y="662" width="80" height="40" rx="6" fill="#1b2533"/>
+<circle cx="220" cy="815" r="30" fill="#14161b"/><circle cx="380" cy="815" r="30" fill="#14161b"/><rect x="420" y="720" width="20" height="14" rx="3" fill="#ffe2a8"/>
+<rect x="160" y="740" width="60" height="44" fill="#b48a52"/><rect x="230" y="745" width="56" height="40" fill="#a37b46"/>
+</g>
+<g>
+<rect x="830" y="600" width="90" height="150" rx="8" fill="#6b7280"/><rect x="845" y="618" width="60" height="40" rx="4" fill="#9fd3c7"/><rect x="852" y="672" width="46" height="10" rx="2" fill="#1b1d22"/>
+<circle cx="830" cy="680" r="50" fill="#ffb347" opacity="0.25"/>
+</g>
+<g>
+<rect x="702" y="600" width="70" height="110" rx="26" fill="#22262e"/><rect x="690" y="612" width="44" height="70" rx="10" fill="#7a4b2a"/>
+<circle cx="740" cy="582" r="26" fill="#c08b64"/><path d="M712 576 Q740 540 768 576 Z" fill="#1d3a5c"/><rect x="756" y="570" width="26" height="8" rx="3" fill="#1d3a5c"/>
+<rect x="760" y="640" width="60" height="20" rx="6" fill="#f2b632"/><rect x="814" y="645" width="20" height="10" fill="#9ca3af"/>
+<rect x="708" y="700" width="24" height="80" rx="10" fill="#2f3540"/><rect x="742" y="700" width="24" height="80" rx="10" fill="#2f3540"/>
+</g>
+<g>
+<circle cx="1330" cy="640" r="110" fill="url(#siren)"/><circle cx="1420" cy="640" r="110" fill="url(#sirenb)"/>
+<rect x="1220" y="690" width="320" height="110" rx="16" fill="#e8e8ea"/><rect x="1270" y="650" width="210" height="58" rx="12" fill="#1e2a44"/>
+<rect x="1310" y="640" width="54" height="12" rx="4" fill="#ff4d4d"/><rect x="1370" y="640" width="54" height="12" rx="4" fill="#3fa2ff"/>
+<rect x="1220" y="740" width="320" height="20" fill="#1e2a44"/><circle cx="1280" cy="805" r="30" fill="#14161b"/><circle cx="1480" cy="805" r="30" fill="#14161b"/>
+<rect x="1220" y="712" width="22" height="14" rx="3" fill="#fff6d8"/>
+</g>
+</svg>
+
+<div style="position: absolute; left: 24px; top: 24px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="background: #f59e3b; color: #1a1206; font: 700 13px Space Grotesk, sans-serif; letter-spacing: 0.08em; padding: 6px 10px; border-radius: 6px">LADRÓN</span>
+<span style="font-size: 14px; color: #d9d4c7">Reputación criminal · Nivel 7</span>
+</div>
+<div style="background: rgba(10,14,22,0.78); border-radius: 12px; padding: 12px 16px; display: flex; gap: 22px">
+<div><div style="font-size: 12px; color: #c9c3b5">Dinero sucio</div><div style="font: 700 26px Space Grotesk, sans-serif; color: #f6b85a">$ 48.300</div></div>
+<div><div style="font-size: 12px; color: #c9c3b5">Dinero limpio</div><div style="font: 700 26px Space Grotesk, sans-serif; color: #8fe0a8">$ 112.950</div></div>
+</div>
+<div style="background: rgba(10,14,22,0.78); border-radius: 12px; padding: 12px 16px; width: 300px; box-sizing: border-box">
+<div style="font: 700 14px Space Grotesk, sans-serif; color: #f4f1ea; margin-bottom: 6px">Golpe: Depósito del puerto norte</div>
+<div style="font-size: 13px; color: #d9d4c7; line-height: 1.5">1. Romper la cámara — hecho<br>2. Taladrar el cajero — en curso<br>3. Cargar la camioneta<br>4. Llegar al comprador del cerro</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 50%; top: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="display: flex; gap: 8px" role="img" aria-label="Nivel de búsqueda 3 de 5">
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z" fill="#ff5a5a"/></svg>
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z" fill="#ff5a5a"/></svg>
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z" fill="#ff5a5a"/></svg>
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z" fill="none" stroke="#f4f1ea" stroke-opacity="0.6" stroke-width="1.5"/></svg>
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z" fill="none" stroke="#f4f1ea" stroke-opacity="0.6" stroke-width="1.5"/></svg>
+</div>
+<div style="background: rgba(120,20,20,0.85); border-radius: 8px; padding: 6px 14px; font-size: 14px; font-weight: 700">Te buscan · 2 patrulleros en camino</div>
+</div>
+
+<div style="position: absolute; right: 24px; top: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px">
+<div style="width: 230px; height: 230px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(244,241,234,0.85); position: relative; background: #3a4a3c" role="img" aria-label="Minimapa">
+<div style="position: absolute; right: 0; top: 0; width: 70px; height: 230px; background: #7a6a4f"></div>
+<div style="position: absolute; right: 70px; top: 0; width: 12px; height: 230px; background: #8b8f99"></div>
+<div style="position: absolute; left: 0; top: 110px; width: 160px; height: 10px; background: #8b8f99"></div>
+<div style="position: absolute; left: 70px; top: 0; width: 10px; height: 230px; background: #8b8f99"></div>
+<div style="position: absolute; right: 0; top: 46px; width: 70px; height: 6px; background: #e6e0d2"></div>
+<div style="position: absolute; left: 110px; top: 104px; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 20px solid #f6b85a"></div>
+<div style="position: absolute; left: 136px; top: 150px; width: 12px; height: 12px; border-radius: 50%; background: #3fa2ff; border: 2px solid #fff"></div>
+<div style="position: absolute; left: 40px; top: 170px; width: 12px; height: 12px; border-radius: 50%; background: #3fa2ff; border: 2px solid #fff"></div>
+<div style="position: absolute; left: 24px; top: 30px; width: 14px; height: 14px; background: #8fe0a8; transform: rotate(45deg)"></div>
+</div>
+<div style="background: rgba(10,14,22,0.78); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #d9d4c7; text-align: right">21:40 · Tormenta llegando<br>Zona: Costanera — riesgo medio</div>
+</div>
+
+<div style="position: absolute; left: 24px; top: 380px; width: 330px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<div style="background: rgba(10,14,22,0.7); border-radius: 8px; padding: 7px 10px"><span style="color: #ff8a8a; font-weight: 700">Alarma</span> activada en Depósito del puerto norte</div>
+<div style="background: rgba(10,14,22,0.7); border-radius: 8px; padding: 7px 10px"><span style="color: #f6b85a; font-weight: 700">Testigo</span> llamó a la policía</div>
+<div style="background: rgba(10,14,22,0.7); border-radius: 8px; padding: 7px 10px"><span style="color: #7cc4f0; font-weight: 700">Prefectura</span> patrulla el río cerca del puente</div>
+</div>
+
+<div style="position: absolute; left: 50%; top: 520px; transform: translateX(-50%); width: 380px; background: rgba(10,14,22,0.85); border-radius: 12px; padding: 14px 16px; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px"><span style="font-weight: 700">Taladrando cajero</span><span style="color: #c9c3b5">Mantené E · 13 s</span></div>
+<div style="height: 12px; border-radius: 6px; background: #343a46; overflow: hidden"><div style="width: 64%; height: 100%; background: #f59e3b"></div></div>
+<div style="font-size: 12px; color: #c9c3b5; margin-top: 8px">Si te disparan o te movés, se corta</div>
+</div>
+
+<div style="position: absolute; left: 24px; bottom: 24px; width: 330px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 70px; color: #d9d4c7">Vida</span><div style="flex: 1; height: 12px; border-radius: 6px; background: #343a46; overflow: hidden"><div style="width: 78%; height: 100%; background: #ef5a5a"></div></div></div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 70px; color: #d9d4c7">Aguante</span><div style="flex: 1; height: 12px; border-radius: 6px; background: #343a46; overflow: hidden"><div style="width: 55%; height: 100%; background: #7cc4f0"></div></div></div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 70px; color: #d9d4c7">Carga</span><span>2 cajas en la camioneta · 1 en mano</span></div>
+</div>
+
+<div style="position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 8px">
+<div style="width: 64px; height: 64px; border-radius: 10px; background: rgba(10,14,22,0.8); border: 2px solid #f59e3b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px"><span style="font: 700 16px Space Grotesk, sans-serif">1</span>Taladro</div>
+<div style="width: 64px; height: 64px; border-radius: 10px; background: rgba(10,14,22,0.8); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px"><span style="font: 700 16px Space Grotesk, sans-serif">2</span>Pistola</div>
+<div style="width: 64px; height: 64px; border-radius: 10px; background: rgba(10,14,22,0.8); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px"><span style="font: 700 16px Space Grotesk, sans-serif">3</span>Cortapernos</div>
+<div style="width: 64px; height: 64px; border-radius: 10px; background: rgba(10,14,22,0.8); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px"><span style="font: 700 16px Space Grotesk, sans-serif">4</span>Venda</div>
+<div style="width: 64px; height: 64px; border-radius: 10px; background: rgba(10,14,22,0.8); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px"><span style="font: 700 16px Space Grotesk, sans-serif">5</span>Humo</div>
+</div>
+
+<div style="position: absolute; right: 24px; bottom: 24px; background: rgba(10,14,22,0.8); border-radius: 12px; padding: 12px 16px; text-align: right">
+<div style="font-size: 13px; color: #c9c3b5">Pistola compacta</div>
+<div style="font: 700 30px Space Grotesk, sans-serif">12 <span style="font-size: 18px; color: #c9c3b5">/ 36</span></div>
+<div style="font-size: 12px; color: #c9c3b5">G granada · F rendirse · V subir al vehículo</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# ---- Unity (proyecto en /game) ----
+/game/[Ll]ibrary/
+/game/[Tt]emp/
+/game/[Oo]bj/
+/game/[Bb]uild/
+/game/[Bb]uilds/
+/game/[Ll]ogs/
+/game/[Uu]ser[Ss]ettings/
+/game/[Mm]emoryCaptures/
+/game/[Rr]ecordings/
+/game/Assets/Plugins/Editor/JetBrains*
+/game/Assets/**/*.pidb.meta
+/game/Assets/**/*.pdb.meta
+/game/Assets/**/*.mdb.meta
+/game/Assets/StreamingAssets/aa*
+/game/Assets/AddressableAssetsData/*/*.bin*
+
+# IDE / generados
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.apk
+*.aab
+*.unitypackage
+crashlytics-build.properties
+sysinfo.txt
+
+# Builds de salida (fuera de Unity)
+/dist/
+/out/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secretos
+.env
+.env.*
+*.pem
+*.key

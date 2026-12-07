@@ -1,0 +1,62 @@
+# Litoral (nombre provisorio) — reglas del proyecto
+
+Juego online gratuito, jugable desde el navegador, de **ladrones contra policías** en una **ciudad ficticia del Litoral argentino inspirada en Rosario**. Diseño completo: `docs/GDD.md`. Hitos: `docs/HITOS.md`.
+
+**Al empezar cada sesión, leer `docs/ESTADO.md`.**
+
+## Roles
+- **Usuario = supervisor.** No programa ni trabaja en el editor. Da órdenes, aprueba, rechaza y da permisos. Habla español rioplatense: responder siempre en español.
+- **Claude = todo el desarrollo**: código, escenas generadas por scripts de editor, builds, documentación, tests.
+- Cada avance se muestra con algo visible (build web, captura, video, maqueta). Nunca pedirle que lea código.
+- Antes de invertir mucho en algo nuevo, validar con una prueba chica y descartable.
+
+## Línea roja: originalidad
+El juego se inspira en el género de ROB RUN (Kefir). Nunca:
+- extraer o reutilizar sus assets, código, interfaz, textos, nombres de ítems ni números de balance;
+- hacerlo parecer un mod u obra de ese estudio.
+`docs/referencia/` contiene un análisis de **arquitectura y mecánicas** (ideas, no contenido). Usarlo solo así.
+
+Ciudad: ficticia. Lugares reconocibles pero estilizados (río, islas, puente, puerto, silos, costanera, bulevares, monumento). Sin bandas, personas, clubes ni marcas reales; sin estigmatizar barrios reales; foco en robos y golpes, no en narcotráfico.
+
+## Estructura del repositorio
+```
+game/        Proyecto Unity 6 (URP, build Web)
+docs/        GDD, hitos, decisiones (ADR), referencia
+tools/       Scripts de build y utilidades (PowerShell / Node)
+server/      (más adelante) servidor dedicado
+```
+
+## Arquitectura (Unity)
+- **Simulación separada de la presentación.** La lógica de juego (economía, búsqueda, arrestos, inventario, interacciones, armas) vive en C# puro, en un ensamblado `Litoral.Simulation` (`.asmdef`) **sin referencias a `UnityEngine`**. Así es testeable y reutilizable en el servidor.
+- **Presentación** (`Litoral.Client`): MonoBehaviours, cámara, animación, VFX, UI, audio. Lee el estado de la simulación y envía inputs; no decide reglas.
+- **Tick fijo** para la simulación (objetivo 30 Hz). Los sistemas son pequeños y con una sola responsabilidad; las acciones siguen el patrón **Iniciar → Completar / Cancelar**, y los eventos por tick se limpian al final.
+- **Datos de diseño en ScriptableObjects / JSON** (armas, botín, precios, tiempos). Ningún número de balance hardcodeado en el código.
+- **Red** (a partir del hito de multijugador): servidor autoritativo, cliente con predicción. Transporte por WebSocket (el navegador no tiene UDP). La elección de librería se documenta en un ADR en `docs/decisiones/`.
+- **Escenas y prefabs se generan por scripts de editor** (`game/Assets/Editor/`) cuando sea posible, para que el usuario no tenga que hacer clics.
+
+## Convenciones
+- Código e identificadores en inglés; textos del juego, documentación y commits en español.
+- Namespaces `Litoral.*`. Un tipo por archivo.
+- Tests: Unity Test Framework (EditMode) para todo lo de `Litoral.Simulation`.
+- Assets binarios van por Git LFS (ver `.gitattributes`). Solo assets con licencia que permita uso comercial y web (CC0 preferido); registrar cada pack en `docs/LICENCIAS.md`.
+
+## Flujo de trabajo
+0. **Al empezar cada sesión:** leer `docs/ESTADO.md` y decirle al supervisor en 2–3 líneas dónde estamos y cuál es la próxima tarea.
+1. Cada tarea sale de `docs/HITOS.md` (o de un issue). **Una tarea a la vez.**
+2. Al terminarla: tests en verde, build web si cambia algo visible, y mostrar el resultado al supervisor.
+3. **Actualizar `docs/ESTADO.md`** (tarea en curso, próxima tarea, bitácora) y marcar el avance en `docs/HITOS.md`.
+4. Commit chico y descriptivo y `git push` a `origin main` (https://github.com/giovaglucho/litoral). El supervisor autorizó subir el progreso. Nunca subir secretos.
+5. Decisiones técnicas importantes → ADR corto en `docs/decisiones/NNNN-titulo.md`.
+
+## Pedidos nuevos o cambios a mitad de camino
+El supervisor tiende a perder el hilo cuando se mezclan cosas nuevas con lo que está en curso. Por eso:
+- Si pide algo **que no es la tarea actual**: no empezarlo. Anotarlo en "Ideas y pedidos en espera" de `docs/ESTADO.md`, decirle dónde quedó y seguir con lo actual. Excepción: si dice explícitamente "dejá todo y hacé esto".
+- Si pide **cambiar algo ya hecho**: si es chico (minutos), hacerlo ya; si es grande, proponer en qué hito encaja y esperar su OK.
+- Si un pedido **contradice el GDD**: avisar, proponer actualizar el GDD y esperar su OK antes de tocar código.
+- Al cerrar cada hito: revisar juntos la lista de espera y decidir qué entra en el próximo.
+- Nunca reescribir desde cero algo que funciona sin el OK explícito del supervisor; preferir cambios incrementales.
+
+## Comandos
+- Editor de Unity: `[PENDIENTE: ruta de Unity 6.6 (6000.6.12f1) cuando termine la instalación]`
+- Build web: `[PENDIENTE: tools/build-web.ps1]`
+- Tests: `[PENDIENTE: tools/test.ps1]`
