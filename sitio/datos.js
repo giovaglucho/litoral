@@ -2,10 +2,10 @@
 // estado: "hecho" (aprobado), "en-curso" o "pendiente". El porcentaje se calcula solo, contando tareas.
 window.LITORAL = {
   actualizado: "2026-12-07",
-  version: "0.10.0",
+  version: "0.11.0",
   ahora: {
-    titulo: "Próximo paso: caer y volver a empezar",
-    texto: "Que te derriben o te rindas, el parte policial en blanco y negro, reaparecer en el refugio y perder lo que llevabas en la mochila.",
+    titulo: "Próximo paso: la pantalla de juego",
+    texto: "Ordenar todo lo que se ve en pantalla según la maqueta aprobada, para que se lea de un vistazo mientras robás y escapás.",
   },
   hitos: [
     {
@@ -147,7 +147,18 @@ window.LITORAL = {
           ],
           videos: [{ src: "h2-6-policia.mp4", pie: "Golpe, persecución y escape." }],
         },
-        { titulo: "Derribo, rendición y arresto; volver al refugio", estado: "pendiente" },
+        {
+          titulo: "Derribo, rendición y arresto; volver al refugio",
+          estado: "hecho",
+          fecha: "2026-12-07",
+          texto: "Si te ve la policía podés rendirte: levantás las manos y no te lastiman, pero te esposan. Al caer, la imagen pasa a blanco y negro con el parte: por qué te agarraron y qué perdiste. Después elegís dónde reaparecer y volvés a empezar, sin la mochila. Quedar en el piso herido ya está preparado para cuando lleguen las armas.",
+          fotos: [
+            { src: "h2-7-manos-arriba.jpg", pie: "Manos arriba." },
+            { src: "h2-7-esposando.jpg", pie: "Te están esposando." },
+            { src: "h2-7-parte.jpg", pie: "El parte, en blanco y negro." },
+          ],
+          videos: [{ src: "h2-7-rendicion.mp4", pie: "Rendirse, el parte y volver a empezar." }],
+        },
         { titulo: "La pantalla de juego definitiva", estado: "pendiente" },
       ],
     },
