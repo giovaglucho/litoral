@@ -6,10 +6,12 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** H2.1 — **plano de la ciudad**. Maqueta 2D hecha, **esperando la aprobación del supervisor**: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt (lámina 1: plano general; lámina 2: barrio de prueba con el Puente como Paso de salida).
-- **Próxima tarea:** cuando apruebe la maqueta, generar por scripts el barrio de prueba y el Paso de salida (H2.1, segunda parte).
+- **Tarea en curso:** H2.1 — **barrio de prueba y Paso de salida, hechos; esperando que el supervisor los pruebe y apruebe.** Plano aprobado: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt
+- **Próxima tarea:** H2.2 — roles vecino y ladrón (GDD §4: el ladrón deja de serlo solo saliendo de la Ciudad por un Paso).
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
-- **Build para probar:** `builds/Litoral-0.4.0-h1.3-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el robo, F2 esquina, F3 pista), o `tools/run-windows.ps1`. Videos: `builds/demo-robo.mp4` y `builds/demo-movimiento.mp4`.
+- **Build para probar:** `builds/Litoral-0.5.0-h2.1-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. Capturas: `builds/barrio/` (Unity) y `builds/arte/barrio/` (Blender).
+- **Comandos nuevos:** `tools/modelar.ps1 -Que barrio` (modela y exporta el barrio en Blender) y `tools/prueba-barrio.ps1` (genera la escena `Barrio` y saca 10 capturas).
+- **Pendiente del supervisor:** borrar la rama vieja de la web: `git push origin --delete gh-pages` (Claude no tiene permiso).
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
 - **Si aparecen más videos del género**, falta ver: golpe grande completo de bóveda, coima, construir la base colocando piezas, pelea de bandas por un comercio, producción de punta a punta, abrir la cuenta del banco, el título máximo del servidor.
@@ -36,6 +38,10 @@
 - Restos de la etapa web. **Decidido (sesión 9): se borran.** La regla del firewall ya se sacó. Falta borrar la rama `gh-pages` de GitHub (baja la página vieja); lo hace el supervisor con `git push origin --delete gh-pages`.
 
 ## Bitácora
+### 2026-12-07 (sesión 9, H2.1 — barrio de prueba)
+- Maqueta aprobada. Barrio generado por scripts: `tools/blender/barrio.py` + `barrio_modelo.py` (≈1 millón de triángulos, 21 marcas `Marca_*` para el juego) → `Art/Propio/Ciudad/Barrio`; escena `Barrio` con `NeighborhoodSceneBuilder` (río, sol, niebla, jugador en el Puente). El juego ahora abre ahí.
+- 4 × 4 manzanas con ochavas, peatonal, plaza, avenida, Costanera con parque, barranca, escaleras, paseo bajo y Monumento genérico; comisaría, Banco Ribereño (cerrado hasta H3), playa de estacionamiento y silos; seis comercios (kiosco, almacén, farmacia, electro, estación, bar); muros invisibles en los bordes.
+- **Paso de salida = el Puente**: pórtico con carteles y línea pintada. Simulación `CityPass`/`PassWatcher` (C# puro, 6 tests nuevos, 42/42 en verde). El HUD muestra la zona (LA CIUDAD / EL CORDÓN) y un aviso al cruzar. 60 FPS con vsync en la PC.
 ### 2026-12-07 (sesión 9, arranque de H2)
 - Repaso de la lista de espera al cerrar H1: animaciones de costado y para atrás se hacen propias (no en H2); restos web se borran. Se sacó la regla del firewall del puerto 8080. La API de GitHub no deja desactivar Pages; se baja borrando la rama `gh-pages` (pendiente, la borra el supervisor).
 - H2.1: maqueta 2D del plano (dos láminas) para aprobar: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt. Propuesta del barrio de prueba: 4 × 4 manzanas de 80 m (calles de 10 m) + Costanera con el Monumento y la barranca + el Puente como Paso de salida; unos 450 × 420 m. Seis comercios para golpes chicos, comisaría con ronda de patrullero, 3 lugares del reducidor; banco, playa de estacionamiento y silos cerrados hasta su hito.

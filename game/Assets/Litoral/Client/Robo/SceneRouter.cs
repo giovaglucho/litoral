@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 namespace Litoral.Client.Robo
 {
     /// <summary>
-    /// Elige la escena de prueba: F1 robo, F2 esquina (arte y FPS), F3 pista de movimiento.
+    /// Elige la escena: F1 robo, F2 esquina (arte y FPS), F3 pista de movimiento, F4 barrio de prueba.
     /// Desde la línea de comandos: -benchmark va a la esquina y -demo a la pista.
     /// </summary>
     public sealed class SceneRouter : MonoBehaviour
@@ -12,6 +12,7 @@ namespace Litoral.Client.Robo
         public const string RobberyScene = "PruebaRobo";
         public const string ArtScene = "PruebaArte";
         public const string MovementScene = "PruebaMovimiento";
+        public const string NeighborhoodScene = "Barrio";
 
         private static SceneRouter instance;
 
@@ -34,6 +35,7 @@ namespace Litoral.Client.Robo
             if (Input.GetKeyDown(KeyCode.F1)) SceneManager.LoadScene(RobberyScene);
             if (Input.GetKeyDown(KeyCode.F2)) SceneManager.LoadScene(ArtScene);
             if (Input.GetKeyDown(KeyCode.F3)) SceneManager.LoadScene(MovementScene);
+            if (Input.GetKeyDown(KeyCode.F4)) SceneManager.LoadScene(NeighborhoodScene);
         }
     }
 }

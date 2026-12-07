@@ -32,7 +32,7 @@ function Invoke-Blender {
     Write-Host "  Blender $Script $($Arguments -join ' ')" -ForegroundColor DarkGray
     # Blender escribe avisos en stderr; no son errores
     $ErrorActionPreference = 'Continue'
-    $inicio = if ($ConComplementos) { @() } else { @('--factory-startup') }
+    [string[]] $inicio = if ($ConComplementos) { @() } else { @("--factory-startup") }
     & $blender --background @inicio --python-exit-code 1 --python $ruta -- @Arguments *> $log
     $codigo = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'

@@ -141,11 +141,11 @@ namespace Litoral.Editor.Urp
             Debug.Log("[Litoral] Escena generada: " + ScenePath);
         }
 
-        /// <summary>Escenas del juego: la primera es la que abre (el robo); F1-F3 cambian entre ellas.</summary>
+        /// <summary>Escenas del juego: la primera es la que abre (el barrio de prueba); F1-F4 cambian entre ellas.</summary>
         public static void SetBuildScenes()
         {
             var scenes = new List<EditorBuildSettingsScene>();
-            foreach (string path in new[] { ScenePath, ArtTestSceneBuilder.ScenePath, MovementTestSceneBuilder.ScenePath })
+            foreach (string path in new[] { NeighborhoodSceneBuilder.ScenePath, ScenePath, ArtTestSceneBuilder.ScenePath, MovementTestSceneBuilder.ScenePath })
             {
                 if (File.Exists(path)) scenes.Add(new EditorBuildSettingsScene(path, true));
             }

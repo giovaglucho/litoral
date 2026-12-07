@@ -265,7 +265,20 @@ def celosia(a):
     a.terminar(col, a.valor(salto, 0.55, 0.85), alt, 0.9)
 
 
+def pasto(a):
+    """Césped de parque, algo gastado: matas, tierra que asoma y hojas secas."""
+    hebras = a.ruido(220, 3, 0.9)
+    matas = a.ruido(18, 4, semilla=3)
+    pelado = a.rampa(a.ruido(3, 5, semilla=12), 0.6, 0.72)
+    col = a.mezcla(hebras, (0.07, 0.13, 0.035), (0.16, 0.24, 0.07))
+    col = a.mezcla(a.m("MULTIPLY", matas, 0.5), col, (0.2, 0.22, 0.08))
+    col = a.mezcla(a.m("MULTIPLY", pelado, 0.8), col, (0.2, 0.15, 0.09))
+    alt = a.m("ADD", a.m("MULTIPLY", hebras, 0.6), a.m("MULTIPLY", matas, 0.3))
+    a.terminar(col, 0.95, alt, 0.5)
+
+
 RECETAS = {
+    "Pasto": (2.0, pasto),
     "Celosia": (1.0, celosia),
     # nombre: (metros que cubre la textura, receta)
     "Asfalto": (4.0, asfalto),

@@ -47,6 +47,9 @@ namespace Litoral.Editor
         public const string CornerFolder = "Assets/Litoral/Art/Propio/Ciudad/Esquina";
         public const string CornerPrefabPath = CornerFolder + "/Esquina.prefab";
 
+        public const string NeighborhoodFolder = "Assets/Litoral/Art/Propio/Ciudad/Barrio";
+        public const string NeighborhoodPrefabPath = NeighborhoodFolder + "/Barrio.prefab";
+
         [MenuItem("Litoral/Importar auto de gama baja")]
         public static GameObject ImportCar()
         {
@@ -63,6 +66,32 @@ namespace Litoral.Editor
                 {
                     filter.gameObject.isStatic = true;
                     if (filter.name != "Arboles") filter.gameObject.AddComponent<MeshCollider>();
+                }
+            });
+        }
+
+        /// <summary>
+        /// El barrio de prueba (H2.1): estático y con colisiones, salvo árboles y volúmenes de fondo.
+        /// Las piezas "Invisible_" quedan solo como paredes; las "Marca_" son puntos que lee la escena.
+        /// </summary>
+        [MenuItem("Litoral/Importar barrio de prueba")]
+        public static GameObject ImportNeighborhood()
+        {
+            return Import(NeighborhoodFolder, "Barrio", NeighborhoodPrefabPath, "Referencia", new Vector3(10f, 0f, 0f), root =>
+            {
+                foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
+                {
+                    GameObject part = filter.gameObject;
+                    part.isStatic = true;
+                    if (part.name.StartsWith("Invisible_"))
+                    {
+                        UnityEngine.Object.DestroyImmediate(part.GetComponent<MeshRenderer>());
+                        part.AddComponent<MeshCollider>();
+                    }
+                    else if (!part.name.StartsWith("Arboles") && part.name != "Relleno")
+                    {
+                        part.AddComponent<MeshCollider>();
+                    }
                 }
             });
         }
@@ -226,7 +255,8 @@ namespace Litoral.Editor
         private static Texture2D Texture(string folder, string file, TextureImporterType type, bool sRgb)
         {
             if (string.IsNullOrEmpty(file)) return null;
-            string path = $"{folder}/{file}";
+            // Las texturas compartidas (por ejemplo las de la esquina que usa el barrio) vienen con su ruta completa.
+            string path = file.StartsWith("Assets/") ? file : $"{folder}/{file}";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) throw new FileNotFoundException("[Litoral] Falta la textura " + path);
             if (importer.textureType != type || importer.sRGBTexture != sRgb || importer.maxTextureSize != 2048)
