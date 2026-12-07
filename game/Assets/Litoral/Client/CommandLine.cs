@@ -17,6 +17,9 @@ namespace Litoral.Client
             return null;
         }
 
+        /// <summary>Si el argumento está en la línea de comandos (con o sin valor).</summary>
+        public static bool Has(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+
         public static void Quit()
         {
 #if UNITY_EDITOR

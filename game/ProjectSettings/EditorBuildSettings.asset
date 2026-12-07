@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Litoral/Scenes/PruebaRobo.unity
+    guid: 58cdcac4ea099414a86157c894391a38
+  - enabled: 1
     path: Assets/Litoral/Scenes/PruebaArte.unity
     guid: a5fdf62f13b0f994bbf41cba044acf17
   - enabled: 1

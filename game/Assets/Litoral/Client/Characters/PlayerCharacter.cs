@@ -8,7 +8,7 @@ namespace Litoral.Client.Characters
     /// Personaje del jugador: en cada tick le pide la orden a la fuente de input, corre la simulación
     /// de movimiento y, en cada frame, dibuja el modelo interpolado entre el tick anterior y el actual.
     /// </summary>
-    public sealed class PlayerCharacter : MonoBehaviour
+    public sealed class PlayerCharacter : MonoBehaviour, ICharacterView
     {
         [SerializeField] private MovementSettings settings;
         [SerializeField] private SimulationRunner runner;

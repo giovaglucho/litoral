@@ -6,9 +6,9 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. H0, **H1.1 y H1.2 aprobados** por el supervisor.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** ninguna (H1.2 aprobado). Pendiente suelto: el supervisor mide en su notebook con `Medir FPS.bat` del zip 0.3.0-h1.2 y manda `resultado-fps.txt`.
-- **Próxima tarea:** H1.3 — robo al kiosco.
-- **Build para probar:** `builds/Litoral-0.3.0-h1.2-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`. Video de la demo: `builds/demo-movimiento.mp4`.
+- **Tarea en curso:** H1.3 — robo al kiosco: **hecho, esperando la revisión del supervisor**.
+- **Próxima tarea:** cierre de H1 — decisión de seguir o ajustar estilo (H1.4 según HITOS).
+- **Build para probar:** `builds/Litoral-0.4.0-h1.3-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el robo, F2 esquina, F3 pista), o `tools/run-windows.ps1`. Videos: `builds/demo-robo.mp4` y `builds/demo-movimiento.mp4`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
 - **Si aparecen más videos del género**, falta ver: golpe grande completo de bóveda, coima, construir la base colocando piezas, pelea de bandas por un comercio, producción de punta a punta, abrir la cuenta del banco, el título máximo del servidor.
@@ -35,8 +35,14 @@
 - Restos de la etapa web en la PC y en GitHub (no molestan): la regla de firewall del puerto 8080 para redes privadas (se borra con `tools/habilitar-red.ps1 -Remove`, recuperándolo de la etiqueta `etapa-web`) y la página de GitHub Pages con la costanera. Decidir si se bajan.
 
 ## Bitácora
+### 2026-12-07 (sesión 8, H1.3 — robo al kiosco)
+- Simulación del golpe chico en `Litoral.Simulation/Robbery` (sin Unity, 12 tests nuevos, 36/36 en verde): panel de alarma afuera (mantener E 6 s lo desactiva), entrar sin desactivarlo arranca una cuenta de 12 s, el empleado levanta las manos si se lo apunta en sus primeros 4 s (si no, aprieta el botón de pánico), caja registradora (mantener E 5 s quieto, $ 18.500), policía IA que llega a los 15 s del aviso, corre a la puerta y persigue; arresto si te alcanza 1 s, escape a 45 m del kiosco y 22 m del policía. Números en `Data/Robo/GolpeKiosco.asset`.
+- Escena `PruebaRobo` generada por script (`RobberyTestSceneBuilder`): la cuadra al este de la esquina con un kiosco con interior (mostrador, caja con cajón, estantes, heladera), panel con luz verde/naranja/roja, empleado y policía (el mismo personaje con ropa teñida; modelos propios de cada rol quedan para más adelante), sonidos generados (timbre, sirena, clic) y pantalla con avisos, estado del golpe y barra de progreso. Es la primera escena del juego; F1/F2/F3 cambian entre robo, esquina y pista.
+- Pose de manos arriba armada con músculos del esqueleto humanoide (capa "Brazos" del Animator); la usa el empleado y el ladrón cuando lo arrestan.
+- Demo grabada (`tools/video-demo.ps1 -Robo` → `builds/demo-robo.mp4`, 43 s): entra sin tocar el panel, controla al empleado, abre la caja, sale, ve llegar al policía y se escapa. Capturas del editor con `tools/prueba-robo.ps1` → `builds/robo/`.
+- Aprendido: `EditorSceneManager.NewScene` descarga los assets sin usar; los datos se cargan después de crear la escena o quedan referencias vacías.
 ### 2026-12-07 (sesión 8, cierre H1.2)
-- H1.2 aprobado por el supervisor (auto, esquina y personaje). Queda solo la medición en la notebook, cuando la haga.
+- H1.2 aprobado por el supervisor (auto, esquina y personaje). Supervisor: se descarta la medición en notebook (la suya no corre el juego); por ahora solo se prueba en su PC. Cuando consiga un equipo más modesto, se mide con `Medir FPS.bat`.
 ### 2026-12-07 (sesión 8, H1.2 — prueba chica del auto)
 - Blender 5.3 portátil oficial (zip de blender.org, suma de control verificada) en `D:\Code\herramientas\blender-5.3.0-windows-x64\` (fuera del repo). El de la Microsoft Store no acepta scripts por consola.
 - `tools/blender-common.ps1` (busca Blender; `LITORAL_BLENDER` para otra ruta) y `tools/modelar.ps1 -Que auto` (genera el modelo y 8 vistas en `builds/arte/auto/`, más una hoja con todas).

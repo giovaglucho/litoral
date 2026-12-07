@@ -155,9 +155,74 @@ namespace Litoral.Editor
             landDone.exitTime = 0.6f;
             Transition(land, crouch, 0.15f).AddCondition(AnimatorConditionMode.If, 0, "Agachado");
 
+            AddHandsUpLayer(controller);
+
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        public const string HandsUpLayer = "Brazos";
+        private const string HandsUpClipPath = OutputFolder + "/ManosArriba.anim";
+        private const string ArmsMaskPath = OutputFolder + "/SoloBrazos.mask";
+
+        /// <summary>
+        /// Capa "Brazos" (solo brazos y manos) con la pose de manos arriba. Su peso lo maneja
+        /// <see cref="Litoral.Client.Characters.HandsUpPose"/>: 0 = brazos de la locomoción, 1 = manos arriba.
+        /// La pose se arma con músculos del esqueleto humanoide (no hay una animación así en el paquete).
+        /// </summary>
+        private static void AddHandsUpLayer(AnimatorController controller)
+        {
+            var clip = new AnimationClip { name = "ManosArriba" };
+            var muscles = new Dictionary<string, float>
+            {
+                ["Shoulder Down-Up"] = 0.35f,
+                ["Arm Down-Up"] = 0.6f,
+                ["Arm Front-Back"] = 0.05f,
+                ["Arm Twist In-Out"] = 0.8f,
+                ["Forearm Stretch"] = -0.15f,
+                ["Forearm Twist In-Out"] = 0f,
+                ["Hand Down-Up"] = 0f,
+                ["Hand In-Out"] = 0f,
+            };
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                foreach (KeyValuePair<string, float> muscle in muscles)
+                {
+                    var binding = EditorCurveBinding.FloatCurve("", typeof(Animator), $"{side} {muscle.Key}");
+                    AnimationUtility.SetEditorCurve(clip, binding, AnimationCurve.Constant(0f, 1f, muscle.Value));
+                }
+            }
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+            AssetDatabase.DeleteAsset(HandsUpClipPath);
+            AssetDatabase.CreateAsset(clip, HandsUpClipPath);
+
+            var mask = new AvatarMask();
+            for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+            {
+                var part = (AvatarMaskBodyPart)i;
+                bool arm = part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.RightArm
+                    || part == AvatarMaskBodyPart.LeftFingers || part == AvatarMaskBodyPart.RightFingers;
+                mask.SetHumanoidBodyPartActive(part, arm);
+            }
+            AssetDatabase.DeleteAsset(ArmsMaskPath);
+            AssetDatabase.CreateAsset(mask, ArmsMaskPath);
+
+            var layer = new AnimatorControllerLayer
+            {
+                name = HandsUpLayer,
+                defaultWeight = 0f,
+                avatarMask = mask,
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                stateMachine = new AnimatorStateMachine { name = HandsUpLayer, hideFlags = HideFlags.HideInHierarchy },
+            };
+            AssetDatabase.AddObjectToAsset(layer.stateMachine, controller);
+            AnimatorState pose = layer.stateMachine.AddState("ManosArriba", new Vector3(300, 0));
+            pose.motion = clip;
+            layer.stateMachine.defaultState = pose;
+            controller.AddLayer(layer);
         }
 
         private static AnimatorState AddBlendState(AnimatorController controller, AnimatorStateMachine machine,

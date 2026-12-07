@@ -16,7 +16,8 @@ namespace Litoral.Client.Characters
         public static readonly int AirborneId = Animator.StringToHash("EnElAire");
         public static readonly int JumpId = Animator.StringToHash("Saltar");
 
-        [SerializeField] private PlayerCharacter character;
+        [Tooltip("Un PlayerCharacter o un NpcCharacter.")]
+        [SerializeField] private MonoBehaviour character;
         [SerializeField] private Animator animator;
 
         [Tooltip("Segundos en el aire antes de pasar a la animación de caída (evita parpadeos en escalones).")]
@@ -24,18 +25,21 @@ namespace Litoral.Client.Characters
         [SerializeField] private float smoothing = 12f;
 
         private LocomotionClipSpeeds clipSpeeds;
+        private ICharacterView view;
         private float smoothedSpeed;
         private float smoothedSigned;
 
         private void Awake()
         {
             clipSpeeds = animator.GetComponent<LocomotionClipSpeeds>();
+            view = (ICharacterView)character;
         }
 
         private void Update()
         {
-            CharacterState state = character.State;
-            MovementTuning tuning = character.Tuning;
+            CharacterState state = view.State;
+            MovementTuning tuning = view.Tuning;
+            if (tuning == null) return;
 
             float blend = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
             smoothedSpeed = Mathf.Lerp(smoothedSpeed, state.HorizontalSpeed, blend);
@@ -56,8 +60,8 @@ namespace Litoral.Client.Characters
             animator.SetFloat(RateId, rate * Mathf.Sign(smoothedSigned == 0f ? 1f : smoothedSigned));
             animator.SetBool(CrouchedId, crouched);
             animator.SetBool(AirborneId, !state.Grounded && (state.AirTime > airborneDelay || state.Velocity.Y > 0f));
-            if (character.JumpedSinceLastRead) animator.SetTrigger(JumpId);
-            character.ClearEvents();
+            if (view.JumpedSinceLastRead) animator.SetTrigger(JumpId);
+            view.ClearEvents();
         }
 
         /// <summary>Convierte una velocidad del juego en la escala de velocidades de las animaciones.</summary>
