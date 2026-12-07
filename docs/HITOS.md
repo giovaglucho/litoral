@@ -10,8 +10,8 @@ Cada hito termina en algo **jugable en el navegador** que el supervisor prueba y
 - [x] Repositorio en GitHub (https://github.com/giovaglucho/litoral)
 
 ## H1 — Pruebas de validación (descartables)
-1. **Rendimiento:** un tramo de costanera estilizado (calle, río, baranda, faroles, edificios) corriendo en el navegador. Medir FPS en la PC del supervisor y en una notebook. — **PC: 60 FPS (hecho, `tools/prueba-costanera.ps1`); falta la notebook.**
-2. **Movimiento:** personaje en 3ra persona, cámara al hombro, correr, saltar, agacharse.
+1. **Rendimiento:** un tramo de costanera estilizado (calle, río, baranda, faroles, edificios) corriendo en el navegador. Medir FPS en la PC del supervisor y en una notebook. — ✅ **Aprobado** (2026-12-07): PC 60 FPS (`tools/prueba-costanera.ps1`). Notebook postergada a pedido del supervisor (ver lista de espera).
+2. **Movimiento:** personaje en 3ra persona, cámara al hombro, correr, saltar, agacharse. — **Hecho (`tools/prueba-movimiento.ps1`), falta la aprobación del supervisor.**
 3. **Robo:** cajero que se taladra manteniendo E, alarma, testigo que llama a la policía, nivel de búsqueda.
 Resultado: decisión de seguir, ajustar estilo o cambiar de enfoque.
 

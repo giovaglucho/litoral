@@ -64,4 +64,5 @@ Todos se corren desde la raíz del repo en la PC del supervisor (Windows), con `
 - Publicar en GitHub Pages: `tools/publish-pages.ps1`
 - Tests: `tools/test.ps1`
 - Prueba H1.1 (costanera + medidor de FPS): `tools/prueba-costanera.ps1 -Serve`
+- Prueba H1.2 (movimiento en 3ra persona; incluye la costanera): `tools/prueba-movimiento.ps1 -Serve`
 - Logs de Unity: `game/Logs/` (no se suben).

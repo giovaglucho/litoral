@@ -53,6 +53,26 @@ namespace Litoral.Editor
             {
                 throw new Exception("[Litoral] La build web falló: " + summary.result);
             }
+            IgnorePointerLockErrors(Path.Combine(output, "index.html"));
+        }
+
+        /// <summary>
+        /// El navegador puede rechazar la captura del mouse (por ejemplo, si se pide justo después
+        /// de apretar Esc). Unity trata ese rechazo como error fatal y muestra un cartel; este
+        /// script, que corre antes que Unity, lo ignora para que el juego siga.
+        /// </summary>
+        private static void IgnorePointerLockErrors(string indexPath)
+        {
+            const string marker = "<!-- litoral:pointer-lock -->";
+            const string script = marker + "\n<script>window.addEventListener('unhandledrejection', function (e) {\n" +
+                "  var r = e.reason, text = r ? (r.name || '') + ' ' + (r.message || '') : '';\n" +
+                "  if (/pointer ?lock/i.test(text) || (r && r.name === 'WrongDocumentError')) { e.preventDefault(); e.stopImmediatePropagation(); }\n" +
+                "}, true);</script>\n";
+            string html = File.ReadAllText(indexPath);
+            if (html.Contains(marker)) return;
+            int head = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
+            if (head < 0) throw new Exception("[Litoral] index.html sin <head>: " + indexPath);
+            File.WriteAllText(indexPath, html.Insert(head + "<head>".Length, "\n" + script));
         }
 
         private static string GetArgument(string name)

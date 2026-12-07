@@ -228,6 +228,7 @@ namespace Litoral.Editor.Urp.Pruebas
 
             var water = MeshBox("Rio", root, new Vector3(0f, WaterLevel - 1f, 757f), new Vector3(3000f, 1f, 1486f), new Vector2(18f, 18f), m.Water);
             GameObjectUtility.SetStaticEditorFlags(water, 0);
+            Object.DestroyImmediate(water.GetComponent<Collider>()); // al agua se cae (y la prueba de movimiento reaparece)
             water.AddComponent<WaterScroller>();
 
             // Barranca de hormigón entre el paseo y el agua, en tramos (mejor recorte por cámara).
@@ -471,7 +472,7 @@ namespace Litoral.Editor.Urp.Pruebas
 
         private static float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
-        private static GameObject MeshBox(string name, Transform parent, Vector3 bottomCenter, Vector3 size, Vector2 metersPerTile,
+        internal static GameObject MeshBox(string name, Transform parent, Vector3 bottomCenter, Vector3 size, Vector2 metersPerTile,
             Material side, Material top = null, Vector2 uvOffset = default)
         {
             bool split = top != null;
@@ -483,14 +484,14 @@ namespace Litoral.Editor.Urp.Pruebas
             go.transform.position = bottomCenter;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterials = split ? new[] { side, top } : new[] { side };
+            go.AddComponent<BoxCollider>();
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
             return go;
         }
 
-        private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale, Material material, Quaternion? rotation = null)
+        internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale, Material material, Quaternion? rotation = null)
         {
-            var go = GameObject.CreatePrimitive(type);
-            Object.DestroyImmediate(go.GetComponent<Collider>());
+            var go = GameObject.CreatePrimitive(type); // conserva su colisión (la usa la prueba de movimiento)
             go.name = name;
             go.transform.SetParent(parent, false);
             go.transform.position = position;

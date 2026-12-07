@@ -5,14 +5,23 @@
 
 ## Ahora mismo
 - **Hito actual:** H1 — Pruebas de validación (H0 aprobado por el supervisor el 2026-12-07).
-- **Tarea en curso:** H1.1 — prueba de rendimiento. Medida en la PC (60 FPS). La medición en notebook queda **postergada por decisión del supervisor** hasta próximos hitos. Acceso por la red de casa y publicación en GitHub Pages listos: **https://giovaglucho.github.io/litoral/**. Falta que el supervisor apruebe el estilo para cerrar H1.1.
-- **Próxima tarea:** H1.2 — movimiento en 3ra persona.
+- **Tarea en curso:** H1.2 — movimiento. Hecho y publicado (https://giovaglucho.github.io/litoral/); **falta que el supervisor lo pruebe y apruebe la sensación** (velocidades, salto, cámara).
+- **Próxima tarea:** H1.3 — robo de cajero (taladro manteniendo E, alarma, testigo, nivel de búsqueda).
 - **Bloqueos:** ninguno. Claude Code corre en la PC del supervisor, con Unity 6.6 (6000.6.12f1).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - Medir FPS en una notebook (H1.1): el supervisor no va a probar hasta próximos hitos. Para cuando quiera: red de casa (`tools/serve-web.ps1 -Lan`) o GitHub Pages (`tools/publish-pages.ps1`). La opción del pendrive se descartó.
 
 ## Bitácora
+### 2026-12-07 (sesión 4, H1.2)
+- `Litoral.Simulation.Movement`: `CharacterMotor` (reglas de caminar, correr, agacharse, saltar, gravedad y control en el aire) en C# puro, con 10 tests nuevos (13/13 en verde).
+- Valores de diseño en el asset `Assets/Data/Movimiento/MovimientoAPie.asset` (se crea una vez y no se pisa al regenerar): caminar 2,4 m/s, correr 6,2, agachado 1,5, salto ~0,8 m.
+- Cliente: personaje muñeco hecho con formas simples y animado por código, `CharacterController` para las colisiones, cámara al hombro (clic captura el mouse, Q cambia de hombro, se acerca si hay paredes, abre el campo de visión al correr) y cartel con controles.
+- Escena `Assets/Pruebas/Costanera/Movimiento.unity` (`tools/prueba-movimiento.ps1`): la costanera de H1.1 con colisiones y obstáculos (cajones en escalera, andamio bajo para pasar agachado, rampa a una plataforma, vallas). Si se cae al río, reaparece.
+- Arreglo: si el navegador rechaza la captura del mouse, Unity mostraba un cartel de error; ahora se ignora (script agregado al `index.html` de la build).
+- Probado en el navegador: camina, corre, se agacha y pasa por debajo del andamio. Publicado en GitHub Pages.
+### 2026-12-07 (sesión 4, cierre H1.1)
+- H1.1 aprobada por el supervisor (estilo y rendimiento). Build pública: https://giovaglucho.github.io/litoral/
 ### 2026-12-07 (sesión 4)
 - Red de casa: la conexión Ethernet de la PC pasó de "Pública" a "Privada" y se abrió el puerto 8080 solo para redes privadas (`tools/habilitar-red.ps1`, con `-Remove` se deshace). `tools/serve-web.ps1 -Lan` sirve la build a la red e indica la dirección (hoy `http://192.168.1.76:8080/`). Probado entrando por esa IP.
 - GitHub Pages: `tools/publish-pages.ps1` compila una build comprimida (gzip, ~16 MB en vez de 53 MB) y la sube a la rama `gh-pages` reemplazándola cada vez. Publicada y probada en https://giovaglucho.github.io/litoral/.
