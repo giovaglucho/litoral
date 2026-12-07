@@ -4,9 +4,9 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Etapa:** implementación, hoja de ruta 3. H0 aprobado. **H1.1 hecho** (movimiento en 3ra persona), **esperando la aprobación del supervisor**.
+- **Etapa:** implementación, hoja de ruta 3. H0 y **H1.1 aprobados** por el supervisor.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** ninguna (H1.1 terminado, falta el OK del supervisor).
+- **Tarea en curso:** ninguna; H1.2 arranca cuando el supervisor dé la orden.
 - **Próxima tarea:** H1.2 — prueba de arte semirrealista (esquina de la Ciudad, auto de gama baja y personaje en Blender).
 - **Build para probar:** `builds/Litoral-0.2.0-h1.1-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`), o `tools/run-windows.ps1`. Video de la demo: `builds/demo-movimiento.mp4`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
@@ -36,6 +36,8 @@
 - Restos de la etapa web en la PC y en GitHub (no molestan): la regla de firewall del puerto 8080 para redes privadas (se borra con `tools/habilitar-red.ps1 -Remove`, recuperándolo de la etiqueta `etapa-web`) y la página de GitHub Pages con la costanera. Decidir si se bajan.
 
 ## Bitácora
+### 2026-12-07 (sesión 7, cierre H1.1)
+- H1.1 aprobado por el supervisor.
 ### 2026-12-07 (sesión 7, H1.1)
 - Pedido del supervisor: H1.1 **de cero e igual al género**. Se borró el movimiento viejo y se escribió nuevo:
   - Simulación (`Litoral.Simulation.Characters`): orden por tick (`CharacterInput`), estado, `CharacterMovementSystem` (trotar por defecto, Shift correr, Alt caminar, C/Ctrl agacharse, Espacio saltar, clic derecho apuntar), el cuerpo gira hacia donde camina y apuntando mira a la cámara; choques a través de `ICharacterCollision`. 20 tests en verde (16 nuevos de movimiento y 1 nuevo del reloj).
