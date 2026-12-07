@@ -18,8 +18,8 @@ Proyecto Unity con build Web: repositorio, reglas, ensamblados, reloj de simulac
 ## H1 — Pruebas de validación (descartables)
 1. **Movimiento**: 3ra persona, cámara al hombro, correr, saltar, agacharse, en el proyecto nuevo. ✅ aprobado (2026-12-07), hecho de cero.
 2. **Arte semirrealista**: una esquina de la Ciudad con un auto de gama baja y un personaje modelados en Blender a partir de fotos (sin logos). Medir FPS en la PC del supervisor y en una notebook. ✅ aprobado (2026-12-07): auto, esquina con ochava y personaje vestido; ~640 FPS de promedio en la PC del supervisor. La medición en notebook se descartó (el supervisor no tiene un equipo más modesto que corra el juego); se medirá cuando aparezca uno.
-3. **Robo**: un kiosco con panel de alarma afuera, empleado con manos arriba, caja registradora (mantener tecla) y un policía IA simple que llega. Hecho (2026-12-07), esperando revisión: kiosco con interior, alarma con cuenta regresiva, escape o arresto; video `builds/demo-robo.mp4`.
-Resultado: decisión de seguir o ajustar estilo.
+3. **Robo**: un kiosco con panel de alarma afuera, empleado con manos arriba, caja registradora (mantener tecla) y un policía IA simple que llega. ✅ aprobado (2026-12-07): kiosco con interior, alarma con cuenta regresiva, escape o arresto; video `builds/demo-robo.mp4`.
+Resultado: decisión de seguir o ajustar estilo. ✅ **H1 cerrado (2026-12-07): se sigue con este estilo** (arte semirrealista propio, tercera persona al hombro, robos de mantener tecla con alarma y policía). Si más adelante algo no convence, se ajusta sobre la marcha.
 
 ## H2 — El primer golpe (un jugador contra IA)
 1. **Plano de la ciudad** (maqueta 2D para aprobar) y **barrio de prueba** de la Ciudad + un Paso de salida, generados por scripts.

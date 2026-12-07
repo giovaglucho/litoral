@@ -4,10 +4,11 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Etapa:** implementación, hoja de ruta 3. H0, **H1.1 y H1.2 aprobados** por el supervisor.
+- **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** H1.3 — robo al kiosco: **hecho, esperando la revisión del supervisor**.
-- **Próxima tarea:** cierre de H1 — decisión de seguir o ajustar estilo (H1.4 según HITOS).
+- **Tarea en curso:** ninguna (sesión cerrada).
+- **Próxima tarea:** H2.1 — **plano de la ciudad**: primero una maqueta 2D para que el supervisor la apruebe (sale de `docs/MUNDO.md`), después el barrio de prueba y un Paso de salida generados por scripts. Antes de arrancar H2: repasar con el supervisor la lista "Ideas y pedidos en espera" (regla de cierre de hito).
+- **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
 - **Build para probar:** `builds/Litoral-0.4.0-h1.3-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el robo, F2 esquina, F3 pista), o `tools/run-windows.ps1`. Videos: `builds/demo-robo.mp4` y `builds/demo-movimiento.mp4`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
@@ -35,6 +36,8 @@
 - Restos de la etapa web en la PC y en GitHub (no molestan): la regla de firewall del puerto 8080 para redes privadas (se borra con `tools/habilitar-red.ps1 -Remove`, recuperándolo de la etiqueta `etapa-web`) y la página de GitHub Pages con la costanera. Decidir si se bajan.
 
 ## Bitácora
+### 2026-12-07 (sesión 8, cierre H1)
+- H1.3 aprobado. El supervisor decide **seguir con este estilo** ("si más adelante no lo veo bien, lo modificamos"). H1 cerrado. Próximo: H2.1.
 ### 2026-12-07 (sesión 8, H1.3 — robo al kiosco)
 - Simulación del golpe chico en `Litoral.Simulation/Robbery` (sin Unity, 12 tests nuevos, 36/36 en verde): panel de alarma afuera (mantener E 6 s lo desactiva), entrar sin desactivarlo arranca una cuenta de 12 s, el empleado levanta las manos si se lo apunta en sus primeros 4 s (si no, aprieta el botón de pánico), caja registradora (mantener E 5 s quieto, $ 18.500), policía IA que llega a los 15 s del aviso, corre a la puerta y persigue; arresto si te alcanza 1 s, escape a 45 m del kiosco y 22 m del policía. Números en `Data/Robo/GolpeKiosco.asset`.
 - Escena `PruebaRobo` generada por script (`RobberyTestSceneBuilder`): la cuadra al este de la esquina con un kiosco con interior (mostrador, caja con cajón, estantes, heladera), panel con luz verde/naranja/roja, empleado y policía (el mismo personaje con ropa teñida; modelos propios de cada rol quedan para más adelante), sonidos generados (timbre, sirena, clic) y pantalla con avisos, estado del golpe y barra de progreso. Es la primera escena del juego; F1/F2/F3 cambian entre robo, esquina y pista.
