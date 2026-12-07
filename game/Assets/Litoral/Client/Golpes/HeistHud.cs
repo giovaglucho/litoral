@@ -1,4 +1,6 @@
 using Litoral.Client.Characters;
+using Litoral.Client.Inventory;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Heists;
 using Litoral.Simulation.Robbery;
 using UnityEngine;
@@ -31,7 +33,7 @@ namespace Litoral.Client.Heists
 
         private void OnGUI()
         {
-            if (Hidden || heist.State == null) return;
+            if (Hidden || heist.State == null || ModalUi.Open) return;
             EnsureStyles();
             if (view == null) view = Camera.main;
             HeistState state = heist.State;
@@ -104,21 +106,18 @@ namespace Litoral.Client.Heists
             GUILayout.EndArea();
         }
 
+        /// <summary>Lo que llevás encima: efectivo y mochila (con cuánto lugar queda).</summary>
         private void DrawBag()
         {
-            LootBag bag = heist.Bag;
-            if (bag.IsEmpty) return;
-            int lines = Mathf.Min(bag.Items.Count, 6) + (bag.Cash > 0 ? 1 : 0) + (bag.Items.Count > 6 ? 1 : 0);
-            float height = 52f + lines * 25f;
+            Backpack bag = heist.Bag;
+            GridInventory grid = bag.Grid;
+            bool hasItems = !grid.IsEmpty;
+            float height = 52f + 25f + (hasItems ? 25f : 0f);
             var area = new Rect(Screen.width - 376, Screen.height - height - 16, 360, height);
             GUILayout.BeginArea(area, panel);
             GUILayout.Label("ENCIMA · " + ShopHeistController.Money(bag.TotalValue), title);
-            if (bag.Cash > 0) GUILayout.Label("Efectivo  " + ShopHeistController.Money(bag.Cash), small);
-            for (int i = 0; i < bag.Items.Count && i < 6; i++)
-            {
-                GUILayout.Label($"{bag.Items[i].Name}  {ShopHeistController.Money(bag.Items[i].Value)}", small);
-            }
-            if (bag.Items.Count > 6) GUILayout.Label($"y {bag.Items.Count - 6} más", small);
+            GUILayout.Label($"Efectivo {ShopHeistController.Money(bag.Cash)}  ·  mochila {grid.UsedCells}/{grid.Width * grid.Height}", small);
+            if (hasItems) GUILayout.Label($"{grid.Count} objetos ({ShopHeistController.Money(grid.TotalValue)}) · Tab para verlos", small);
             GUILayout.EndArea();
         }
 
@@ -177,6 +176,7 @@ namespace Litoral.Client.Heists
                 case HeistAction.OpenSafeWithKey: return "Abrir con la llave";
                 case HeistAction.DrillSafe: return "Taladrar";
                 case HeistAction.AskForKey: return "Pedir la llave";
+                case HeistAction.Browse: return "Revisar lo que quedó";
                 default: return action.ToString();
             }
         }

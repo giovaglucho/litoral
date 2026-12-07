@@ -1,5 +1,7 @@
 using Litoral.Client.Characters;
+using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
+using Litoral.Client.Inventory;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Roles;
 using UnityEngine;
@@ -19,6 +21,7 @@ namespace Litoral.Client.Barrio
         [SerializeField] private PlayerRoleController roles;
         [SerializeField] private KeyboardMouseInput keyboard;
         [SerializeField] private ShopHeistController heist;
+        [SerializeField] private FenceController fence;
 
         private GUIStyle panel;
         private GUIStyle text;
@@ -33,6 +36,7 @@ namespace Litoral.Client.Barrio
         private Texture2D barBack;
         private Texture2D barFill;
         private float fps;
+        private bool wasModal;
 
         public bool Hidden { get; set; }
 
@@ -42,6 +46,21 @@ namespace Litoral.Client.Barrio
         {
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f), 0.05f);
             if (Hidden) return;
+            // Con una ventana abierta (mochila, mueble, reducidor) el mouse queda suelto y el personaje quieto.
+            if (ModalUi.Open)
+            {
+                if (Cursor.lockState == CursorLockMode.Locked) LockCursor(false);
+                keyboard.Active = false;
+                wasModal = true;
+                return;
+            }
+            if (wasModal)
+            {
+                wasModal = false;
+                LockCursor(true);
+                keyboard.Active = true;
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Escape)) LockCursor(false);
             else if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
             keyboard.Active = Cursor.lockState == CursorLockMode.Locked;
@@ -99,13 +118,22 @@ namespace Litoral.Client.Barrio
                 messageText = heist.MessageText;
                 titleStyle = heist.MessageGood ? bannerGood : bannerBad;
             }
+            if (fence != null && fence.MessageTime >= messageTime)
+            {
+                messageTime = fence.MessageTime;
+                messageTitle = fence.MessageTitle;
+                messageText = fence.MessageText;
+                titleStyle = fence.MessageGood ? bannerGood : bannerBad;
+            }
             float since = Time.time - messageTime;
             if (since < BannerSeconds)
             {
                 float alpha = Mathf.Clamp01((BannerSeconds - since) / 0.8f);
                 Color previous = GUI.color;
                 GUI.color = new Color(1f, 1f, 1f, alpha);
-                var area = new Rect(Screen.width / 2f - 380, Mathf.Max(190f, Screen.height * 0.2f), 760, 110);
+                // Con una ventana abierta, el aviso va abajo para no tapar las grillas.
+                float top = ModalUi.Open ? Screen.height - 126f : Mathf.Max(190f, Screen.height * 0.2f);
+                var area = new Rect(Screen.width / 2f - 380, top, 760, 110);
                 GUI.Box(area, GUIContent.none, panel);
                 GUI.Label(new Rect(area.x, area.y + 14, area.width, 50), messageTitle, titleStyle);
                 GUI.Label(new Rect(area.x, area.y + 64, area.width, 30), messageText, bannerSmall);
@@ -125,12 +153,14 @@ namespace Litoral.Client.Barrio
             }
 
             // Controles
-            GUILayout.BeginArea(new Rect(16, Screen.height - 224, 470, 208), panel);
-            GUILayout.Label("BARRIO DE PRUEBA · H2.3", title);
+            if (ModalUi.Open) return;
+            GUILayout.BeginArea(new Rect(16, Screen.height - 249, 470, 233), panel);
+            GUILayout.Label("BARRIO DE PRUEBA · H2.4", title);
             GUILayout.Label("WASD moverse · Shift correr · Alt caminar · Espacio saltar", text);
             GUILayout.Label("C agacharse · clic derecho apuntar · Q hombro", text);
             GUILayout.Label("P (mantener, quieto) ponerse o sacarse el pasamontañas", text);
             GUILayout.Label("E / F (mantener, quieto) acciones del menú junto al objeto", text);
+            GUILayout.Label("Tab mochila · el reducidor está en un furgón (cartel naranja)", text);
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 GUILayout.Label("Esc soltar el mouse · F1 robo · F4 volver al barrio", text);

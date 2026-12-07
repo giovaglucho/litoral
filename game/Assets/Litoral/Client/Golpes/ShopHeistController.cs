@@ -3,6 +3,7 @@ using Litoral.Client.Robo;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Characters;
 using Litoral.Simulation.Heists;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Robbery;
 using UnityEngine;
@@ -62,7 +63,8 @@ namespace Litoral.Client.Heists
         public HeistState State => state;
         public HeistTuning Tuning => tuning;
         public ShopLayout Layout => layout;
-        public LootBag Bag { get; } = new LootBag();
+        /// <summary>La mochila del jugador (plata sucia + grilla). Se pierde al ser arrestado.</summary>
+        public Backpack Bag { get; private set; }
         public string ShopName => site.ShopName;
 
         public string MessageTitle { get; private set; }
@@ -76,6 +78,7 @@ namespace Litoral.Client.Heists
         private void Awake()
         {
             tuning = settings.ToTuning();
+            Bag = new Backpack(settings.BackpackWidth, settings.BackpackHeight);
             layout = site.ToLayout(settings);
             officerTuning = movementSettings.ToTuning();
             officerTuning.SprintSpeed = settings.OfficerSprintSpeed;
@@ -206,7 +209,11 @@ namespace Litoral.Client.Heists
                     break;
                 case HeistEvent.LootTaken:
                     clickSource.Play();
-                    Say("+ " + Money(state.LastLoot.TotalValue), DescribeLoot(state.LastLoot), true);
+                    LootContents loot = state.LastLoot;
+                    string opened = HeistHud.SpotName(layout.Fixtures[state.LastLootFixture].Kind).ToUpperInvariant() + " ABIERTA";
+                    if (loot.Items.Count == 0) Say(loot.Cash > 0 ? "+ " + Money(loot.Cash) : opened, DescribeLoot(loot), true);
+                    else Say(loot.Cash > 0 ? "+ " + Money(loot.Cash) + " EN EFECTIVO" : opened,
+                        "Pasá a la mochila lo que te sirva (arrastrá, o clic derecho).", true);
                     break;
                 case HeistEvent.PoliceDispatched:
                     Say("GOLPE DENUNCIADO", $"El patrullero llega en {tuning.PoliceResponseSeconds:0} s.", false);
@@ -218,9 +225,9 @@ namespace Litoral.Client.Heists
                     Say("¡LLEGÓ LA POLICÍA!", "Alejate del local sin que te alcance.", false);
                     break;
                 case HeistEvent.Escaped:
-                    Say("¡TE ESCAPASTE!", state.TakenValue > 0
-                        ? $"Te llevaste {Money(state.TakenValue)} de este golpe. Llevás encima {Money(Bag.TotalValue)}."
-                        : "Te fuiste sin nada.", true);
+                    Say("¡TE ESCAPASTE!", Bag.IsEmpty
+                        ? "Te fuiste sin nada."
+                        : $"Llevás encima {Money(Bag.TotalValue)}. Los objetos se venden al reducidor.", true);
                     break;
                 case HeistEvent.Arrested:
                     arrestedAt = Time.time;

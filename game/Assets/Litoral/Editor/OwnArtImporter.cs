@@ -41,6 +41,12 @@ namespace Litoral.Editor
             public bool doble_cara;
         }
 
+        public const string VanFolder = "Assets/Litoral/Art/Propio/Vehiculos/Furgon";
+        public const string VanPrefabPath = VanFolder + "/Furgon.prefab";
+
+        // Eje delantero izquierdo del furgón en Unity (X derecha, Y arriba, Z adelante).
+        private static readonly Vector3 VanFrontLeftWheel = new Vector3(-0.77f, 0.30f, 1.42f);
+
         public const string CharacterFolder = "Assets/Litoral/Art/Propio/Personajes/Personaje";
         public const string CharacterModelPath = CharacterFolder + "/Personaje.fbx";
 
@@ -54,6 +60,26 @@ namespace Litoral.Editor
         public static GameObject ImportCar()
         {
             return Import(CarFolder, "AutoGamaBaja", CarPrefabPath, "Rueda_del_izq", FrontLeftWheel, null);
+        }
+
+        /// <summary>El furgón del reducidor (H2.4), con la mesa atrás. Adelante es +Z.</summary>
+        [MenuItem("Litoral/Importar furgón del reducidor")]
+        public static GameObject ImportVan()
+        {
+            return Import(VanFolder, "Furgon", VanPrefabPath, "Rueda_del_izq", VanFrontLeftWheel, AddVanColliders);
+        }
+
+        /// <summary>Colisiones simples: la caja del furgón y la mesa (el jugador no los atraviesa).</summary>
+        private static void AddVanColliders(GameObject root)
+        {
+            var body = new GameObject("Colision_Carroceria").AddComponent<BoxCollider>();
+            body.transform.SetParent(root.transform, false);
+            body.center = new Vector3(0f, 1.1f, 0.02f);
+            body.size = new Vector3(1.8f, 1.6f, 4.3f);
+            var table = new GameObject("Colision_Mesa").AddComponent<BoxCollider>();
+            table.transform.SetParent(root.transform, false);
+            table.center = new Vector3(0f, 0.38f, -3.2f);
+            table.size = new Vector3(1.2f, 0.76f, 0.62f);
         }
 
         /// <summary>La esquina: en Unity, X = este y Z = norte (Blender X, Y). Todo estático y con colisiones.</summary>

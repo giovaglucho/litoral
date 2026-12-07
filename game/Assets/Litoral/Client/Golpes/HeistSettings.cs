@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Litoral.Simulation.Heists;
+using Litoral.Simulation.Inventory;
 using UnityEngine;
 
 namespace Litoral.Client.Heists
@@ -14,6 +15,8 @@ namespace Litoral.Client.Heists
         {
             public string Name;
             [Tooltip("$")] public int Value;
+            [Tooltip("celdas de ancho en la grilla")] public int Width = 1;
+            [Tooltip("celdas de alto en la grilla")] public int Height = 1;
         }
 
         [Serializable]
@@ -21,8 +24,17 @@ namespace Litoral.Client.Heists
         {
             [Tooltip("Id del mueble en la escena (caja, vitrina-1, gabinete, caja-fuerte...)")] public string FixtureId;
             [Tooltip("$ en efectivo")] public int Cash;
+            [Tooltip("celdas de ancho de la grilla del mueble")] public int GridWidth = 4;
+            [Tooltip("celdas de alto de la grilla del mueble")] public int GridHeight = 3;
             public List<ItemData> Items = new List<ItemData>();
         }
+
+        [Tooltip("Versión de los datos (el generador completa lo que falte de versiones viejas)")]
+        public int DataVersion;
+
+        [Header("Mochila")]
+        [Tooltip("celdas")] public int BackpackWidth;
+        [Tooltip("celdas")] public int BackpackHeight;
 
         [Header("Acciones")]
         [Tooltip("m")] public float InteractDistance;
@@ -100,9 +112,22 @@ namespace Litoral.Client.Heists
             {
                 if (entry.FixtureId != fixtureId) continue;
                 contents.Cash += entry.Cash;
-                foreach (ItemData item in entry.Items) contents.Items.Add(new LootItem(item.Name, item.Value));
+                foreach (ItemData item in entry.Items)
+                {
+                    contents.Items.Add(new LootItem(item.Name, item.Value, item.Width, item.Height));
+                }
             }
             return contents;
+        }
+
+        /// <summary>Tamaño de la grilla del mueble con ese id (4×3 si los datos no lo nombran).</summary>
+        public Vector2Int GridSizeFor(string fixtureId)
+        {
+            foreach (FixtureLoot entry in Loot)
+            {
+                if (entry.FixtureId == fixtureId) return new Vector2Int(Mathf.Max(1, entry.GridWidth), Mathf.Max(1, entry.GridHeight));
+            }
+            return new Vector2Int(4, 3);
         }
     }
 }

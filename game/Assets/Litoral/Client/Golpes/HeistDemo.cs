@@ -4,9 +4,12 @@ using System.Collections.Generic;
 using System.IO;
 using Litoral.Client.Cameras;
 using Litoral.Client.Characters;
+using Litoral.Client.Fencing;
+using Litoral.Client.Inventory;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Characters;
 using Litoral.Simulation.Heists;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Robbery;
 using UnityEngine;
 
@@ -17,6 +20,9 @@ namespace Litoral.Client.Heists
     /// (el menú no lo deja robar), se pone el pasamontañas, anula el panel de alarma, fuerza la puerta de servicio,
     /// le pide la llave al encargado, abre la caja fuerte y el gabinete, pasa al salón (un cliente quiere salir
     /// corriendo: se le apunta), controla al cajero, abre la caja, rompe una vitrina y se escapa.
+    /// Con "-arresto" entra por adelante sin controlar a nadie y lo arrestan; con "-reducidor" abre las vitrinas y el
+    /// gabinete en silencio, pasa a la mochila lo que entra (no entra todo), se escapa, camina hasta el furgón del
+    /// reducidor, le vende todo y junta la plata de la mesa.
     /// Cada frame se guarda como JPG y al final se cierra.
     /// </summary>
     public sealed class HeistDemo : MonoBehaviour, ICharacterInputSource
@@ -32,6 +38,8 @@ namespace Litoral.Client.Heists
         [SerializeField] private ShopHeistController heist;
         [SerializeField] private ShopSite site;
         [SerializeField] private Barrio.PassMonitor monitor;
+        [SerializeField] private InventoryUi inventory;
+        [SerializeField] private FenceController fence;
 
         private readonly List<Step> steps = new List<Step>();
         private string folder;
@@ -49,6 +57,8 @@ namespace Litoral.Client.Heists
             public Func<CharacterState, float, CharacterInput> Input;
             public bool HoldMask;
             public int Option = -1;
+            public Action Begin;
+            public bool Begun;
         }
 
         private void Awake()
@@ -66,6 +76,7 @@ namespace Litoral.Client.Heists
             shoulderCamera.ExternalControl = true;
             frame = site.transform.parent;
             if (CommandLine.Has("-arresto")) BuildArrestSteps();
+            else if (CommandLine.Has("-reducidor")) BuildFenceSteps();
             else BuildSteps();
         }
 
@@ -145,19 +156,131 @@ namespace Litoral.Client.Heists
             Add("esposado y libre", (s, t) => t >= 7f, (s, t) => Look());
         }
 
+        /// <summary>Variante "-reducidor": mochila en grilla y venta al reducidor (H2.4).</summary>
+        private void BuildFenceSteps()
+        {
+            HeistState S() => heist.State;
+            GridInventory Bag() => heist.Bag.Grid;
+            GridInventory Shelf(int fixture) => S().Fixtures[fixture].Contents;
+            GridInventory Offer() => fence.State.Offer;
+            Vector3 cashier = site.Employees[0].Spot.position;
+            Vector3 manager = site.Employees[1].Spot.position;
+
+            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            Walk("ir a la puerta", site.FrontDoorOutside.position);
+            Walk("entrar", P(5.4f, 2.2f));
+            Add("apuntar al cliente que huye",
+                (s, t) => S().Customers[1].State == CustomerState.Down || S().Customers[1].State == CustomerState.Gone || t > 3f,
+                (s, t) => Aim(heist.State.Customers[1].Body.Position.ToUnity()));
+            Add("apuntar al cajero", (s, t) => S().Employees[0].State == EmployeeState.HandsUp || t > 3f, (s, t) => Aim(cashier));
+            Walk("ir a la vitrina", site.Fixtures[1].Stand.position, aim: cashier);
+            Add("forzar la cerradura", (s, t) => S().Fixtures[1].Opened || t > 9f, (s, t) => Face(P(0.5f, 2.0f)), option: 1);
+            Pause(0.6f);
+            MoveItem("celular a la mochila", () => Shelf(1), "Celular usado", Bag, 3, 0);
+            MoveItem("otro celular", () => Shelf(1), "Celular usado", Bag, 4, 0);
+            MoveItem("auriculares", () => Shelf(1), "Auriculares inalámbricos", Bag, 2, 2);
+            Press("cerrar la vitrina", "Cerrar");
+            Walk("ir a la otra vitrina", site.Fixtures[2].Stand.position);
+            Add("forzar la otra cerradura", (s, t) => S().Fixtures[2].Opened || t > 9f, (s, t) => Face(P(0.5f, 3.9f)), option: 1);
+            Pause(0.6f);
+            MoveItem("reloj", () => Shelf(2), "Reloj de pulsera", Bag, 3, 2);
+            MoveItem("encendedor", () => Shelf(2), "Encendedor de colección", Bag, 4, 2);
+            Pause(0.8f);
+            Press("cerrar (el otro encendedor queda)", "Cerrar");
+            Walk("rodear el mostrador", P(5.8f, 3.9f));
+            Walk("subir", P(5.8f, 5.8f));
+            Walk("detrás del mostrador", P(3.6f, 6.6f));
+            Walk("ir a la puerta del depósito", P(1.5f, 7.2f));
+            Walk("entrar al depósito", P(1.35f, 8.7f));
+            Add("apuntar al encargado", (s, t) => S().Employees[1].State == EmployeeState.HandsUp || t > 3f, (s, t) => Aim(manager));
+            Walk("ir al gabinete", site.Fixtures[3].Stand.position, aim: manager);
+            Add("revisar el gabinete", (s, t) => S().Fixtures[3].Opened || t > 8f, (s, t) => Face(P(0.4f, 9.6f)), option: 0);
+            Pause(0.6f);
+            MoveItem("notebook (lo más grande primero)", () => Shelf(3), "Notebook", Bag, 0, 0);
+            MoveItem("tarjetas: la mochila queda llena", () => Shelf(3), "Tarjetas de recarga", Bag, 0, 2);
+            Pause(1.0f);
+            Press("cerrar el gabinete", "Cerrar");
+            Walk("salir del depósito", P(1.5f, 7.2f), sprint: true);
+            Walk("detrás del mostrador", P(3.6f, 6.6f), sprint: true);
+            Walk("rodear", P(5.8f, 5.8f), sprint: true);
+            Walk("bajar", P(5.8f, 3.9f), sprint: true);
+            Walk("a la puerta", site.FrontDoorInside.position, sprint: true);
+            Walk("salir", site.FrontDoorOutside.position, sprint: true);
+            // Del kiosco a la esquina y por la calle hasta el furgón (estacionado pasando el cruce de abajo).
+            Vector3 corner = P(48f, -6.5f);
+            Walk("por la vereda hasta la esquina", corner, sprint: true);
+            Add("mirar la mochila (Tab)", (s, t) => t >= 3.2f, (s, t) => Look(), begin: () => inventory.DemoBackpack(true));
+            Add("cerrar la mochila", (s, t) => t >= 0.4f, (s, t) => Look(), begin: () => inventory.DemoBackpack(false));
+            Walk("por la calle hasta el furgón", new Vector3(corner.x, 0f, fence.CounterPosition.z - 2.5f), sprint: true);
+            Walk("ponerse frente a la mesa", fence.CounterPosition);
+            Add("mirar al reducidor", (s, t) => t >= 1.0f, (s, t) => Face(fence.VanPosition));
+            Add("abrir la venta (E)", (s, t) => fence.State.Trading || t > 2f, (s, t) => Face(fence.VanPosition),
+                begin: () => fence.OpenOverride = true);
+            Pause(0.6f);
+            MoveItem("ofrecer la notebook", Bag, "Notebook", Offer, 0, 0);
+            MoveItem("ofrecer un celular", Bag, "Celular usado", Offer, 3, 0);
+            MoveItem("ofrecer el otro", Bag, "Celular usado", Offer, 4, 0);
+            MoveItem("ofrecer el reloj", Bag, "Reloj de pulsera", Offer, 5, 0);
+            MoveItem("ofrecer las tarjetas", Bag, "Tarjetas de recarga", Offer, 0, 2);
+            MoveItem("ofrecer los auriculares", Bag, "Auriculares inalámbricos", Offer, 2, 2);
+            MoveItem("ofrecer el encendedor", Bag, "Encendedor de colección", Offer, 3, 2);
+            Pause(1.0f);
+            Press("vender", "Vender");
+            Pause(0.8f);
+            Press("cerrar la venta", "Cerrar");
+            Add("ver la plata sobre la mesa", (s, t) => t >= 1.6f, (s, t) => Face(fence.VanPosition));
+            Add("juntar la plata (F)", (s, t) => fence.State.TableCash == 0 || t > 8f, (s, t) => Face(fence.VanPosition),
+                begin: () => fence.CollectOverride = true);
+            Add("final", (s, t) => t >= 4.5f, (s, t) => Face(fence.VanPosition), begin: () => fence.CollectOverride = false);
+        }
+
+        private void Pause(float seconds) => Add("pausa", (s, t) => t >= seconds, (s, t) => Look());
+
+        /// <summary>Paso de la demo: arrastrar un objeto de una grilla a otra (se ve el arrastre en pantalla).</summary>
+        private void MoveItem(string name, Func<GridInventory> from, string item, Func<GridInventory> to, int x, int y,
+            bool rotated = false)
+        {
+            Add(name, (s, t) => t >= 0.2f && !inventory.DemoBusy, (s, t) => Look(), begin: () =>
+            {
+                GridInventory grid = from();
+                GridItem found = null;
+                if (grid != null)
+                {
+                    foreach (GridItem candidate in grid.Items)
+                    {
+                        if (candidate.Item.Name == item)
+                        {
+                            found = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (found != null) inventory.DemoMove(grid, found, to(), x, y, rotated, 1.0f);
+                else Debug.LogWarning("[Litoral] Demo: no encontré " + item);
+            });
+        }
+
+        private void Press(string name, string button) =>
+            Add(name, (s, t) => t >= 0.2f && !inventory.DemoBusy, (s, t) => Look(), begin: () => inventory.DemoPress(button));
+
         private void Walk(string name, Vector3 target, bool sprint = false, Vector3? aim = null, Func<bool> until = null) =>
             Add(name, (s, t) => Reached(s, target) || (until != null && until()) || t > 25f,
                 (s, t) => GoTo(s, target, sprint, aim));
 
         private void Add(string name, Func<CharacterState, float, bool> done, Func<CharacterState, float, CharacterInput> input,
-            bool holdMask = false, int option = -1) =>
-            steps.Add(new Step { Name = name, Done = done, Input = input, HoldMask = holdMask, Option = option });
+            bool holdMask = false, int option = -1, Action begin = null) =>
+            steps.Add(new Step { Name = name, Done = done, Input = input, HoldMask = holdMask, Option = option, Begin = begin });
 
         public CharacterInput NextTick(CharacterState state, float lookYaw, float lookPitch)
         {
             if (Time.frameCount < WarmupFrames || finished) return Look();
 
             Step step = steps[stepIndex];
+            if (!step.Begun)
+            {
+                step.Begun = true;
+                step.Begin?.Invoke();
+            }
             roles.ForceHoldMask = step.HoldMask;
             heist.HeldOverride = step.Option;
             CharacterInput input = step.Input(state, stepTime);

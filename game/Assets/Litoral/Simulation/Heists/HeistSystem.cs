@@ -1,5 +1,6 @@
 using System;
 using Litoral.Simulation.Characters;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Robbery;
 
@@ -14,13 +15,15 @@ namespace Litoral.Simulation.Heists
     /// - Clientes: al piso, o salen corriendo a avisar (si se les apunta antes de salir, se tiran al piso).
     /// - Muebles: caja, vitrinas (romper el vidrio dispara la alarma; forzar la cerradura no), gabinetes y caja
     ///   fuerte (pide la llave, que tiene el encargado: hay que apuntarle y pedírsela).
+    /// - Al abrir un mueble la plata va al bolsillo y los objetos quedan en la grilla del mueble, que se abre en
+    ///   pantalla para pasar a la mochila lo que sirva (GDD §5.6 y §17); después se puede volver a revisar.
     /// - Menú chico junto al objeto con 1 a 3 acciones; cada acción se mantiene (Iniciar → Completar / Cancelar).
     /// - La policía llega cuando alguien avisa; el ladrón se escapa alejándose o lo arrestan y pierde lo que lleva.
     /// Solo el ladrón puede robar.
     /// </summary>
     public static class HeistSystem
     {
-        public static void Tick(HeistState state, CharacterState thief, bool isRobber, in HeistInput input, LootBag bag,
+        public static void Tick(HeistState state, CharacterState thief, bool isRobber, in HeistInput input, Backpack bag,
             HeistTuning tuning, ShopLayout layout, MovementTuning officerTuning, ICharacterCollision officerCollision,
             float deltaTime)
         {
@@ -32,6 +35,7 @@ namespace Litoral.Simulation.Heists
             if (state.Outcome != HeistOutcome.InProgress)
             {
                 state.Menu.Clear();
+                CloseContainer(state);
                 UpdateReopen(state, thief, layout, deltaTime);
                 return;
             }
@@ -41,6 +45,7 @@ namespace Litoral.Simulation.Heists
             UpdateCustomers(state, thief, isRobber, tuning, layout, deltaTime);
             BuildMenu(state, thief, isRobber, tuning, layout);
             UpdateAction(state, thief, input, bag, tuning, layout, deltaTime);
+            UpdateBrowsing(state, thief, tuning, layout);
             UpdateAlarm(state, tuning, deltaTime);
             UpdatePolice(state, thief, layout, officerTuning, officerCollision, tuning, deltaTime);
             UpdateOutcome(state, thief, bag, tuning, layout, deltaTime);
@@ -218,7 +223,8 @@ namespace Litoral.Simulation.Heists
                 }
                 for (int i = 0; i < layout.Fixtures.Count; i++)
                 {
-                    if (state.Fixtures[i].Opened) continue;
+                    FixtureRuntime runtime = state.Fixtures[i];
+                    if (runtime.Opened && (runtime.Contents == null || runtime.Contents.IsEmpty)) continue;
                     FixtureSpec fixture = layout.Fixtures[i];
                     Consider(fixture.Kind, i, fixture.Position, fixture.Position, tuning.InteractDistance);
                 }
@@ -232,6 +238,11 @@ namespace Litoral.Simulation.Heists
 
             if (menu.IsEmpty) return;
             BlockReason robber = isRobber ? BlockReason.None : BlockReason.NotRobber;
+            if (menu.Index >= 0 && menu.Kind != HeistSpotKind.Employee && state.Fixtures[menu.Index].Opened)
+            {
+                menu.Options.Add(new HeistOption(HeistAction.Browse, robber));
+                return;
+            }
             switch (menu.Kind)
             {
                 case HeistSpotKind.AlarmPanel:
@@ -269,7 +280,7 @@ namespace Litoral.Simulation.Heists
             }
         }
 
-        private static void UpdateAction(HeistState state, CharacterState thief, in HeistInput input, LootBag bag,
+        private static void UpdateAction(HeistState state, CharacterState thief, in HeistInput input, Backpack bag,
             HeistTuning tuning, ShopLayout layout, float deltaTime)
         {
             HeistMenu menu = state.Menu;
@@ -307,7 +318,7 @@ namespace Litoral.Simulation.Heists
             Complete(state, state.ActiveAction, state.ActiveIndex, bag, tuning, layout);
         }
 
-        private static void Complete(HeistState state, HeistAction action, int index, LootBag bag, HeistTuning tuning,
+        private static void Complete(HeistState state, HeistAction action, int index, Backpack bag, HeistTuning tuning,
             ShopLayout layout)
         {
             switch (action)
@@ -349,6 +360,9 @@ namespace Litoral.Simulation.Heists
                 case HeistAction.OpenSafeWithKey:
                     TakeLoot(state, index, bag, layout);
                     break;
+                case HeistAction.Browse:
+                    OpenContainer(state, index);
+                    break;
                 case HeistAction.AskForKey:
                     state.Employees[index].GaveKey = true;
                     state.HasKey = true;
@@ -357,15 +371,55 @@ namespace Litoral.Simulation.Heists
             }
         }
 
-        private static void TakeLoot(HeistState state, int fixture, LootBag bag, ShopLayout layout)
+        /// <summary>Abre el mueble: la plata al bolsillo, los objetos a la grilla del mueble (que se abre en pantalla).</summary>
+        private static void TakeLoot(HeistState state, int fixture, Backpack bag, ShopLayout layout)
         {
-            state.Fixtures[fixture].Opened = true;
-            LootContents loot = layout.Fixtures[fixture].Loot;
-            bag.Add(loot);
-            state.TakenValue += loot.TotalValue;
+            FixtureRuntime runtime = state.Fixtures[fixture];
+            FixtureSpec spec = layout.Fixtures[fixture];
+            runtime.Opened = true;
+            LootContents loot = spec.Loot;
+            runtime.Contents = new GridInventory(spec.GridWidth, spec.GridHeight);
+            foreach (LootItem item in loot.Items) runtime.Contents.TryAutoPlace(item);
+            bag.AddCash(loot.Cash);
+            state.TakenValue += loot.Cash;
             state.LastLoot = loot;
             state.LastLootFixture = fixture;
             state.Events.Add(HeistEvent.LootTaken);
+            if (!runtime.Contents.IsEmpty) OpenContainer(state, fixture);
+        }
+
+        private static void OpenContainer(HeistState state, int fixture)
+        {
+            if (state.BrowsingFixture == fixture) return;
+            state.BrowsingFixture = fixture;
+            state.Events.Add(HeistEvent.ContainerOpened);
+        }
+
+        /// <summary>Cierra la grilla del mueble (la pantalla lo pide al cerrar la ventana).</summary>
+        public static void CloseContainer(HeistState state)
+        {
+            if (state.BrowsingFixture < 0) return;
+            state.BrowsingFixture = -1;
+            state.Events.Add(HeistEvent.ContainerClosed);
+        }
+
+        /// <summary>Si el ladrón se aleja del mueble, la grilla se cierra.</summary>
+        private static void UpdateBrowsing(HeistState state, CharacterState thief, HeistTuning tuning, ShopLayout layout)
+        {
+            if (state.BrowsingFixture < 0) return;
+            Vec3 stand = layout.Fixtures[state.BrowsingFixture].Position;
+            if ((thief.Position - stand).HorizontalLength > tuning.InteractDistance * 1.5f) CloseContainer(state);
+        }
+
+        /// <summary>
+        /// Pasa un objeto de la grilla de un mueble a la mochila (o al revés), a una celda dada.
+        /// Solo con la grilla de ese mueble abierta.
+        /// </summary>
+        public static bool MoveBetween(HeistState state, GridInventory from, GridItem item, GridInventory to, int x, int y,
+            bool rotated)
+        {
+            if (state.BrowsingFixture < 0 || state.Outcome != HeistOutcome.InProgress) return false;
+            return GridInventory.TryMove(from, item, to, x, y, rotated);
         }
 
         // ------------------------------------------------------------------ alarma y policía
@@ -432,7 +486,7 @@ namespace Litoral.Simulation.Heists
             CharacterMovementSystem.Tick(state.Officer, order, officerTuning, officerCollision, deltaTime);
         }
 
-        private static void UpdateOutcome(HeistState state, CharacterState thief, LootBag bag, HeistTuning tuning,
+        private static void UpdateOutcome(HeistState state, CharacterState thief, Backpack bag, HeistTuning tuning,
             ShopLayout layout, float deltaTime)
         {
             if (state.Officer != null)

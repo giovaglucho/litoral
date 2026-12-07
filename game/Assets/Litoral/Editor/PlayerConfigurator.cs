@@ -1,16 +1,16 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace Litoral.Editor
 {
     /// <summary>
-    /// Datos del ejecutable de escritorio: nombre, versión y ventana inicial.
-    /// La versión se sube a mano al cerrar cada hito.
+    /// Datos del ejecutable de escritorio: nombre, versiÃ³n y ventana inicial.
+    /// La versiÃ³n se sube a mano al cerrar cada hito.
     /// </summary>
     public static class PlayerConfigurator
     {
         public const string ProductName = "Litoral";
-        public const string Version = "0.7.0-h2.3";
+        public const string Version = "0.8.0-h2.4";
 
         public static void Apply()
         {

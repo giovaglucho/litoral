@@ -11,5 +11,8 @@ namespace Litoral.Simulation.Heists
         /// <summary>Dónde se para el ladrón para usarlo.</summary>
         public Vec3 Position;
         public LootContents Loot = new LootContents();
+        /// <summary>Tamaño de la grilla del mueble (celdas).</summary>
+        public int GridWidth = 4;
+        public int GridHeight = 3;
     }
 }

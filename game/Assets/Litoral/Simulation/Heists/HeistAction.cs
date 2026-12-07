@@ -25,5 +25,7 @@ namespace Litoral.Simulation.Heists
         DrillSafe,
         /// <summary>Al encargado con las manos arriba: que dé la llave.</summary>
         AskForKey,
+        /// <summary>Mueble ya abierto con cosas adentro: abrir su grilla (instantáneo).</summary>
+        Browse,
     }
 }

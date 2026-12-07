@@ -22,6 +22,9 @@ namespace Litoral.Simulation.Heists
         CustomerEscaped,
         KeyObtained,
         LootTaken,
+        /// <summary>Se abrió la grilla de un mueble (para pasar cosas a la mochila).</summary>
+        ContainerOpened,
+        ContainerClosed,
         CaseSmashed,
         PoliceDispatched,
         PoliceArrived,

@@ -3,7 +3,9 @@ using Litoral.Client;
 using Litoral.Client.Barrio;
 using Litoral.Client.Cameras;
 using Litoral.Client.Characters;
+using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
+using Litoral.Client.Inventory;
 using Litoral.Client.Roles;
 using Litoral.Client.Robo;
 using UnityEditor;
@@ -34,6 +36,7 @@ namespace Litoral.Editor.Urp
             MovementDataBuilder.GetOrCreate();
             RoleDataBuilder.GetOrCreate();
             HeistDataBuilder.GetOrCreate();
+            FenceDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
             GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -41,6 +44,7 @@ namespace Litoral.Editor.Urp
             var movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MovementDataBuilder.AssetPath);
             var roleSettings = AssetDatabase.LoadAssetAtPath<RoleSettings>(RoleDataBuilder.AssetPath);
             var heistSettings = AssetDatabase.LoadAssetAtPath<HeistSettings>(HeistDataBuilder.AssetPath);
+            var fenceSettings = AssetDatabase.LoadAssetAtPath<FenceSettings>(FenceDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
             characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(characterPrefab));
             if (movement == null || neighborhoodPrefab == null || heistSettings == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
@@ -123,13 +127,28 @@ namespace Litoral.Editor.Urp
             var heistHud = new GameObject("Pantalla del golpe").AddComponent<HeistHud>();
             Wire(heistHud, ("heist", heist), ("player", character));
 
+            // H2.4: el reducidor en su furgón, la mochila en grilla y sus ventanas
+            FenceSceneBuilder.Parts fenceParts = FenceSceneBuilder.Build(neighborhood, characterPrefab, materials);
+            AudioSource fenceClick = Sound("Clic del reducidor", null, false, 1f, 10f);
+            fenceClick.spatialBlend = 0f;
+            var fence = new GameObject("Reducidor (reglas)").AddComponent<FenceController>();
+            Wire(fence, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles), ("monitor", monitor),
+                ("heist", heist), ("settings", fenceSettings), ("van", fenceParts.Van), ("counter", fenceParts.Counter),
+                ("clickSource", fenceClick));
+            WireArray(fence, "spots", fenceParts.Spots);
+            WireArray(fence, "cashStacks", fenceParts.CashStacks);
+            var fenceHud = new GameObject("Pantalla del reducidor").AddComponent<FenceHud>();
+            Wire(fenceHud, ("fence", fence), ("player", character));
+            var inventory = new GameObject("Ventanas de inventario").AddComponent<InventoryUi>();
+            Wire(inventory, ("heist", heist), ("fence", fence), ("keyboard", keyboard));
+
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
-            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard), ("heist", heist));
+            Wire(hud, ("monitor", monitor), ("roles", roles), ("keyboard", keyboard), ("heist", heist), ("fence", fence));
             var demo = new GameObject("Demo de roles").AddComponent<RolesDemo>();
             Wire(demo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles));
             var heistDemo = new GameObject("Demo del golpe").AddComponent<HeistDemo>();
             Wire(heistDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("heist", heist),
-                ("site", kiosk.Site), ("monitor", monitor));
+                ("site", kiosk.Site), ("monitor", monitor), ("inventory", inventory), ("fence", fence));
 
             BuildPostProcessing();
             DynamicGI.UpdateEnvironment();
@@ -178,9 +197,19 @@ namespace Litoral.Editor.Urp
                 ("13-kiosco-mostrador", KioskPoint(1.4f, 2.0f, 1.75f), KioskPoint(5.0f, 6.0f, 1.0f)),
                 ("14-kiosco-deposito", KioskPoint(6.4f, 8.6f, 1.75f), KioskPoint(2.2f, 13.2f, 0.7f)),
                 ("15-kiosco-pasillo", KioskPoint(8.2f, -2.0f, 1.7f), KioskPoint(8.0f, 11.5f, 1.2f)),
+                ("16-reducidor-1", VanPoint(0, -2.6f, -9.5f, 1.7f), VanPoint(0, 0f, -2.5f, 1.0f)),
+                ("17-reducidor-1-lejos", VanPoint(0, 7f, -26f, 3.5f), VanPoint(0, 0f, 0f, 1.0f)),
+                ("18-reducidor-2", VanPoint(1, 2.6f, -9.5f, 1.7f), VanPoint(1, 0f, -2.5f, 1.0f)),
+                ("19-reducidor-3", VanPoint(2, -2.6f, -9.5f, 1.7f), VanPoint(2, 0f, -2.5f, 1.0f)),
+                ("20-reducidor-mesa", VanPoint(0, 0.8f, -5.6f, 1.65f), VanPoint(0, 0f, -3.0f, 0.8f)),
             };
+            Transform fenceRoot = GameObject.Find("Reducidor").transform;
+            Transform van = fenceRoot.Find("Furgon del reducidor");
             foreach ((string name, Vector3 position, Vector3 look) in views)
             {
+                // El furgón está en un solo lugar a la vez: para cada captura se lo lleva al lugar que se muestra.
+                Transform spot = fenceRoot.GetChild(name.Contains("reducidor-2") ? 1 : name.Contains("reducidor-3") ? 2 : 0);
+                van.SetPositionAndRotation(spot.position, spot.rotation);
                 camera.transform.position = position;
                 camera.transform.LookAt(look);
                 camera.Render();
@@ -196,6 +225,10 @@ namespace Litoral.Editor.Urp
             texture.Release();
             Debug.Log("[Litoral] Capturas del barrio en " + Path.GetFullPath(folder));
         }
+
+        /// <summary>Punto en los ejes del furgón estacionado en el lugar <paramref name="spot"/> (X derecha, Z adelante).</summary>
+        private static Vector3 VanPoint(int spot, float x, float z, float y) =>
+            GameObject.Find("Reducidor").transform.GetChild(spot).TransformPoint(new Vector3(x, y, z));
 
         /// <summary>Punto en los ejes del kiosco (X a lo largo del frente, Y hacia adentro, Z arriba).</summary>
         private static Vector3 KioskPoint(float x, float y, float z) =>

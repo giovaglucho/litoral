@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Litoral.Simulation.Inventory;
 
 namespace Litoral.Simulation.Heists
 {

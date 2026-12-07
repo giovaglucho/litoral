@@ -67,12 +67,15 @@ namespace Litoral.Client.Heists
             }
             foreach (Fixture fixture in Fixtures)
             {
+                Vector2Int grid = settings.GridSizeFor(fixture.Id);
                 layout.Fixtures.Add(new FixtureSpec
                 {
                     Id = fixture.Id,
                     Kind = fixture.Kind,
                     Position = fixture.Stand.position.ToSimulation(),
                     Loot = settings.LootFor(fixture.Id),
+                    GridWidth = grid.x,
+                    GridHeight = grid.y,
                 });
             }
             foreach (Person person in Employees)

@@ -1,5 +1,6 @@
 using Litoral.Simulation.Characters;
 using Litoral.Simulation.Heists;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Robbery;
 using NUnit.Framework;
@@ -15,7 +16,7 @@ namespace Litoral.Simulation.Tests
         private MovementTuning officerTuning;
         private TestWorld world;
         private HeistState state;
-        private LootBag bag;
+        private Backpack bag;
         private CharacterState thief;
         private bool robber;
 
@@ -83,7 +84,7 @@ namespace Litoral.Simulation.Tests
             };
             world = new TestWorld();
             state = new HeistState(layout);
-            bag = new LootBag();
+            bag = new Backpack(5, 3);
             thief = new CharacterState { Position = new Vec3(0f, 0f, -3f), Grounded = true };
             robber = true;
         }
@@ -262,7 +263,9 @@ namespace Litoral.Simulation.Tests
             Run(0.7f, option: 0);
             Assert.AreEqual(AlarmState.Countdown, state.Alarm);
             Assert.IsTrue(state.Fixtures[1].Smashed);
-            Assert.AreEqual(1, bag.Items.Count);
+            Assert.IsTrue(bag.Grid.IsEmpty, "los objetos quedan en la grilla del mueble");
+            Assert.AreEqual(1, state.Fixtures[1].Contents.Count);
+            Assert.AreEqual(1, state.BrowsingFixture, "la grilla del mueble se abre sola");
 
             SetUp();
             layout.Customers.Clear();
@@ -272,7 +275,7 @@ namespace Litoral.Simulation.Tests
             Run(3.2f, option: 1);
             Assert.AreEqual(AlarmState.Armed, state.Alarm);
             Assert.IsFalse(state.Fixtures[1].Smashed);
-            Assert.AreEqual(500, bag.TotalValue);
+            Assert.AreEqual(500, state.Fixtures[1].Contents.TotalValue);
         }
 
         [Test]
@@ -336,6 +339,38 @@ namespace Litoral.Simulation.Tests
             Assert.IsTrue(escaped);
             Assert.AreEqual(HeistOutcome.Escaped, state.Outcome);
             Assert.AreEqual(1000, bag.Cash);
+        }
+
+        [Test]
+        public void OpenedFixture_ItemsGoToItsGrid_AndCanBeMovedToTheBackpack()
+        {
+            layout.Customers.Clear();
+            layout.Fixtures[1].Loot.Items.Add(new LootItem("Notebook", 900, 3, 2));
+            state = new HeistState(layout);
+            StandAt(layout.Fixtures[1].Position);
+            AimAt(layout.Employees[0].Position);
+            Run(3.2f, option: 1);
+            GridInventory contents = state.Fixtures[1].Contents;
+            Assert.AreEqual(2, contents.Count);
+            Assert.AreEqual(1, state.BrowsingFixture);
+
+            GridItem notebook = contents.Items[0].Item.Name == "Notebook" ? contents.Items[0] : contents.Items[1];
+            Assert.IsTrue(HeistSystem.MoveBetween(state, contents, notebook, bag.Grid, 0, 0, false));
+            Assert.AreEqual(900, bag.Grid.TotalValue);
+            Assert.AreEqual(1, contents.Count);
+
+            // Cerrar y volver a revisar: el mueble abierto ofrece "Revisar" mientras le queden cosas.
+            HeistSystem.CloseContainer(state);
+            Run(0.2f);
+            Assert.AreEqual(HeistAction.Browse, state.Menu.Options[0].Action);
+            Run(Dt * 2, option: 0);
+            Assert.AreEqual(1, state.BrowsingFixture);
+
+            // Alejarse cierra la grilla.
+            StandAt(layout.Fixtures[1].Position + new Vec3(3f, 0f, 0f));
+            bool closed = Run(Dt, watch: HeistEvent.ContainerClosed);
+            Assert.IsTrue(closed);
+            Assert.AreEqual(-1, state.BrowsingFixture);
         }
     }
 }

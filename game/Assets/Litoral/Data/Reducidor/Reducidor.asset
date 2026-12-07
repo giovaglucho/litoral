@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14c0f7230bf09d74287e483ac6a4a29a, type: 3}
+  m_Name: Reducidor
+  m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Fencing.FenceSettings
+  InteractDistance: 1.6
+  CancelSpeed: 0.6
+  CollectSeconds: 4
+  RelocateSeconds: 240
+  RelocateMinDistance: 70
+  PriceRate: 0.45
+  OfferWidth: 6
+  OfferHeight: 4
+  SpotNames:
+  - en una esquina del centro
+  - en el borde oeste, junto a los galpones
+  - "abajo, en el paseo del r\xEDo"

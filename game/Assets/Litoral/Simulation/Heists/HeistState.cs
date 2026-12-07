@@ -58,6 +58,8 @@ namespace Litoral.Simulation.Heists
         /// <summary>Lo último que se sacó (para el aviso) y de qué mueble.</summary>
         public LootContents LastLoot;
         public int LastLootFixture = -1;
+        /// <summary>Mueble cuya grilla está abierta en pantalla (-1 = ninguno).</summary>
+        public int BrowsingFixture = -1;
         /// <summary>Valor de todo lo que se sacó en este golpe.</summary>
         public int TakenValue;
         /// <summary>Lo que se perdió al ser arrestado.</summary>
