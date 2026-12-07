@@ -1,6 +1,6 @@
 # Litoral (nombre provisorio) — reglas del proyecto
 
-Juego online gratuito, jugable desde el navegador, de **ladrones contra policías** en una **ciudad ficticia del Litoral argentino inspirada en Rosario**. Diseño completo: `docs/GDD.md`. Hitos: `docs/HITOS.md`.
+Juego online gratuito, jugable desde el navegador, de **ladrones contra policías** en una **ciudad ficticia del Litoral argentino inspirada en Rosario**. Diseño completo: `docs/GDD.md`. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
 
 **Al empezar cada sesión, leer `docs/ESTADO.md`.**
 

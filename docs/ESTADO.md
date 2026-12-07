@@ -4,15 +4,24 @@
 > Si el supervisor quiere saber "¿dónde estamos?", la respuesta está acá.
 
 ## Ahora mismo
-- **Hito actual:** H1 — Pruebas de validación (H0 aprobado por el supervisor el 2026-12-07).
-- **Tarea en curso:** ninguna. H1.2 aprobada; el supervisor pidió **no empezar H1.3 hasta que dé la orden**.
-- **Próxima tarea:** H1.3 — robo de cajero (taladro manteniendo E, alarma, testigo, nivel de búsqueda). **En pausa: esperar la orden del supervisor.**
-- **Bloqueos:** ninguno. Claude Code corre en la PC del supervisor, con Unity 6.6 (6000.6.12f1).
+- **Hoja de ruta 2** (2026-12-07): GDD 1.0, `docs/MUNDO.md` y nuevos hitos H2–H12, armados a partir de la radiografía del género que trajo el supervisor (guardada fuera del repo en `D:\Code\litoral-privado\referencia\radiografia-2026-12-07.md`). **Esperando aprobación del supervisor.**
+- **Hito actual:** H1 — Pruebas de validación (H1.1 y H1.2 aprobadas).
+- **Tarea en curso:** ninguna.
+- **Próxima tarea:** H1.3 — prueba de robo a un kiosco (alarma, empleado, caja, policía IA simple). **En pausa: esperar la orden del supervisor.** Después: H2.1, plano de la ciudad a partir de referencias visuales.
+- **Bloqueos:** ninguno.
+
+## Decisiones de diseño del supervisor (2026-12-07)
+- Temporadas de 14 días; se conserva la Chapa (logros), no la plata.
+- La ciudad siempre se completa con **jugadores IA** que le dejan el lugar a los humanos que entran (ADR 0002). El multijugador humano es de lo último.
+- Ciudades de 30–60 lugares.
+- Seguir en Unity 3D, tercera persona. Ciudad inspirada en Rosario por su forma, sin nombrarla; cuidar que el juego no se lea como incitación al delito (GDD §15).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
-- Medir FPS en una notebook (H1.1): el supervisor no va a probar hasta próximos hitos. Para cuando quiera: red de casa (`tools/serve-web.ps1 -Lan`) o GitHub Pages (`tools/publish-pages.ps1`). La opción del pendrive se descartó.
+- Medir FPS en una notebook (H1.1): para cuando el supervisor quiera, por red de casa (`tools/serve-web.ps1 -Lan`) o GitHub Pages.
 
 ## Bitácora
+### 2026-12-07 (sesión 5, hoja de ruta 2)
+- Con la radiografía del género del supervisor se reescribieron desde cero `docs/GDD.md` (v1.0) y `docs/HITOS.md`, y se crearon `docs/MUNDO.md` y el ADR 0002 (jugadores IA). Nombres y números propios; nada del juego de referencia en el repo.
 ### 2026-12-07 (sesión 4, cierre H1.2)
 - H1.2 aprobada por el supervisor. Ajustar velocidades, salto o cámara no tiene sentido por ahora. H1.3 en pausa hasta nueva orden.
 ### 2026-12-07 (sesión 4, H1.2)
