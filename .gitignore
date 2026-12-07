@@ -55,3 +55,6 @@ desktop.ini
 .env.*
 *.pem
 *.key
+
+# Material de referencia (nunca se sube; va a D:\Code\litoral-privado)
+video/

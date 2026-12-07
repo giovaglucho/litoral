@@ -22,23 +22,24 @@ El bucle mínimo completo en un barrio chico.
 1. **Plano de la ciudad**: tomar referencias visuales (mapas y fotos, fuera del repo) y dibujar el plano estilizado de la ciudad ficticia (maqueta 2D para aprobar).
 2. **Barrio de prueba**: un pedazo del Centro + Costanera + un embarcadero + una isla chica, generado por scripts.
 3. **Rol al entrar**: vecino / ladrón (pasamontañas); el estado de ladrón no se borra hasta salir o pasar desapercibido.
-4. **Golpes chicos**: kiosco y almacén (entrar en silencio o a la fuerza, alarma, empleado, caja).
-5. **Mochila** con capacidad y **reducidor** para vender.
+4. **Golpes chicos**: kiosco y almacén (entrar en silencio o a la fuerza, alarma con cuenta regresiva, empleado que levanta las manos, clientes que se tiran al piso, caja, vitrinas, caja fuerte con llave). Menú de acciones junto a cada objeto.
+5. **Mochila en grilla** (los ítems ocupan casillas) y **reducidor** en una camioneta que cambia de lugar.
 6. **Fama** de 3 niveles (mejor pago, más presión policial).
 7. **Policía IA**: patrulla, responde alarmas, persigue a pie, arresta.
-8. **Derribo, rendición y arresto**; Alcaidía simple; perder la mochila.
-9. **Interfaz** básica: plata, mochila, fama, rol, avisos.
+8. **Derribo (con contador y opción de rendirse), rendición y arresto**; parte de caída en blanco y negro; Alcaidía simple; perder la mochila.
+9. **Pantalla de juego** con la disposición del GDD §17: minimapa, rumbo, objetivo, avisos, vida, fama, ranuras.
 Criterio de éxito: el supervisor quiere robar "una vez más".
 
 ## H3 — Plata negra y plata blanca
 1. Plata negra / blanca; cuenta en el Banco Ribereño.
-2. La Pensión: cama, escondite chico, mercado negro básico, el dueño blanquea por comisión.
-3. La cueva: pesos ↔ dólares y devaluación del peso durante la temporada.
-4. Arreglo con la policía IA (la acepta o no, según personalidad).
-5. Reinicio manual de temporada (sin Chapa todavía).
+2. La Pensión: cama, escondite chico en grilla, mercado negro básico, el dueño blanquea por comisión, diálogos con opciones.
+3. La Terminal: llegada en colectivo y armado del personaje en la boletería (cara, pelo, ropa, apodo).
+4. La cueva: pesos ↔ dólares y devaluación del peso durante la temporada.
+5. Arreglo con la policía IA (la acepta o no, según personalidad).
+6. Reinicio manual de temporada (sin Chapa todavía).
 
 ## H4 — Vehículos y escape
-1. Auto de alquiler, entrar/salir, manejo arcade, baúl con carga.
+1. Auto de alquiler, entrar/salir, manejo arcade, cámara de persecución, baúl con carga; cajones que se llevan con las dos manos.
 2. Patrulleros IA, persecución, pinchos.
 3. El Puente y retenes en los Pasos.
 4. Lancha y División Fluvial IA; las Islas como zona sin ley.
@@ -59,7 +60,7 @@ Criterio de éxito: el supervisor quiere robar "una vez más".
 Criterio: una ciudad de 30 lugares se siente viva con un solo humano, sea ladrón o policía.
 
 ## H7 — Golpes grandes
-1. Datos y el Ingeniero (plano de golpe).
+1. Datos y el Ingeniero (plano de golpe). Eventos con dato y reloj; avisos de la Ciudad.
 2. Bóveda del Banco Ribereño.
 3. Museo de la Barranca.
 4. Casino-hotel Costa Sur.

@@ -1,7 +1,7 @@
 # Documento de diseño — Litoral (nombre provisorio)
 
-Versión 1.0 · 2026-12-07 · Estado: **borrador para aprobación del supervisor**.
-Reemplaza a la versión 0.1. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
+Versión 1.1 · 2026-12-07 · Estado: **borrador para aprobación del supervisor**.
+Reemplaza a la versión 0.1. La 1.1 suma lo observado en un video de partida del género (flujo, ritmos, interacción), adaptado a Litoral. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
 Maqueta visual aprobada: https://claude.ai/artifact/Pf7Fj8mJq7gNnD4c4uUpgS
 
 > Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. No se toma ningún nombre, número ni texto del juego de referencia del género.
@@ -42,6 +42,7 @@ Ver el plano y la lista de lugares en `docs/MUNDO.md`.
 
 ## 3. Bucle de juego
 
+0. **Primera vez**: bajás del colectivo en la Terminal. En la boletería te piden el documento: ahí se arma el personaje (cara, piel, pelo, barba, ropa) y el apodo. Un personaje de la Terminal te manda a la Pensión. Todo jugable, sin menús sueltos.
 1. **Llegar** a la Terminal (inicio de temporada) o despertarte en la Pensión.
 2. **Elegir rol** al entrar a la Ciudad: vecino, ladrón o policía.
 3. **Marcar** un objetivo como vecino, sin levantar sospechas: entradas, alarma, ruta de escape.
@@ -53,6 +54,8 @@ Ver el plano y la lista de lugares en `docs/MUNDO.md`.
 9. **Repetir** más arriba en la escalera, hasta que llega **el Operativo** y cierra la temporada.
 
 Cada vuelta arriesga lo que llevás encima. Lo blanqueado y lo invertido aguanta hasta el Operativo; lo que pasa la temporada es la **Chapa** (§11).
+
+**Ritmo buscado** (a validar en pruebas): un golpe chico dura alrededor de un minuto adentro del local; la policía llega en menos de un minuto después de la alarma; cruzar la Ciudad en auto lleva un par de minutos. La Pensión queda **dentro** de la Ciudad (Barrio Estación), así no hay viajes largos ni pantallas de carga entre el refugio y los golpes: en el género, ese viaje pesa mucho y aburre.
 
 ---
 
@@ -87,8 +90,11 @@ Kiosco, almacén, farmacia, estación de servicio, casas del barrio residencial,
 2. Desactivar o romper cámaras / panel (opcional, hace ruido o lleva tiempo).
 3. Entrar: en silencio (lento, con ganzúa) o a la fuerza (rápido, dispara la alarma y la cuenta regresiva).
 4. **Controlar al personal**: apuntado, el empleado no avisa. Si lo lastimás, sube el *pedido de captura*.
-5. Abrir caja registradora, cuartos y cajas fuertes (algunas piden herramienta o llave propia).
-6. Llenar la mochila y salir antes de que llegue la policía o la competencia.
+5. Abrir caja registradora, vitrinas, cajones y cajas fuertes. Cada mueble tiene su acción (abrir, romper, revisar) y su tiempo. Algunas cajas fuertes **no se abren sin su llave** o una herramienta: la llave sale de otro golpe o del trueque.
+6. Revisar un mueble abre su contenido en grilla (§17) y pasás lo que te sirve a la mochila.
+7. Llenar la mochila y salir antes de que llegue la policía o la competencia.
+
+**Reacción de la gente**: el empleado apuntado levanta las manos y queda quieto (si dejás de apuntarle mucho tiempo, puede intentar avisar). Los clientes y vecinos se tiran al piso o salen corriendo y llaman a la policía. Toda la Ciudad recibe un aviso de "golpe en curso" con el barrio, no con la dirección exacta.
 
 ### Golpes grandes (necesitan un plano)
 Los golpes chicos y algunas actividades dan **datos** (piezas de información: horarios, claves parciales, copias de llaves). Juntando datos, **el Ingeniero** de la Pensión te arma el **plano** de un golpe grande, que trae lo que hace falta para entrar.
@@ -108,6 +114,10 @@ Los golpes chicos y algunas actividades dan **datos** (piezas de información: h
 
 ### Eventos de la ciudad
 Cajeros recargados, blindados, camiones especiales del puerto, "datos" que se filtran en la Pensión, tormentas (§13).
+Cada evento llega como un **dato con reloj**: un aviso del tipo "un cajero del Centro va a tener mucha plata en 8 minutos", visible para todos. Todos corren al mismo lugar: ahí se cruzan ladrones, policías y la competencia.
+
+### Avisos de la Ciudad
+Carteles cortos para todos los presentes: alguien con pedido de captura, un golpe grande en curso, un premio en la timba, un terreno que se libera. Sirven para que la ciudad se sienta habitada (también por los jugadores IA).
 
 ---
 
@@ -127,6 +137,8 @@ Siempre hay una salida "menos mala" que cuesta algo: **caer < rendirse < arregla
 | Aguantadero asaltado | Lo que había en los sectores abiertos | Plata blanca, lo que estaba en sectores no abiertos |
 | Fin de temporada (el Operativo) | Terreno, aguantaderos, vehículos, ítems, plata | Chapa, cosméticos, apodo, apariencia, configuración |
 
+**Caer o ser arrestado**: la imagen se apaga a blanco y negro y aparece un parte corto (qué perdiste y por qué) con un solo botón: volver a la Pensión (o ir a la Alcaidía si te arrestaron).
+
 **Alcaidía**: al ser arrestado vas unos minutos a la Alcaidía (jugable: patio, teléfono, trueque menor, intento de fuga arriesgado). No es el lugar de inicio de la temporada.
 
 **Desgaste**: el equipo se gasta al caer y **se puede reparar** en un taller (decisión propia, fue muy pedido en el género).
@@ -145,7 +157,7 @@ Peleas cortas, a corta distancia y con margen para reaccionar, rendirse o huir.
 - Barras de vida visibles solo para tu grupo.
 - Armas ficticias, sin modelos ni marcas reales: pistolas, revólver, subfusiles, escopetas, un fusil. Variantes por calidad y accesorios que se encuentran.
 - Chaleco con placas, botiquines.
-- **Derribo**: antes de morir quedás en el piso; te pueden levantar, esposar o rematar.
+- **Derribo**: antes de morir quedás en el piso con un contador; podés **rendirte** desde ahí (te esposan y vas a la Alcaidía con el equipo puesto) o esperar a que un compañero te levante. Un policía puede esposarte; un rival, rematarte.
 - **Rendición**: manos arriba; evita el daño y habilita el arresto.
 - No letales para la policía: esposas, bastón, aturdidor (a validar).
 
@@ -157,6 +169,8 @@ Peleas cortas, a corta distancia y con margen para reaccionar, rendirse o huir.
 - Auto propio: necesita terreno con garaje.
 - Tipos: auto, camioneta (más carga), moto, lancha (islas y río); más adelante, avioneta en el aeródromo (fuera de alcance por ahora).
 - Baúles que se fuerzan; carga visible en mano o en el baúl.
+- **Carga física**: los cajones grandes (contrabando, cajas fuertes, mercadería) se llevan **con las dos manos**: no podés disparar ni correr rápido, y hay que cargarlos al baúl o a la camioneta.
+- Cámara en auto: de persecución, alta y alejada, para ver la calle y a los perseguidores.
 - Patrulleros más rápidos que autos comunes; pueden tirar pinchos (con espera).
 - Rampas, pasajes, la barranca y el río como rutas de escape.
 - **Colectivos** de línea que recorren la ciudad: moverse sin auto (y sin baúl que te roben).
@@ -202,7 +216,7 @@ Peleas cortas, a corta distancia y con margen para reaccionar, rendirse o huir.
 ### Dónde se vende
 | Comprador | Qué compra | Riesgo / pago |
 |---|---|---|
-| Reducidor (en la Ciudad) | Botín común | El más simple; paga poco; su puerta se vigila |
+| Reducidor (en la Ciudad) | Botín común | El más simple; paga poco. Atiende desde una **camioneta que cambia de lugar** cada tanto (marcada en el mapa), así su puerta no se vuelve una trampa fija |
 | Desarmadero (en el Cordón) | Autos y autopartes | Afuera, sin ley |
 | Fleteros del Puerto | Mercadería grande, contrabando | Pagan más; entrega con camioneta |
 | Compradores de las Islas | Piezas especiales | Pagan mejor; peligroso llegar |
@@ -310,13 +324,34 @@ Talleres en tu aguantadero: **desarmado de autopartes**, **imprenta de billetes 
 
 ---
 
-## 17. Fuera de alcance (por ahora)
+## 17. Pantalla, cámara e interacción
+
+Disposición pensada para que la información esté siempre en el mismo lugar. El diseño gráfico es propio (estética litoraleña, ver la maqueta), no se copia el de ningún juego.
+
+- **Cámara a pie**: tercera persona al hombro (validada en H1.2), personaje a un tercio de la altura de la pantalla.
+- **Pantalla de juego**:
+  - arriba a la izquierda, minimapa;
+  - arriba al centro, rumbo (puntos cardinales y marcas);
+  - arriba a la derecha, objetivo actual y eventos con reloj;
+  - centro arriba, avisos grandes (alarma con cuenta regresiva, pedido de captura, eventos);
+  - abajo a la izquierda, vida, chat y avisos de la Ciudad;
+  - abajo al centro, rol, fama y efectos activos;
+  - abajo a la derecha, armas y herramientas en ranuras numeradas.
+- **Interacción**: al mirar algo aparece un menú chico al lado con 1–3 acciones (por ejemplo: abrir en silencio / romper; comerciar / hablar). Las acciones largas muestran una barra y se cancelan al moverse o recibir daño (patrón Iniciar → Completar / Cancelar).
+- **Inventario en grilla**: la mochila, los muebles, el baúl, el escondite y los compradores usan la misma grilla; cada ítem ocupa casillas según su tamaño. Ranuras de equipo al costado (arma principal, arma corta, chaleco, herramientas).
+- **Mapas**: mapa de la Ciudad en 2D limpio con íconos y marcas propias; mapa de afuera con zonas hexagonales.
+- **Diálogos**: personajes de la Pensión y la Terminal hablan con opciones de respuesta, con voz rioplatense escrita.
+- **Lista de ciudades**: nombre, días que le quedan a la temporada, cuánta gente hay (humanos y IA).
+
+---
+
+## 18. Fuera de alcance (por ahora)
 
 Gráficos realistas; ciudad tamaño GTA; tráfico y peatones densos; historia guionada; construcción libre pieza por pieza; más de 60 lugares por ciudad; celulares; chat de voz; pagar para ganar; armas, autos o marcas reales; aviones y helicópteros.
 
 ---
 
-## 18. Preguntas abiertas
+## 19. Preguntas abiertas
 
 - Nombre del juego y de la ciudad.
 - ¿Los jugadores IA se marcan como IA? (recomendado: sí)
@@ -324,3 +359,4 @@ Gráficos realistas; ciudad tamaño GTA; tráfico y peatones densos; historia gu
 - ¿Policía humana con cupo fijo o proporcional a los ladrones humanos?
 - ¿Cuánto dura la condena en la Alcaidía y qué tan fácil es fugarse?
 - Clasificación por edad.
+- **Dirección de arte**: ¿mantenemos el estilo estilizado de la maqueta y de H1, o vamos a algo más semirrealista? Lo semirrealista pide modelos y texturas de terceros (packs con licencia comercial) y más peso para el navegador.
