@@ -7,21 +7,25 @@
 - **Hoja de ruta 2** (2026-12-07): GDD 1.0, `docs/MUNDO.md` y nuevos hitos H2–H12, armados a partir de la radiografía del género que trajo el supervisor (guardada fuera del repo en `D:\Code\litoral-privado\referencia\radiografia-2026-12-07.md`). **Esperando aprobación del supervisor.**
 - **Hito actual:** H1 — Pruebas de validación (H1.1 y H1.2 aprobadas).
 - **Tarea en curso:** ninguna.
-- **Próxima tarea:** H1.3 — prueba de robo a un kiosco (alarma, empleado, caja, policía IA simple). **En pausa: esperar la orden del supervisor.** Después: H2.1, plano de la ciudad a partir de referencias visuales.
+- **Próxima tarea:** H1.3 — prueba de robo a un kiosco (alarma, empleado, caja, policía IA simple) y H1.4 — prueba de realismo. **En pausa: esperar la orden del supervisor** (falta decidir el orden). Después: H2.1, plano de la ciudad a partir de referencias visuales.
 - **Bloqueos:** ninguno.
 
-- **GDD 1.1**: se sumó lo observado en un video de partida del género que pasó el supervisor (análisis privado en `D:\Code\litoral-privado\referencia\video-2026-12-07\`; el video está en `video/`, que no se sube). Pendiente: que el supervisor decida la dirección de arte (GDD §19).
+- **GDD 1.1**: se sumó lo observado en un video de partida del género que pasó el supervisor (análisis privado en `D:\Code\litoral-privado\referencia\video-2026-12-07\`; el video está en `video/`, que no se sube). **GDD 1.2**: se sumó un segundo video de 6 h (análisis privado en `D:\Code\litoral-privado\referencia\video6h-2026-12-07\`) y la decisión de arte realista (GDD §16, prueba H1.4).
 
 ## Decisiones de diseño del supervisor (2026-12-07)
 - Temporadas de 14 días; se conserva la Chapa (logros), no la plata.
 - La ciudad siempre se completa con **jugadores IA** que le dejan el lugar a los humanos que entran (ADR 0002). El multijugador humano es de lo último.
 - Ciudades de 30–60 lugares.
+- **Arte realista** (ni la maqueta estilizada ni semirrealista). Requiere modelos de terceros con licencia comercial y validar rendimiento en el navegador (H1.4).
 - Seguir en Unity 3D, tercera persona. Ciudad inspirada en Rosario por su forma, sin nombrarla; cuidar que el juego no se lea como incitación al delito (GDD §15).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - Medir FPS en una notebook (H1.1): para cuando el supervisor quiera, por red de casa (`tools/serve-web.ps1 -Lan`) o GitHub Pages.
 
 ## Bitácora
+### 2026-12-07 (sesión 5, video de 6 h)
+- Análisis del segundo video (6 h 25 min): pasada general cada 30 s y pasadas densas cada 3 s en los tramos clave (asalto a base, turno de policía, arresto, evento, panel de alarma, bóveda, mapa de zonas) y pantallas con texto a resolución completa. Volcado al GDD 1.2 (§4, §5, §6, §10, §11, §12, §16) y a H1, H2, H6, H9–H12.
+- Decisión del supervisor: arte realista → nueva prueba H1.4.
 ### 2026-12-07 (sesión 5, video de referencia)
 - Análisis del video de 33 min (fotos cada 6 s): flujo de inicio, ritmo de los golpes, reducidor móvil, inventario en grilla, carga con las dos manos, derribo con rendición, eventos con reloj, disposición de pantalla. Volcado al GDD 1.1 (§3, §5, §6, §7, §8, §10, §17) y a H2–H4, H7.
 ### 2026-12-07 (sesión 5, hoja de ruta 2)

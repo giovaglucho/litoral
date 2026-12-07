@@ -1,8 +1,8 @@
 # Documento de diseño — Litoral (nombre provisorio)
 
-Versión 1.1 · 2026-12-07 · Estado: **borrador para aprobación del supervisor**.
-Reemplaza a la versión 0.1. La 1.1 suma lo observado en un video de partida del género (flujo, ritmos, interacción), adaptado a Litoral. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
-Maqueta visual aprobada: https://claude.ai/artifact/Pf7Fj8mJq7gNnD4c4uUpgS
+Versión 1.2 · 2026-12-07 · Estado: **borrador para aprobación del supervisor**.
+Reemplaza a la versión 0.1. La 1.1 sumó lo observado en un video de partida del género (flujo, ritmos, interacción); la 1.2 suma un segundo video de 6 h (aguantadero por dentro, asaltos, policía jugable, bandas y negocios, cierre de temporada) y la decisión de **arte realista**. Todo adaptado a Litoral. Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
+Maqueta visual (estilizada, reemplazada por la decisión de arte realista del §16 para el aspecto; sigue valiendo para la paleta y el ambiente): https://claude.ai/artifact/Pf7Fj8mJq7gNnD4c4uUpgS
 
 > Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. No se toma ningún nombre, número ni texto del juego de referencia del género.
 
@@ -78,6 +78,15 @@ El rol se elige cada vez que entrás a la Ciudad y solo existe ahí. Afuera no h
 - Rangos policiales por desempeño (no por plata) que desbloquean mejor equipo de la fuerza.
 - Recursos policiales: patrullero, retén en un Paso (temporal, con espera), pedido de refuerzos, **División Fluvial** con lancha.
 
+**Un turno de policía, paso a paso**
+1. **Alistarse** en la mesa de entradas de una comisaría (el turno se toma como un trámite, en el lugar).
+2. **Elegir equipo** según el rango alcanzado: cada rango abre un juego más completo (arma larga, arma corta, chaleco, patrullero, consumibles). El juego básico es gratis; los mejores cuestan **méritos** ganados en turnos anteriores.
+3. **Patrullar**: el policía ve en pantalla los avisos de la Ciudad (alarmas, golpes en curso, pedidos de captura) como marcas. El patrullero es más rápido que un auto común.
+4. **Intervenir**: perseguir a pie o en auto; a un rendido o derribado se lo **palpa y esposa** (acción con barra) y se lo lleva al patrullero o directamente queda detenido.
+5. **Entregar lo secuestrado** en la comisaría: el botín del detenido aparece en una grilla de "secuestros" y el policía cobra un **premio** proporcional (no se queda con los ítems: decisión propia, para que ser policía no sea otra forma de robar).
+6. Si cae, vuelve a la comisaría con el equipo básico; la espera crece si cae seguido.
+7. **Terminar el turno**: devuelve el equipo de la fuerza y cobra el sueldo.
+
 ---
 
 ## 5. Golpes
@@ -86,7 +95,8 @@ El rol se elige cada vez que entrás a la Ciudad y solo existe ahí. Afuera no h
 Kiosco, almacén, farmacia, estación de servicio, casas del barrio residencial, cajeros, autos estacionados (baúl).
 
 **Paso a paso de un golpe chico**
-1. Marcar como vecino: entrada, cámaras, panel de alarma, salida.
+0. (Opcional) Planificar en la **pizarra** del aguantadero: el mapa del barrio con marcas propias de objetivos, compradores y rutas.
+1. Marcar como vecino: entrada, cámaras, panel de alarma, salida. Muchos locales tienen **puerta de servicio** al fondo y el **panel de alarma en la pared de afuera**: manipularlo antes de entrar permite un golpe silencioso.
 2. Desactivar o romper cámaras / panel (opcional, hace ruido o lleva tiempo).
 3. Entrar: en silencio (lento, con ganzúa) o a la fuerza (rápido, dispara la alarma y la cuenta regresiva).
 4. **Controlar al personal**: apuntado, el empleado no avisa. Si lo lastimás, sube el *pedido de captura*.
@@ -137,7 +147,7 @@ Siempre hay una salida "menos mala" que cuesta algo: **caer < rendirse < arregla
 | Aguantadero asaltado | Lo que había en los sectores abiertos | Plata blanca, lo que estaba en sectores no abiertos |
 | Fin de temporada (el Operativo) | Terreno, aguantaderos, vehículos, ítems, plata | Chapa, cosméticos, apodo, apariencia, configuración |
 
-**Caer o ser arrestado**: la imagen se apaga a blanco y negro y aparece un parte corto (qué perdiste y por qué) con un solo botón: volver a la Pensión (o ir a la Alcaidía si te arrestaron).
+**Caer o ser arrestado**: la imagen se apaga a blanco y negro y aparece un parte corto (qué perdiste y por qué). Se elige dónde volver: la Pensión, o tu **aguantadero** si tenés uno (o la Alcaidía si te arrestaron).
 
 **Alcaidía**: al ser arrestado vas unos minutos a la Alcaidía (jugable: patio, teléfono, trueque menor, intento de fuga arriesgado). No es el lugar de inicio de la temporada.
 
@@ -167,7 +177,7 @@ Peleas cortas, a corta distancia y con margen para reaccionar, rendirse o huir.
 
 - Auto de alquiler gratis en playas de estacionamiento al empezar.
 - Auto propio: necesita terreno con garaje.
-- Tipos: auto, camioneta (más carga), moto, lancha (islas y río); más adelante, avioneta en el aeródromo (fuera de alcance por ahora).
+- Tipos: auto, camioneta (más carga), moto, lancha y **moto de agua** (islas y río); más adelante, avioneta en el aeródromo (fuera de alcance por ahora).
 - Baúles que se fuerzan; carga visible en mano o en el baúl.
 - **Carga física**: los cajones grandes (contrabando, cajas fuertes, mercadería) se llevan **con las dos manos**: no podés disparar ni correr rápido, y hay que cargarlos al baúl o a la camioneta.
 - Cámara en auto: de persecución, alta y alejada, para ver la calle y a los perseguidores.
@@ -222,9 +232,9 @@ Peleas cortas, a corta distancia y con margen para reaccionar, rendirse o huir.
 | Compradores de las Islas | Piezas especiales | Pagan mejor; peligroso llegar |
 
 ### Blanqueo
-1. Abrir cuenta en el Banco Ribereño (como vecino, con un mínimo de plata).
+1. Abrir cuenta en el Banco Ribereño (como vecino, con un mínimo de plata). **Sin cuenta, nada se blanquea**: ni la cueva ni el escritorio del aguantadero funcionan.
 2. Antes de tener aguantadero: la **cueva** o el dueño de la Pensión blanquean por comisión.
-3. Con terreno propio: un **comercio fachada** (lavadero, remisería, kiosco) blanquea de a poco, incluso desconectado; se mejora.
+3. Con terreno propio: un **escritorio de blanqueo** en el aguantadero (dejás plata negra y se va pasando a la cuenta de a poco, incluso desconectado) y, más arriba, un **comercio fachada** (lavadero, remisería, kiosco) que blanquea más rápido; ambos se mejoran.
 4. Cada blanqueo paga **cuota** al dueño de la zona (ver §12).
 
 ### Producción ilegal (sin narcotráfico)
@@ -241,6 +251,7 @@ Talleres en tu aguantadero: **desarmado de autopartes**, **imprenta de billetes 
 
 - Cada ciudad vive **14 días** (valor en datos). Las ciudades se abren escalonadas: siempre hay una nueva para entrar.
 - **El Operativo** cierra la temporada: llega desde afuera y barre terrenos, aguantaderos, vehículos, ítems y plata.
+- **El parte del Operativo**: cada jugador ve una pantalla de cierre con lo que hizo en la temporada (golpes, arrestos, escalón, zonas, bandas) y lo que el Operativo le secuestró, y cuánta **Chapa** ganó por eso. Es el momento de orgullo de la temporada: tiene que verse bien y poder compartirse. (En lugar de un juicio, como en el género: es un recuento de hazañas, no una condena.)
 - **Chapa**: la única progresión que pasa de temporada. Se gana por **logros** (golpes grandes, arrestos, escalón alcanzado, zonas controladas, sobrevivir hasta el final), no por plata acumulada.
 - La Chapa desbloquea: apodos, cosméticos, tatuajes, ventajas chicas de arranque (un contacto, un bolso más grande), y acceso a ciudades "curtidas" para veteranos.
 - Topes de Chapa por día y por temporada contra el abuso.
@@ -262,12 +273,14 @@ Talleres en tu aguantadero: **desarmado de autopartes**, **imprenta de billetes 
 
 ### Aguantaderos
 - Se alquila o compra una parcela en una zona (hexágonos en el mapa de afuera). Se empieza con un rancho sobre pilotes o un galpón.
+- **Por dentro es jugable**: cama (punto de regreso al caer), **pizarra de planificación**, computadora con el mercado negro, **depósito en grilla**, **escritorio de blanqueo**, mesa de trabajo para abrir cajas robadas, garaje para el auto propio. Cada mueble se compra y se coloca.
 - Construcción por ítems: rancho, galpón, cercos, talleres, garaje, cajas fuertes, estanterías, banco de trabajo.
 - Lugares cercanos dan bonus (un muelle acelera las lanchas, un monte tupido oculta del mapa).
 
 ### Asalto y defensa (metáfora física, propia)
 - Cada edificio tiene **cerramientos** con resistencia: candado, reja, puerta blindada (calidades).
 - Los atacantes usan **herramientas** con potencia: cortafierro, amoladora, soplete (calidades). Se gastan.
+- **Forzar lleva minutos, no segundos**: al empezar aparece un **reloj** visible para el atacante, y el dueño y su banda reciben un aviso con la ubicación. El atacante puede alejarse y volver (el reloj sigue), pero tiene que aguantar la posición hasta que termine: así hay tiempo real para que el dueño vuelva a defender.
 - Cada edificio se abre por separado; cajas fuertes piden su propia herramienta.
 - **Alarmas** y **perros** avisan al dueño y a la banda.
 - **Horario de asalto**: cada aguantadero elige una franja diaria en la que puede ser asaltado; fuera de ella está protegido. Cuida al que no juega todo el día. (Decisión propia.)
@@ -276,6 +289,13 @@ Talleres en tu aguantadero: **desarmado de autopartes**, **imprenta de billetes 
 ### Bandas
 - Hasta 30 miembros (a validar, para ciudades de 30–60). El grupo activo sigue siendo de 4.
 - Rangos propios definidos por la banda.
+- **Pantalla de la banda**: aviso del jefe, novedades (quién entró, quién subió de rango, cobros), **caja de la banda** (se puede pasar plata a la cuenta propia según rango), reputación, beneficios activos (blanqueo más rápido, zonas y comercios controlados), disputas en curso.
+
+### Comercios protegidos (control de negocios de la Ciudad)
+- Cada comercio de la Ciudad (kiosco, estación de servicio, boliche, banco, casino-hotel) puede quedar **bajo la protección** de una banda: le deja una ganancia por hora a su caja.
+- Para disputarlo, una banda pone una **apuesta** desde su caja y se anota para una **toma**, con día y hora fijados (aviso para todos). A esa hora, en el comercio, pelean las bandas anotadas con grupos del mismo tamaño y tiempo límite: gana quien controla el lugar al final.
+- Los comercios protegidos **no se pueden robar** por la banda que los protege, pero sí por otras (que así le "faltan el respeto").
+- Valores (apuestas, ganancias, tamaños) en datos y a validar en H10.
 - Disputan regiones; treguas y alianzas con reglas simples dentro del juego (pacto con duración).
 - La **Isla Grande** da mejores tasas de blanqueo y cuota de todas las bandas. Quien la controle al Operativo queda como Patrón del Río en el salón de la fama de esa temporada.
 
@@ -316,6 +336,11 @@ Talleres en tu aguantadero: **desarmado de autopartes**, **imprenta de billetes 
 ## 16. Plataforma, servidores y tecnología
 
 - Unity 6 (URP), build **Web**. Tercera persona, cámara al hombro (validado en H1).
+- **Dirección de arte: realista** (decisión del supervisor, 2026-12-07). Personajes, autos, edificios y vegetación con aspecto real, luz de día creíble y atardecer sobre el río. Consecuencias:
+  - se usan **modelos y texturas de terceros con licencia comercial** (registrados en `docs/LICENCIAS.md`), adaptados a la ciudad;
+  - el navegador obliga a cuidar el peso: niveles de detalle, texturas comprimidas, carga por zonas;
+  - antes de invertir, una **prueba descartable de realismo** (H1.4) mide cómo se ve y a cuántos FPS corre en la PC del supervisor y en una notebook. Si el navegador no alcanza, se discute: bajar calidad o pasar a versión de escritorio.
+- La caída del servidor en plena partida es lo peor que le puede pasar a este género (se vio en el video de referencia): reconexión automática y guardado frecuente desde el hito de multijugador.
 - **Ciudades de 30–60 lugares** (humanos + IA). Si se llena de humanos, se abre otra.
 - Servidor dedicado **autoritativo**; transporte WebSocket; cliente con predicción.
 - **Transacciones atómicas** para todo movimiento de plata e ítems (nada de duplicados ni pérdidas por una caída).
@@ -359,4 +384,4 @@ Gráficos realistas; ciudad tamaño GTA; tráfico y peatones densos; historia gu
 - ¿Policía humana con cupo fijo o proporcional a los ladrones humanos?
 - ¿Cuánto dura la condena en la Alcaidía y qué tan fácil es fugarse?
 - Clasificación por edad.
-- **Dirección de arte**: ¿mantenemos el estilo estilizado de la maqueta y de H1, o vamos a algo más semirrealista? Lo semirrealista pide modelos y texturas de terceros (packs con licencia comercial) y más peso para el navegador.
+- Si la prueba de realismo (H1.4) no corre bien en el navegador: ¿bajamos calidad o hacemos versión de escritorio?
