@@ -6,8 +6,8 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** ninguna (sesión cerrada).
-- **Próxima tarea:** H2.1 — **plano de la ciudad**: primero una maqueta 2D para que el supervisor la apruebe (sale de `docs/MUNDO.md`), después el barrio de prueba y un Paso de salida generados por scripts. Antes de arrancar H2: repasar con el supervisor la lista "Ideas y pedidos en espera" (regla de cierre de hito).
+- **Tarea en curso:** H2.1 — **plano de la ciudad**. Maqueta 2D hecha, **esperando la aprobación del supervisor**: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt (lámina 1: plano general; lámina 2: barrio de prueba con el Puente como Paso de salida).
+- **Próxima tarea:** cuando apruebe la maqueta, generar por scripts el barrio de prueba y el Paso de salida (H2.1, segunda parte).
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
 - **Build para probar:** `builds/Litoral-0.4.0-h1.3-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el robo, F2 esquina, F3 pista), o `tools/run-windows.ps1`. Videos: `builds/demo-robo.mp4` y `builds/demo-movimiento.mp4`.
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
@@ -32,10 +32,13 @@
 - Implementación: **arrancar de cero** en escritorio; el port a navegador es la **última tarea** del juego.
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
-- Animaciones de costado y para atrás (apuntando, el personaje camina de costado con la animación de frente): las trae la versión Pro de Universal Animation Library (US$ 9,99, 120+ animaciones en 8 direcciones). Decidir si se compra o se hacen propias.
-- Restos de la etapa web en la PC y en GitHub (no molestan): la regla de firewall del puerto 8080 para redes privadas (se borra con `tools/habilitar-red.ps1 -Remove`, recuperándolo de la etiqueta `etapa-web`) y la página de GitHub Pages con la costanera. Decidir si se bajan.
+- Animaciones de costado y para atrás (apuntando, el personaje camina de costado con la animación de frente). **Decidido (sesión 9): se hacen propias**, no se compra el paquete. No entra en H2; se ubica cuando toque (combate, H5).
+- Restos de la etapa web. **Decidido (sesión 9): se borran.** La regla del firewall ya se sacó. Falta borrar la rama `gh-pages` de GitHub (baja la página vieja); lo hace el supervisor con `git push origin --delete gh-pages`.
 
 ## Bitácora
+### 2026-12-07 (sesión 9, arranque de H2)
+- Repaso de la lista de espera al cerrar H1: animaciones de costado y para atrás se hacen propias (no en H2); restos web se borran. Se sacó la regla del firewall del puerto 8080. La API de GitHub no deja desactivar Pages; se baja borrando la rama `gh-pages` (pendiente, la borra el supervisor).
+- H2.1: maqueta 2D del plano (dos láminas) para aprobar: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt. Propuesta del barrio de prueba: 4 × 4 manzanas de 80 m (calles de 10 m) + Costanera con el Monumento y la barranca + el Puente como Paso de salida; unos 450 × 420 m. Seis comercios para golpes chicos, comisaría con ronda de patrullero, 3 lugares del reducidor; banco, playa de estacionamiento y silos cerrados hasta su hito.
 ### 2026-12-07 (sesión 8, cierre H1)
 - H1.3 aprobado. El supervisor decide **seguir con este estilo** ("si más adelante no lo veo bien, lo modificamos"). H1 cerrado. Próximo: H2.1.
 ### 2026-12-07 (sesión 8, H1.3 — robo al kiosco)
