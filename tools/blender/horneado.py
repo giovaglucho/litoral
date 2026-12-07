@@ -50,7 +50,7 @@ def _imagen(nombre, tam, datos):
     return bpy.data.images.new(nombre, tam, tam, alpha=False, is_data=datos)
 
 
-def hornear(ob, carpeta, prefijo, tam=2048):
+def hornear(ob, carpeta, prefijo, tam=2048, oclusion=True):
     """Hornea color, rugosidad, normales y oclusión de todos los materiales de `ob`.
     Devuelve las rutas de los PNG: Color, Mascara (A = lisura, para URP), Normal, Oclusion."""
     escena = bpy.context.scene
@@ -81,14 +81,15 @@ def hornear(ob, carpeta, prefijo, tam=2048):
     pasar("ROUGHNESS", imgs["Rugosidad"])
     escena.cycles.samples = 16
     pasar("NORMAL", imgs["Normal"], normal_space="TANGENT")
-    escena.cycles.samples = 64
-    pasar("AO", imgs["Oclusion"])
+    if oclusion:
+        escena.cycles.samples = 64
+        pasar("AO", imgs["Oclusion"])
 
     for n, slot in zip(nodos, ob.material_slots):
         slot.material.node_tree.nodes.remove(n)
 
     rutas = {}
-    for clave in ("Color", "Normal", "Oclusion"):
+    for clave in ("Color", "Normal", "Oclusion") if oclusion else ("Color", "Normal"):
         rutas[clave] = _guardar(imgs[clave], os.path.join(carpeta, f"{prefijo}_{clave}.png"))
     # Máscara para URP Lit: R = metal (0), A = lisura (1 - rugosidad)
     rug = np.array(imgs["Rugosidad"].pixels[:], dtype=np.float32).reshape(-1, 4)

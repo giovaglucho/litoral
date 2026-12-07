@@ -1,4 +1,5 @@
 using System.IO;
+using Litoral.Client.Pruebas;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,59 +10,112 @@ using UnityEngine.SceneManagement;
 namespace Litoral.Editor.Urp
 {
     /// <summary>
-    /// Prueba H1.2 (arte semirrealista): escena con el arte propio sobre asfalto, con sol de tarde,
-    /// y capturas desde varios ángulos hechas en el editor (sin compilar el juego).
+    /// Prueba H1.2 (arte semirrealista): la esquina de la Ciudad con autos estacionados, sol de tarde
+    /// y un recorrido de cámara que mide FPS (ArtBenchmark). También saca capturas desde el editor.
     /// Uso: Unity -batchmode -executeMethod Litoral.Editor.Urp.ArtTestSceneBuilder.BuildAndCapture -capturas &lt;carpeta&gt;
+    /// En Unity, X = este y Z = norte; el centro del cruce es el origen.
     /// </summary>
     public static class ArtTestSceneBuilder
     {
         public const string ScenePath = "Assets/Litoral/Scenes/PruebaArte.unity";
         private const string Folder = "Assets/Litoral/Pruebas/Arte";
 
+        // Recorrido de la medición: posición de la cámara y punto al que mira.
+        private static readonly (Vector3 pos, Vector3 look)[] Route =
+        {
+            (new Vector3(-3f, 1.7f, -16f), new Vector3(6f, 3f, 8f)),
+            (new Vector3(-2f, 1.7f, -5f), new Vector3(10f, 3f, 10f)),
+            (new Vector3(2f, 1.7f, 2.5f), new Vector3(20f, 2.5f, 7f)),
+            (new Vector3(14f, 1.7f, 2.5f), new Vector3(25f, 3f, 9f)),
+            (new Vector3(30f, 1.7f, 3f), new Vector3(32f, 4f, 10f)),
+            (new Vector3(36f, 3f, -2f), new Vector3(10f, 2f, 0f)),
+            (new Vector3(20f, 8f, -12f), new Vector3(0f, 0f, 0f)),
+            (new Vector3(0f, 14f, -24f), new Vector3(0f, 0f, 5f)),
+            (new Vector3(-20f, 10f, -14f), new Vector3(0f, 2f, 6f)),
+            (new Vector3(-26f, 2f, -2.5f), new Vector3(0f, 2f, 0f)),
+            (new Vector3(-12f, 1.7f, 2f), new Vector3(3f, 2f, 20f)),
+            (new Vector3(-3f, 1.7f, 10f), new Vector3(-3f, 2f, 30f)),
+            (new Vector3(-2.5f, 1.7f, 30f), new Vector3(10f, 3f, 25f)),
+            (new Vector3(2f, 4f, 36f), new Vector3(0f, 2f, 0f)),
+            (new Vector3(0f, 2.5f, 10f), new Vector3(0f, 1.5f, -20f)),
+            (new Vector3(-3f, 1.7f, -16f), new Vector3(6f, 3f, 8f)),
+        };
+
+        // Autos estacionados junto al cordón: posición y hacia dónde miran (grados).
+        private static readonly (Vector3 pos, float yaw)[] ParkedCars =
+        {
+            (new Vector3(-22f, 0f, 3.4f), 90f),
+            (new Vector3(-3.4f, 0f, 20f), 0f),
+            (new Vector3(3.4f, 0f, -14f), 180f),
+            (new Vector3(20f, 0f, -3.4f), 270f),
+        };
+
         [MenuItem("Litoral/Generar prueba de arte")]
         public static void Build()
         {
             ProjectConfigurator.ConfigureUrp();
             GameObject carPrefab = OwnArtImporter.ImportCar();
+            GameObject cornerPrefab = OwnArtImporter.ImportCorner();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             EditorFolders.Ensure(Folder);
 
             var sun = new GameObject("Sol").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1f, 0.9f, 0.78f);
-            sun.intensity = 1.6f;
+            sun.intensity = 1.7f;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(38f, -50f, 0f);
+            sun.transform.rotation = Quaternion.Euler(40f, -35f, 0f);
             RenderSettings.sun = sun;
             RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
             RenderSettings.ambientMode = AmbientMode.Skybox;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.74f, 0.78f, 0.84f);
+            RenderSettings.fogStartDistance = 40f;
+            RenderSettings.fogEndDistance = 220f;
 
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Asfalto";
-            ground.transform.localScale = new Vector3(8f, 1f, 8f);
-            ground.GetComponent<Renderer>().sharedMaterial = Lit("Asfalto", new Color(0.21f, 0.21f, 0.2f), 0.12f);
+            var corner = (GameObject)PrefabUtility.InstantiatePrefab(cornerPrefab);
+            corner.transform.position = Vector3.zero;
+            foreach ((Vector3 pos, float yaw) in ParkedCars)
+            {
+                var car = (GameObject)PrefabUtility.InstantiatePrefab(carPrefab);
+                car.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            }
 
             var probe = new GameObject("Reflejos").AddComponent<ReflectionProbe>();
-            probe.transform.position = new Vector3(0f, 1.5f, 0f);
-            probe.size = new Vector3(80f, 30f, 80f);
+            probe.transform.position = new Vector3(0f, 3f, 0f);
+            probe.size = new Vector3(90f, 40f, 90f);
             probe.mode = ReflectionProbeMode.Realtime;
-            probe.refreshMode = ReflectionProbeRefreshMode.EveryFrame;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
-
-            var car = (GameObject)PrefabUtility.InstantiatePrefab(carPrefab);
-            car.transform.position = Vector3.zero;
+            probe.resolution = 256;
 
             var cameraObject = new GameObject("Camara") { tag = "MainCamera" };
             Camera camera = cameraObject.AddComponent<Camera>();
-            camera.fieldOfView = 32f;
+            camera.fieldOfView = 60f;
             camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 400f;
+            cameraObject.AddComponent<AudioListener>();
             var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
             cameraData.renderPostProcessing = true;
             cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             cameraData.antialiasingQuality = AntialiasingQuality.High;
-            cameraObject.transform.position = new Vector3(4.5f, 1.6f, 4.5f);
-            cameraObject.transform.LookAt(new Vector3(0f, 0.6f, 0f));
+            cameraObject.transform.position = Route[0].pos;
+            cameraObject.transform.LookAt(Route[0].look);
+
+            var benchmark = new GameObject("Medicion").AddComponent<ArtBenchmark>();
+            var serialized = new SerializedObject(benchmark);
+            serialized.FindProperty("viewCamera").objectReferenceValue = camera;
+            SerializedProperty route = serialized.FindProperty("route");
+            route.arraySize = Route.Length;
+            for (int i = 0; i < Route.Length; i++)
+            {
+                SerializedProperty point = route.GetArrayElementAtIndex(i);
+                point.FindPropertyRelative("position").vector3Value = Route[i].pos;
+                point.FindPropertyRelative("lookAt").vector3Value = Route[i].look;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
 
             BuildPostProcessing();
             DynamicGI.UpdateEnvironment();
@@ -70,6 +124,11 @@ namespace Litoral.Editor.Urp
             {
                 throw new System.InvalidOperationException("[Litoral] No se pudo guardar " + ScenePath);
             }
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ScenePath, true),
+                new EditorBuildSettingsScene(MovementTestSceneBuilder.ScenePath, true),
+            };
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Escena generada: " + ScenePath);
         }
@@ -77,8 +136,7 @@ namespace Litoral.Editor.Urp
         public static void BuildAndCapture()
         {
             Build();
-            string folder = GetArgument("-capturas") ?? "../builds/arte/unity";
-            Capture(folder);
+            Capture(GetArgument("-capturas") ?? "../builds/arte/unity");
         }
 
         [MenuItem("Litoral/Capturar prueba de arte")]
@@ -87,32 +145,32 @@ namespace Litoral.Editor.Urp
         private static void Capture(string folder)
         {
             Directory.CreateDirectory(folder);
+            foreach (string old in Directory.GetFiles(folder, "*.png")) File.Delete(old);
             Camera camera = Camera.main;
-            var probe = Object.FindFirstObjectByType<ReflectionProbe>();
-            var target = new Vector3(0f, 0.6f, 0f);
+            var probe = Object.FindAnyObjectByType<ReflectionProbe>();
             var texture = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             camera.targetTexture = texture;
             var image = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
 
-            (string name, Vector3 position)[] views =
+            (string name, Vector3 position, Vector3 look)[] views =
             {
-                ("frente-izq", new Vector3(-4.2f, 1.5f, 5.6f)),
-                ("costado", new Vector3(-7.2f, 1.3f, 0.2f)),
-                ("cola-der", new Vector3(4.6f, 1.8f, -5.4f)),
-                ("frente-der-alto", new Vector3(5.2f, 3.2f, 4.4f)),
-                ("detalle-rueda", new Vector3(-2.6f, 0.7f, 2.4f)),
+                ("01-esquina-kiosco", new Vector3(-3f, 1.7f, -6.5f), new Vector3(9f, 3f, 9f)),
+                ("02-por-la-vereda", new Vector3(6.2f, 1.65f, 30f), new Vector3(6f, 2.2f, 8f)),
+                ("03-auto-y-casa", new Vector3(-27f, 1.6f, -0.5f), new Vector3(-20f, 1f, 5f)),
+                ("04-alto", new Vector3(-16f, 14f, -18f), new Vector3(5f, 0f, 5f)),
+                ("05-calle-norte", new Vector3(0f, 1.7f, -2f), new Vector3(-2f, 2f, 30f)),
             };
             for (int i = 0; i < views.Length; i++)
             {
                 camera.transform.position = views[i].position;
-                camera.transform.LookAt(i == 4 ? new Vector3(-0.6f, 0.4f, 1.1f) : target);
+                camera.transform.LookAt(views[i].look);
                 if (probe != null) probe.RenderProbe();
                 camera.Render();
                 camera.Render();
                 RenderTexture.active = texture;
                 image.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
                 image.Apply();
-                string path = Path.Combine(folder, $"{i + 1:00}-{views[i].name}.png");
+                string path = Path.Combine(folder, views[i].name + ".png");
                 File.WriteAllBytes(path, image.EncodeToPNG());
                 Debug.Log("[Litoral] Captura: " + Path.GetFullPath(path));
             }
@@ -120,21 +178,6 @@ namespace Litoral.Editor.Urp
             camera.targetTexture = null;
             Object.DestroyImmediate(image);
             texture.Release();
-        }
-
-        private static Material Lit(string name, Color color, float smoothness)
-        {
-            string path = $"{Folder}/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", smoothness);
-            EditorUtility.SetDirty(material);
-            return material;
         }
 
         private static void BuildPostProcessing()

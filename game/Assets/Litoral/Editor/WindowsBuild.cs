@@ -46,7 +46,17 @@ namespace Litoral.Editor
                 throw new Exception("[Litoral] La build de Windows falló: " + summary.result);
             }
             File.WriteAllText(Path.Combine(output, "version.txt"), PlayerConfigurator.Version);
+            File.WriteAllText(Path.Combine(output, "Medir FPS.bat"), BenchmarkBatch);
         }
+
+        // Doble clic en otra PC (por ejemplo una notebook): una vuelta de medición a 1920x1080 y abre el resultado.
+        private const string BenchmarkBatch =
+            "@echo off\r\n" +
+            "cd /d \"%~dp0\"\r\n" +
+            "echo Midiendo FPS: la camara da una vuelta de 70 segundos. No toques nada.\r\n" +
+            "if exist resultado-fps.txt del resultado-fps.txt\r\n" +
+            "start /wait \"\" Litoral.exe -benchmark -screen-width 1920 -screen-height 1080 -screen-fullscreen 1\r\n" +
+            "if exist resultado-fps.txt (start notepad resultado-fps.txt) else (echo No se genero el resultado. & pause)\r\n";
 
         private static string GetArgument(string name)
         {

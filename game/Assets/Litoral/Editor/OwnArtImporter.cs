@@ -39,14 +39,31 @@ namespace Litoral.Editor
             public string tex_mascara;
         }
 
+        public const string CornerFolder = "Assets/Litoral/Art/Propio/Ciudad/Esquina";
+        public const string CornerPrefabPath = CornerFolder + "/Esquina.prefab";
+
         [MenuItem("Litoral/Importar auto de gama baja")]
         public static GameObject ImportCar()
         {
-            return Import(CarFolder, "AutoGamaBaja", CarPrefabPath, "Rueda_del_izq", FrontLeftWheel);
+            return Import(CarFolder, "AutoGamaBaja", CarPrefabPath, "Rueda_del_izq", FrontLeftWheel, null);
+        }
+
+        /// <summary>La esquina: en Unity, X = este y Z = norte (Blender X, Y). Todo estático y con colisiones.</summary>
+        [MenuItem("Litoral/Importar esquina de la Ciudad")]
+        public static GameObject ImportCorner()
+        {
+            return Import(CornerFolder, "Esquina", CornerPrefabPath, "Referencia", new Vector3(10f, 0f, 0f), root =>
+            {
+                foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
+                {
+                    filter.gameObject.isStatic = true;
+                    if (filter.name != "Arboles") filter.gameObject.AddComponent<MeshCollider>();
+                }
+            });
         }
 
         private static GameObject Import(string folder, string name, string prefabPath, string referenceChild,
-            Vector3 referencePosition)
+            Vector3 referencePosition, Action<GameObject> configure)
         {
             string modelPath = $"{folder}/{name}.fbx";
             string jsonPath = $"{folder}/{name}_Materiales.json";
@@ -57,6 +74,14 @@ namespace Litoral.Editor
             string materialsFolder = folder + "/Materiales";
             EditorFolders.Ensure(materialsFolder);
 
+            // Primero los materiales (configurar texturas reimporta assets y descartaría cambios del FBX a medio hacer)
+            var materials = new System.Collections.Generic.List<(string name, Material material)>();
+            foreach (MaterialSpec spec in list.materiales)
+            {
+                materials.Add((spec.nombre, BuildMaterial(folder, materialsFolder, spec)));
+            }
+            AssetDatabase.SaveAssets();
+
             var importer = (ModelImporter)AssetImporter.GetAtPath(modelPath);
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.importCameras = false;
@@ -65,11 +90,9 @@ namespace Litoral.Editor
             importer.animationType = ModelImporterAnimationType.None;
             importer.globalScale = 1f;
             importer.useFileScale = true;
-
-            foreach (MaterialSpec spec in list.materiales)
+            foreach ((string materialName, Material material) in materials)
             {
-                Material material = BuildMaterial(folder, materialsFolder, spec);
-                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), spec.nombre), material);
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), materialName), material);
             }
             importer.SaveAndReimport();
 
@@ -78,6 +101,7 @@ namespace Litoral.Editor
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             instance.transform.SetParent(root.transform, false);
             AlignToForward(instance, referenceChild, referencePosition);
+            configure?.Invoke(root);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             UnityEngine.Object.DestroyImmediate(root);
