@@ -26,10 +26,12 @@ namespace Litoral.Editor
                 throw new InvalidOperationException("[Litoral] No hay escenas en Build Settings. Correr tools/setup-project.ps1.");
             }
 
-            // Para pruebas locales: sin compresión, así cualquier servidor estático sirve los archivos.
-            // Para publicar se pasará a Brotli con los encabezados correctos del servidor.
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
-            PlayerSettings.WebGL.decompressionFallback = false;
+            // Local: sin compresión, cualquier servidor estático la sirve.
+            // Publicada (-webPublish): gzip con descompresión en el navegador, porque servidores
+            // como GitHub Pages no permiten configurar los encabezados de compresión.
+            bool publish = Environment.GetCommandLineArgs().Contains("-webPublish");
+            PlayerSettings.WebGL.compressionFormat = publish ? WebGLCompressionFormat.Gzip : WebGLCompressionFormat.Disabled;
+            PlayerSettings.WebGL.decompressionFallback = publish;
             PlayerSettings.productName = "Litoral";
             PlayerSettings.companyName = "Litoral";
             PlayerSettings.defaultWebScreenWidth = 1280;
