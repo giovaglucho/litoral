@@ -7,8 +7,8 @@
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
 - **H2 cerrado (2026-12-07):** H2.1 a H2.8 aprobados y cargados en la web de historial (https://giovaglucho.github.io/litoral/; plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
-- **Tarea en curso:** H3.1, Banco Ribereño (prueba chica: reglas de la cuenta y ventanilla y cajero provisorios en el barrio).
-- **Próxima tarea:** con la prueba chica aprobada, el banco de verdad (interior modelado en Blender). Después H3.2, el Parador.
+- **Tarea en curso:** H3.1, Banco Ribereño. **Prueba chica lista, esperando el OK del supervisor**: reglas de la cuenta (`Litoral.Simulation/Banking`, con tests) y una ventanilla y un cajero provisorios, hechos con cajas, contra la fachada del banco. Video `builds/demo-banco.mp4`, capturas `builds/barrio/21` a `23`, build `builds/Litoral-0.13.0-h3.1-prueba-2026-12-07.zip`.
+- **Próxima tarea:** con la prueba chica aprobada, el banco de verdad: interior modelado en Blender (salón, ventanillas, cajeros en la entrada), y sacar las cajas provisorias. Después H3.2, el Parador.
 - **Efectos de cámara:** prendidos en el barrio (tonemapping y bloom), elegidos por el supervisor en la sesión 10 (ADR 0004).
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
 - **Build para probar:** `builds/Litoral-0.12.0-h2.8-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; P mantener = pasamontañas; E / F mantener = acciones del menú junto al objeto; Tab = mochila; junto al furgón: E vender, F mantener = juntar la plata; la fama se ve abajo al centro; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. El kiosco da a la peatonal (manzana 2,1); el furgón arranca en la esquina de abajo a la izquierda del kiosco (cartel naranja "REDUCIDOR" con la distancia) y cada 4 minutos se muda (también atiende en el borde oeste y en el paseo del río). Capturas: `builds/barrio/` (Unity, 11 a 15 = kiosco, 16 a 20 = reducidor), `builds/arte/barrio/` y `builds/arte/furgon/` (Blender). Videos: `builds/demo-rendicion.mp4` (rendición y parte), `builds/demo-policia.mp4` (policía IA), `builds/demo-fama.mp4`, `builds/demo-reducidor.mp4`, `builds/demo-golpe.mp4`, `builds/demo-arresto.mp4`, `builds/demo-roles.mp4`, `builds/demo-robo.mp4`, `builds/demo-movimiento.mp4`.
@@ -40,6 +40,10 @@
 - (vacía)
 
 ## Bitácora
+### 2026-12-07 (sesión 10, H3.1 — prueba chica del banco)
+- Simulación nueva `Litoral.Simulation/Banking` (14 tests): la cuenta se abre en la ventanilla **solo como vecino**, depositando un mínimo en efectivo (trámite de mantener E, quieto); ese mínimo pasa a ser plata limpia. El cajero da plata de la cuenta en efectivo (sale sucia). La cuenta no se pierde si te arrestan. Números en `Data/Banco/Banco.asset` (mínimo $ 50.000, cajero $ 20.000 por extracción, trámite 5 s, cajero 3 s).
+- En juego: ventanilla con empleado y cajero automático provisorios contra la fachada del banco (`BankSceneBuilder`), menú junto a cada uno, barra de la acción, avisos, tarjeta "CUENTA" sobre lo que llevás encima y la B del banco en el minimapa.
+- Demo grabada `tools/video-demo.ps1 -Banco` → `builds/demo-banco.mp4`. 111 tests en verde. Versión 0.13.0-h3.1-prueba.
 ### 2026-12-07 (sesión 10, efectos de cámara)
 - El supervisor vio otra vez la comparación (`builds/efectos/`) y eligió **con efectos**. El volumen del barrio queda en peso 1; la comparación se rehace con `-sin-efectos <carpeta>`. ADR 0004. Escena regenerada, tests en verde, build nueva.
 ### 2026-12-07 (sesión 9, repaso de la lista de espera)

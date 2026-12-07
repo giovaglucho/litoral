@@ -1,5 +1,6 @@
 using System.IO;
 using Litoral.Client;
+using Litoral.Client.Banking;
 using Litoral.Client.Barrio;
 using Litoral.Client.Cameras;
 using Litoral.Client.Custody;
@@ -44,6 +45,7 @@ namespace Litoral.Editor.Urp
             FameDataBuilder.GetOrCreate();
             PoliceDataBuilder.GetOrCreate();
             CustodyDataBuilder.GetOrCreate();
+            BankDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
             GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -55,6 +57,7 @@ namespace Litoral.Editor.Urp
             var fameSettings = AssetDatabase.LoadAssetAtPath<FameSettings>(FameDataBuilder.AssetPath);
             var policeSettings = AssetDatabase.LoadAssetAtPath<PoliceSettings>(PoliceDataBuilder.AssetPath);
             var custodySettings = AssetDatabase.LoadAssetAtPath<CustodySettings>(CustodyDataBuilder.AssetPath);
+            var bankSettings = AssetDatabase.LoadAssetAtPath<BankSettings>(BankDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
             characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(characterPrefab));
             if (movement == null || neighborhoodPrefab == null || heistSettings == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
@@ -176,12 +179,26 @@ namespace Litoral.Editor.Urp
             var inventory = new GameObject("Ventanas de inventario").AddComponent<InventoryUi>();
             Wire(inventory, ("heist", heist), ("fence", fence), ("keyboard", keyboard));
 
+            // H3.1: el Banco Ribereño (prueba chica: ventanilla y cajero provisorios contra la fachada)
+            BankSceneBuilder.Parts bankParts = BankSceneBuilder.Build(neighborhood, characterPrefab, materials);
+            AudioSource bankClick = Sound("Clic del banco", null, false, 1f, 10f);
+            bankClick.spatialBlend = 0f;
+            var bank = new GameObject("Banco (reglas)").AddComponent<BankController>();
+            Wire(bank, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles), ("heist", heist),
+                ("settings", bankSettings), ("counter", bankParts.Counter), ("atm", bankParts.Atm), ("entrance", bankParts.Entrance),
+                ("clickSource", bankClick));
+            var bankHud = new GameObject("Pantalla del banco").AddComponent<BankHud>();
+            Wire(bankHud, ("bank", bank));
+            var bankDemo = new GameObject("Demo del banco").AddComponent<BankDemo>();
+            Wire(bankDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("bank", bank),
+                ("monitor", monitor));
+
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
             Wire(hud, ("keyboard", keyboard));
             // H2.8: la pantalla de juego según la maqueta (GDD §17)
             var gameHud = new GameObject("Pantalla de juego").AddComponent<GameHud>();
             Wire(gameHud, ("screen", hud), ("monitor", monitor), ("roles", roles), ("player", character), ("heist", heist),
-                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("streets", policeSettings));
+                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("bank", bank), ("streets", policeSettings));
             var custodyHud = new GameObject("Pantalla de la custodia").AddComponent<CustodyHud>();
             Wire(custodyHud, ("custody", custody), ("hud", hud));
             var policeHud = new GameObject("Pantalla de la policia").AddComponent<PoliceHud>();
@@ -253,6 +270,9 @@ namespace Litoral.Editor.Urp
                 ("18-reducidor-2", VanPoint(1, 2.6f, -9.5f, 1.7f), VanPoint(1, 0f, -2.5f, 1.0f)),
                 ("19-reducidor-3", VanPoint(2, -2.6f, -9.5f, 1.7f), VanPoint(2, 0f, -2.5f, 1.0f)),
                 ("20-reducidor-mesa", VanPoint(0, 0.8f, -5.6f, 1.65f), VanPoint(0, 0f, -3.0f, 0.8f)),
+                ("21-banco-frente", BankPoint(0f, -11f, 2.2f), BankPoint(0f, 2f, 3.0f)),
+                ("22-banco-ventanilla", BankPoint(-2.6f, -2.8f, 1.7f), BankPoint(-4f, 1.0f, 1.1f)),
+                ("23-banco-cajero", BankPoint(2.8f, -1.8f, 1.7f), BankPoint(4f, 1.2f, 1.2f)),
             };
             Transform fenceRoot = GameObject.Find("Reducidor").transform;
             Transform van = fenceRoot.Find("Furgon del reducidor");
@@ -276,6 +296,10 @@ namespace Litoral.Editor.Urp
             texture.Release();
             Debug.Log("[Litoral] Capturas del barrio en " + Path.GetFullPath(folder));
         }
+
+        /// <summary>Punto en los ejes del banco provisorio (X a lo largo de la fachada, Z hacia el banco).</summary>
+        private static Vector3 BankPoint(float x, float z, float y) =>
+            GameObject.Find("Banco (provisorio)").transform.TransformPoint(new Vector3(x, y, z));
 
         /// <summary>Punto en los ejes del furgón estacionado en el lugar <paramref name="spot"/> (X derecha, Z adelante).</summary>
         private static Vector3 VanPoint(int spot, float x, float z, float y) =>

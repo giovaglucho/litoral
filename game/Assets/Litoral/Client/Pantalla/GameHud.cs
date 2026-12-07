@@ -45,6 +45,7 @@ namespace Litoral.Client.Interface
         [SerializeField] private FameController fame;
         [SerializeField] private PoliceController police;
         [SerializeField] private CustodyController custody;
+        [SerializeField] private Litoral.Client.Banking.BankController bank;
         [Tooltip("Centro de cada calle (los mismos datos que usa la policía)")]
         [SerializeField] private PoliceSettings streets;
         [Header("Mapa: la costa (ver tools/blender/barrio_modelo.py)")]
@@ -111,6 +112,7 @@ namespace Litoral.Client.Interface
             if (fence != null) Consider(fence.MessageTitle, fence.MessageText, fence.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, fence.MessageTime);
             if (police != null) Consider(police.MessageTitle, police.MessageText, police.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, police.MessageTime);
             if (fame != null) Consider(fame.MessageTitle, fame.MessageText, HudKit.FameBack, fame.MessageTime);
+            if (bank != null) Consider(bank.MessageTitle, bank.MessageText, bank.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, bank.MessageTime);
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, custody.MessageTime);
         }
 
@@ -266,6 +268,7 @@ namespace Litoral.Client.Interface
                 Marker(me, k, shop, 22f, HudKit.Red, "K", 6);
             }
             if (fence != null && fence.State != null) Marker(me, k, fence.VanPosition, 22f, HudKit.Blue, "$", 11);
+            if (bank != null && bank.State != null) Marker(me, k, bank.EntrancePosition, 22f, HudKit.Green, "B", 6);
             if (police != null && police.Force != null)
             {
                 for (int i = 0; i < police.Force.Officers.Length; i++)
@@ -683,6 +686,17 @@ namespace Litoral.Client.Interface
             Color ink = bag.IsEmpty ? HudKit.Cream : HudKit.Dark;
             HudKit.Label(new Rect(card.x + 16f, card.y + 8f, width - 32f, 22f), money, big, ink);
             HudKit.Label(new Rect(card.x + 16f, card.y + 32f, width - 32f, 18f), detail, small, ink);
+
+            // La cuenta del banco: plata limpia (H3.1)
+            if (bank == null || bank.State == null) return;
+            bool open = bank.State.Account.IsOpen;
+            string account = open ? "CUENTA · " + HudKit.Money(bank.State.Account.Balance) : "SIN CUENTA EN EL BANCO";
+            string note = open ? "plata limpia · Banco Ribereño" : "se abre como vecino, en la ventanilla";
+            float accountWidth = Mathf.Max(HudKit.Width(account, big), HudKit.Width(note, small)) + 32f;
+            var accountCard = new Rect(right - accountWidth, card.y - 64f, accountWidth, 56f);
+            HudKit.Panel(accountCard, open ? HudKit.GoodBack : HudKit.InkSoft, 8);
+            HudKit.Label(new Rect(accountCard.x + 16f, accountCard.y + 8f, accountWidth - 32f, 22f), account, big, open ? HudKit.Cream : HudKit.CreamDim);
+            HudKit.Label(new Rect(accountCard.x + 16f, accountCard.y + 32f, accountWidth - 32f, 18f), note, small, HudKit.CreamDim);
         }
 
         // ------------------------------------------------------------------ acción larga (abajo al centro)
@@ -718,6 +732,18 @@ namespace Litoral.Client.Interface
             {
                 label = "JUNTANDO LA PLATA…";
                 progress = fence.State.Collect.Progress;
+            }
+            else if (bank != null && bank.State != null && bank.State.Opening != null && bank.State.Opening.Active)
+            {
+                label = "ABRIENDO LA CUENTA…";
+                progress = bank.State.Opening.Progress;
+                fill = HudKit.Green;
+            }
+            else if (bank != null && bank.State != null && bank.State.Withdrawing != null && bank.State.Withdrawing.Active)
+            {
+                label = "EL CAJERO CUENTA LA PLATA…";
+                progress = bank.State.Withdrawing.Progress;
+                fill = HudKit.Green;
             }
             if (label == null) return;
             const float width = 300f;

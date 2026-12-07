@@ -22,6 +22,14 @@ namespace Litoral.Simulation.Inventory
             if (amount > 0) Cash += amount;
         }
 
+        /// <summary>Saca efectivo si alcanza (todo o nada). Devuelve si lo sacó.</summary>
+        public bool TakeCash(int amount)
+        {
+            if (amount <= 0 || amount > Cash) return false;
+            Cash -= amount;
+            return true;
+        }
+
         /// <summary>Se pierde todo (arresto): devuelve cuánto valía.</summary>
         public int Clear()
         {

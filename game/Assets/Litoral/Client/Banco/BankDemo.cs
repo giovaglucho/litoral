@@ -1,0 +1,197 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Litoral.Client.Barrio;
+using Litoral.Client.Cameras;
+using Litoral.Client.Characters;
+using Litoral.Client.Roles;
+using Litoral.Simulation.Banking;
+using Litoral.Simulation.Characters;
+using UnityEngine;
+
+namespace Litoral.Client.Banking
+{
+    /// <summary>
+    /// Demo grabada del banco (H3.1). Con "-demo-banco &lt;carpeta&gt;" el jugador llega al Banco Ribereño como vecino con
+    /// plata en efectivo, prueba el cajero sin cuenta (no puede), abre la cuenta en la ventanilla, saca plata del cajero,
+    /// se pone el pasamontañas y vuelve a la ventanilla (como ladrón no lo atienden). Cada frame se guarda como JPG.
+    /// </summary>
+    public sealed class BankDemo : MonoBehaviour, ICharacterInputSource
+    {
+        private const int FramesPerSecond = 30;
+        private const int WarmupFrames = 20;
+        private const int MaxFrames = FramesPerSecond * 90;
+        private const float Arrive = 0.3f;
+        private const int StartingCash = 65000;
+
+        [SerializeField] private PlayerCharacter character;
+        [SerializeField] private ShoulderCamera shoulderCamera;
+        [SerializeField] private PlayerRoleController roles;
+        [SerializeField] private BankController bank;
+        [SerializeField] private PassMonitor monitor;
+
+        private readonly List<Step> steps = new List<Step>();
+        private string folder;
+        private int stepIndex;
+        private float stepTime;
+        private float yaw;
+        private float pitch = 10f;
+        private bool finished;
+
+        private sealed class Step
+        {
+            public string Name;
+            public Func<float, bool> Done;
+            public Func<CharacterState, float, CharacterInput> Input;
+            public bool HoldMask;
+            public bool HoldUse;
+            public Action Begin;
+            public bool Begun;
+        }
+
+        private void Awake()
+        {
+            folder = CommandLine.Get("-demo-banco");
+            if (folder == null)
+            {
+                enabled = false;
+                return;
+            }
+            Directory.CreateDirectory(folder);
+            Time.captureFramerate = FramesPerSecond;
+            QualitySettings.vSyncCount = 0;
+            shoulderCamera.ExternalControl = true;
+        }
+
+        private void Start()
+        {
+            Vector3 start = P(-16f, -1.0f);
+            yaw = Heading(start, P(0f, 0f));
+            character.Teleport(start, yaw);
+            monitor.Teleport(start);
+            character.SetInputSource(this);
+            bank.Bag.AddCash(StartingCash);
+            BuildSteps();
+            StartCoroutine(Record());
+        }
+
+        /// <summary>Punto en los ejes del banco (X a lo largo de la fachada, Z hacia adentro).</summary>
+        private Vector3 P(float x, float z) => bank.Frame.TransformPoint(new Vector3(x, 0f, z));
+
+        private void BuildSteps()
+        {
+            BankState S() => bank.State;
+            Vector3 counterLook = P(-4f, 1.2f);
+            Vector3 atmLook = P(4f, 1.3f);
+
+            Add("mirar el banco", t => t >= 2.0f, (s, t) => Face(P(0f, 2f)));
+            Walk("ir por la vereda", P(-6f, -1.0f));
+            Walk("pasar la ventanilla", P(2f, -0.6f));
+            Walk("ir al cajero", bank.AtmPosition);
+            Add("probar el cajero sin cuenta", t => t >= 1.2f, (s, t) => Face(atmLook), holdUse: true);
+            Add("leer", t => t >= 2.6f, (s, t) => Face(atmLook));
+            Walk("volver", P(-1f, -0.6f));
+            Walk("ir a la ventanilla", bank.CounterPosition);
+            Add("mirar al empleado", t => t >= 1.5f, (s, t) => Face(counterLook));
+            Add("abrir la cuenta (E mantenida)", t => S().Account.IsOpen || t > 9f, (s, t) => Face(counterLook), holdUse: true);
+            Add("ver la cuenta", t => t >= 3.0f, (s, t) => Face(counterLook));
+            Walk("ir al cajero", P(1f, -0.6f));
+            Walk("ponerse frente al cajero", bank.AtmPosition);
+            Add("extraer (E mantenida)", t => S().LastWithdrawn > 0 || t > 6f, (s, t) => Face(atmLook), holdUse: true);
+            Add("ver la plata", t => t >= 3.0f, (s, t) => Face(atmLook));
+            Add("ponerse el pasamontañas", t => roles.Role.IsRobber || t > 5f, (s, t) => Face(atmLook), holdMask: true);
+            Walk("volver a la ventanilla", P(-1f, -0.6f));
+            Walk("frente a la ventanilla", bank.CounterPosition);
+            Add("como ladrón no lo atienden", t => t >= 3.5f, (s, t) => Face(counterLook));
+            Add("final", t => t >= 1.5f, (s, t) => Face(counterLook));
+        }
+
+        private void Walk(string name, Vector3 target) =>
+            Add(name, t => Reached(character.State, target) || t > 20f, (s, t) => GoTo(s, target));
+
+        private void Add(string name, Func<float, bool> done, Func<CharacterState, float, CharacterInput> input,
+            bool holdMask = false, bool holdUse = false) =>
+            steps.Add(new Step { Name = name, Done = done, Input = input, HoldMask = holdMask, HoldUse = holdUse });
+
+        public CharacterInput NextTick(CharacterState state, float lookYaw, float lookPitch)
+        {
+            if (Time.frameCount < WarmupFrames || finished || steps.Count == 0) return Look();
+            Step step = steps[stepIndex];
+            if (!step.Begun)
+            {
+                step.Begun = true;
+                step.Begin?.Invoke();
+            }
+            roles.ForceHoldMask = step.HoldMask;
+            bank.HoldOverride = step.HoldUse;
+            CharacterInput input = step.Input(state, stepTime);
+            stepTime += 1f / FramesPerSecond;
+            if (step.Done(stepTime))
+            {
+                Debug.Log($"[Litoral] Demo banco: terminó \"{step.Name}\" a los {Time.frameCount / (float)FramesPerSecond:0.0} s " +
+                    $"(cuenta {(bank.State.Account.IsOpen ? bank.State.Account.Balance.ToString() : "no")}, efectivo {bank.Bag.Cash})");
+                stepIndex++;
+                stepTime = 0f;
+                roles.ForceHoldMask = false;
+                bank.HoldOverride = false;
+                if (stepIndex >= steps.Count) finished = true;
+            }
+            return input;
+        }
+
+        private void LateUpdate()
+        {
+            shoulderCamera.Yaw = yaw;
+            shoulderCamera.Pitch = pitch;
+        }
+
+        private IEnumerator Record()
+        {
+            int frameIndex = 0;
+            while (!finished && frameIndex < MaxFrames)
+            {
+                yield return new WaitForEndOfFrame();
+                if (Time.frameCount < WarmupFrames) continue;
+                Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(folder, $"cuadro_{frameIndex:D5}.jpg"), shot.EncodeToJPG(90));
+                Destroy(shot);
+                frameIndex++;
+            }
+            Debug.Log($"[Litoral] Demo del banco grabada: {frameIndex} cuadros en {folder}");
+            CommandLine.Quit();
+        }
+
+        private static bool Reached(CharacterState s, Vector3 target)
+        {
+            float dx = target.x - s.Position.X, dz = target.z - s.Position.Z;
+            return dx * dx + dz * dz <= Arrive * Arrive;
+        }
+
+        private static float Heading(Vector3 from, Vector3 to) => Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;
+
+        private CharacterInput Face(Vector3 target)
+        {
+            Vector3 position = character.State.Position.ToUnity();
+            yaw = Mathf.MoveTowardsAngle(yaw, Heading(position, target), 200f / FramesPerSecond);
+            pitch = Mathf.MoveTowards(pitch, 12f, 10f / FramesPerSecond);
+            return Look();
+        }
+
+        private CharacterInput GoTo(CharacterState s, Vector3 target)
+        {
+            float heading = Mathf.Atan2(target.x - s.Position.X, target.z - s.Position.Z) * Mathf.Rad2Deg;
+            yaw = Mathf.MoveTowardsAngle(yaw, heading, 260f / FramesPerSecond);
+            pitch = Mathf.MoveTowards(pitch, 10f, 10f / FramesPerSecond);
+            float delta = Mathf.DeltaAngle(yaw, heading) * Mathf.Deg2Rad;
+            float dx = target.x - s.Position.X, dz = target.z - s.Position.Z;
+            float scale = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 0.8f);
+            CharacterInput input = Look();
+            input.MoveForward = Mathf.Cos(delta) * scale;
+            input.MoveRight = Mathf.Sin(delta) * scale;
+            return input;
+        }
+
+        private CharacterInput Look() => new CharacterInput { LookYaw = yaw, LookPitch = pitch };
+    }
+}

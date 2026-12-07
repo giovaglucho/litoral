@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8be989560c9bddb468709a9df3fcae76, type: 3}
+  m_Name: Banco
+  m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Banking.BankSettings
+  InteractDistance: 1.4
+  CancelSpeed: 0.6
+  OpeningMinimum: 50000
+  OpenSeconds: 5
+  WithdrawAmount: 20000
+  WithdrawSeconds: 3
