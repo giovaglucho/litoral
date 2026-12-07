@@ -6,12 +6,11 @@
 ## Ahora mismo
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
-- **Tarea en curso:** H2.5 — fama de 5 niveles, **hecho; esperando que el supervisor lo pruebe y apruebe** (video `builds/demo-fama.mp4`). H2.1 a H2.4 aprobados (plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
+- **Tarea en curso:** web estática de historial (pedido del supervisor antes de H2.6): estado del proyecto con porcentaje y hito por hito, con capturas y videos, para mostrar a sus amigos. H2.1 a H2.5 aprobados (plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
 - **Próxima tarea:** H2.6 — policía IA (patrulla, responde alarmas, persigue a pie, arresta). La fama ya acorta el tiempo de respuesta; la policía de H2.6 debería leerla también para la presión (más patrullas).
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
 - **Build para probar:** `builds/Litoral-0.9.0-h2.5-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; P mantener = pasamontañas; E / F mantener = acciones del menú junto al objeto; Tab = mochila; junto al furgón: E vender, F mantener = juntar la plata; la fama se ve abajo al centro; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. El kiosco da a la peatonal (manzana 2,1); el furgón arranca en la esquina de abajo a la izquierda del kiosco (cartel naranja "REDUCIDOR" con la distancia) y cada 4 minutos se muda (también atiende en el borde oeste y en el paseo del río). Capturas: `builds/barrio/` (Unity, 11 a 15 = kiosco, 16 a 20 = reducidor), `builds/arte/barrio/` y `builds/arte/furgon/` (Blender). Videos: `builds/demo-fama.mp4`, `builds/demo-reducidor.mp4`, `builds/demo-golpe.mp4`, `builds/demo-arresto.mp4`, `builds/demo-roles.mp4`, `builds/demo-robo.mp4`, `builds/demo-movimiento.mp4`.
 - **Comandos nuevos:** `tools/video-demo.ps1 -Golpe -Fama` (golpe y venta subiendo de fama). De antes: `tools/video-demo.ps1 -Golpe -Reducidor`, `tools/modelar.ps1 -Que furgon`, `tools/video-demo.ps1 -Golpe` y `-Golpe -Arresto`, `tools/modelar.ps1 -Que barrio`, `tools/prueba-barrio.ps1` (ahora 20 capturas).
-- **Pendiente del supervisor:** borrar la rama vieja de la web: `git push origin --delete gh-pages` (Claude no tiene permiso).
 - **Maqueta de la pantalla de juego** (GDD §17) aprobada: https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN
 - **Bloqueos:** ninguno.
 - **Si aparecen más videos del género**, falta ver: golpe grande completo de bóveda, coima, construir la base colocando piezas, pelea de bandas por un comercio, producción de punta a punta, abrir la cuenta del banco, el título máximo del servidor.
@@ -35,9 +34,11 @@
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - Animaciones de costado y para atrás (apuntando, el personaje camina de costado con la animación de frente). **Decidido (sesión 9): se hacen propias**, no se compra el paquete. No entra en H2; se ubica cuando toque (combate, H5).
-- Restos de la etapa web. **Decidido (sesión 9): se borran.** La regla del firewall ya se sacó. Falta borrar la rama `gh-pages` de GitHub (baja la página vieja); lo hace el supervisor con `git push origin --delete gh-pages`.
 
 ## Bitácora
+### 2026-12-07 (sesión 9, web de historial)
+- H2.5 aprobado por el supervisor. Con su permiso, Claude borró la rama vieja `gh-pages` de GitHub (restos de la etapa web).
+- Pedido nuevo, antes de H2.6: una web estática que funcione como historial del proyecto (porcentaje de avance, hito por hito, capturas y videos) para mostrar a sus amigos.
 ### 2026-12-07 (sesión 9, H2.5 — fama de 5 niveles)
 - H2.4 aprobado por el supervisor.
 - Simulación `Litoral.Simulation/Fame` (C# puro): `FameSystem` con 5 niveles; suma puntos por segundo siendo ladrón en la Ciudad y un empujón al escaparse de un golpe con algo encima; dejar de ser ladrón o caer arrestado la vuelve al nivel de arranque (solo 3, grupo 1). Cada nivel da un factor de precio del reducidor, una chance de objeto extra al abrir un mueble y un factor del tiempo de respuesta de la policía.
