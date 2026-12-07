@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Mathematics;
 
 namespace Litoral.Simulation.Heists
@@ -23,6 +24,8 @@ namespace Litoral.Simulation.Heists
         public readonly List<FixtureSpec> Fixtures = new List<FixtureSpec>();
         public readonly List<EmployeeSpec> Employees = new List<EmployeeSpec>();
         public readonly List<CustomerSpec> Customers = new List<CustomerSpec>();
+        /// <summary>Objetos extra que pueden aparecer al abrir un mueble (según la fama).</summary>
+        public readonly List<LootItem> BonusItems = new List<LootItem>();
 
         /// <summary>Índice del ambiente donde está el punto, o -1 si está afuera.</summary>
         public int RoomOf(Vec3 p)

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 688a0e037d5e4b247bbb6e3e4c0cbecf, type: 3}
   m_Name: GolpesChicos
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Heists.HeistSettings
-  DataVersion: 2
+  DataVersion: 3
   BackpackWidth: 5
   BackpackHeight: 3
   InteractDistance: 1.3
@@ -101,3 +101,20 @@ MonoBehaviour:
     GridWidth: 3
     GridHeight: 3
     Items: []
+  BonusItems:
+  - Name: Cadenita de oro
+    Value: 22000
+    Width: 1
+    Height: 1
+  - Name: Perfume importado
+    Value: 15000
+    Width: 1
+    Height: 1
+  - Name: "Parlante port\xE1til"
+    Value: 12000
+    Width: 1
+    Height: 1
+  - Name: Tablet
+    Value: 41000
+    Width: 2
+    Height: 1

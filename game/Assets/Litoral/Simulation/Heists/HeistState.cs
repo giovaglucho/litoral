@@ -7,8 +7,9 @@ namespace Litoral.Simulation.Heists
     /// <summary>Estado de un golpe chico a un local: alarma, puertas, personas, muebles, menú y policía.</summary>
     public sealed class HeistState
     {
-        public HeistState(ShopLayout layout)
+        public HeistState(ShopLayout layout, int seed = 1)
         {
+            Random = new System.Random(seed);
             Fixtures = new FixtureRuntime[layout.Fixtures.Count];
             for (int i = 0; i < Fixtures.Length; i++) Fixtures[i] = new FixtureRuntime();
             Employees = new EmployeeRuntime[layout.Employees.Count];
@@ -73,6 +74,14 @@ namespace Litoral.Simulation.Heists
         /// <summary>Segundos hasta que el local vuelva a abrir (después del golpe).</summary>
         public float ReopenTimer;
         public bool ReadyToReopen;
+
+        /// <summary>Efectos de la fama en este tick (los pone <see cref="HeistInput"/>).</summary>
+        public float PoliceResponseFactor = 1f;
+        public float ExtraLootChance;
+        /// <summary>Azar del golpe (objetos extra). Con semilla: se puede repetir.</summary>
+        public readonly System.Random Random;
+        /// <summary>El último objeto extra encontrado (para el aviso).</summary>
+        public string LastBonus;
 
         public readonly List<HeistEvent> Events = new List<HeistEvent>();
     }

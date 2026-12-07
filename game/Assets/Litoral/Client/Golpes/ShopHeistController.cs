@@ -1,4 +1,5 @@
 using Litoral.Client.Characters;
+using Litoral.Client.Fame;
 using Litoral.Client.Robo;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Characters;
@@ -33,6 +34,7 @@ namespace Litoral.Client.Heists
         [SerializeField] private Transform releasePoint;
         [SerializeField] private float releaseYaw = 270f;
         [SerializeField] private Barrio.PassMonitor monitor;
+        [SerializeField] private FameController fame;
 
         [Header("Personajes")]
         [SerializeField] private NpcCharacter officer;
@@ -59,6 +61,8 @@ namespace Litoral.Client.Heists
         private MaterialPropertyBlock lampBlock;
         private float arrestedAt = -1f;
         private Vector3[] fixtureAnchors;
+        private bool bonusThisTick;
+        private int nextSeed;
 
         public HeistState State => state;
         public HeistTuning Tuning => tuning;
@@ -90,6 +94,7 @@ namespace Litoral.Client.Heists
             sirenSource.clip = ProceduralSounds.Siren();
             clickSource.clip = ProceduralSounds.Click();
             crashSource.clip = ProceduralSounds.Crash();
+            nextSeed = int.TryParse(CommandLine.Get("-semilla"), out int seed) ? seed : System.Environment.TickCount;
             fixtureAnchors = new Vector3[site.Fixtures.Count];
             for (int i = 0; i < fixtureAnchors.Length; i++) fixtureAnchors[i] = CenterOf(site.Fixtures[i]);
             OpenShop();
@@ -101,7 +106,7 @@ namespace Litoral.Client.Heists
         /// <summary>El local abre (al empezar y después de cada golpe): todo cerrado y en su lugar.</summary>
         private void OpenShop()
         {
-            state = new HeistState(layout);
+            state = new HeistState(layout, nextSeed++);
             officer.gameObject.SetActive(false);
             officerBody.gameObject.SetActive(false);
             foreach (HandsUpPose hands in employeeHands) hands.Raised = false;
@@ -140,9 +145,15 @@ namespace Litoral.Client.Heists
             if (state.Officer != null) officer.BeforeTick();
             foreach (NpcCharacter customer in customers) customer.BeforeTick();
 
-            HeistSystem.Tick(state, player.State, isRobber, new HeistInput { HeldOption = held }, Bag, tuning, layout,
+            HeistSystem.Tick(state, player.State, isRobber, new HeistInput
+            {
+                HeldOption = held,
+                PoliceResponseFactor = fame.PoliceResponseFactor,
+                ExtraLootChance = fame.ExtraLootChance,
+            }, Bag, tuning, layout,
                 officerTuning, officerCollision, deltaTime);
 
+            bonusThisTick = false;
             foreach (HeistEvent e in state.Events) OnEvent(e);
             if (state.Officer != null) officer.AfterTick(state.Officer);
             for (int i = 0; i < customers.Length; i++) customers[i].AfterTick(state.Customers[i].Body);
@@ -207,16 +218,24 @@ namespace Litoral.Client.Heists
                 case HeistEvent.CaseSmashed:
                     crashSource.Play();
                     break;
+                case HeistEvent.BonusLoot:
+                    bonusThisTick = true;
+                    break;
                 case HeistEvent.LootTaken:
                     clickSource.Play();
                     LootContents loot = state.LastLoot;
                     string opened = HeistHud.SpotName(layout.Fixtures[state.LastLootFixture].Kind).ToUpperInvariant() + " ABIERTA";
+                    if (bonusThisTick)
+                    {
+                        Say("¡ALGO MÁS! (POR TU FAMA)", $"Además encontraste: {state.LastBonus.ToLowerInvariant()}. Pasalo a la mochila.", true);
+                        break;
+                    }
                     if (loot.Items.Count == 0) Say(loot.Cash > 0 ? "+ " + Money(loot.Cash) : opened, DescribeLoot(loot), true);
                     else Say(loot.Cash > 0 ? "+ " + Money(loot.Cash) + " EN EFECTIVO" : opened,
                         "Pasá a la mochila lo que te sirva (arrastrá, o clic derecho).", true);
                     break;
                 case HeistEvent.PoliceDispatched:
-                    Say("GOLPE DENUNCIADO", $"El patrullero llega en {tuning.PoliceResponseSeconds:0} s.", false);
+                    Say("GOLPE DENUNCIADO", $"El patrullero llega en {state.PoliceEta:0} s.", false);
                     break;
                 case HeistEvent.PoliceArrived:
                     officerBody.gameObject.SetActive(true);
@@ -225,12 +244,14 @@ namespace Litoral.Client.Heists
                     Say("¡LLEGÓ LA POLICÍA!", "Alejate del local sin que te alcance.", false);
                     break;
                 case HeistEvent.Escaped:
+                    if (!Bag.IsEmpty) fame.Escaped();
                     Say("¡TE ESCAPASTE!", Bag.IsEmpty
                         ? "Te fuiste sin nada."
                         : $"Llevás encima {Money(Bag.TotalValue)}. Los objetos se venden al reducidor.", true);
                     break;
                 case HeistEvent.Arrested:
                     arrestedAt = Time.time;
+                    fame.Arrested();
                     keyboard.Frozen = true;
                     playerHands.Raised = true;
                     Say("¡TE ESPOSARON!", state.LostValue > 0

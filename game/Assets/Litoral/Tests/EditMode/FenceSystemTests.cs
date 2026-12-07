@@ -135,5 +135,15 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(1, state.Spot);
             Assert.AreEqual(tuning.RelocateSeconds, state.RelocateTimer, 0.001f);
         }
+
+        [Test]
+        public void MoreFame_PaysMore()
+        {
+            bag.Grid.TryAutoPlace(new LootItem("Reloj", 34000));
+            OfferAll();
+            Assert.AreEqual(17000, FenceSystem.OfferValue(state, tuning));
+            state.PriceFactor = 1.2f;
+            Assert.AreEqual(20400, FenceSystem.OfferValue(state, tuning));
+        }
     }
 }

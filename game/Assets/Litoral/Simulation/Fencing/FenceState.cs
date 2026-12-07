@@ -31,6 +31,8 @@ namespace Litoral.Simulation.Fencing
         public int LastSale;
         /// <summary>Lo último que se juntó de la mesa.</summary>
         public int LastCollected;
+        /// <summary>Multiplica lo que paga (la fama del jugador; 1 = sin cambio).</summary>
+        public float PriceFactor = 1f;
 
         public readonly List<FenceEvent> Events = new List<FenceEvent>();
     }

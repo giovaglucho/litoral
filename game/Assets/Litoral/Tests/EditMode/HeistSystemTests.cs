@@ -372,5 +372,37 @@ namespace Litoral.Simulation.Tests
             Assert.IsTrue(closed);
             Assert.AreEqual(-1, state.BrowsingFixture);
         }
+
+        [Test]
+        public void Fame_GivesExtraLoot_AndBringsThePoliceSooner()
+        {
+            layout.Customers.Clear();
+            layout.BonusItems.Add(new LootItem("Cadenita", 700));
+            state = new HeistState(layout);
+            StandAt(layout.Fixtures[0].Position);
+            AimAt(layout.Employees[0].Position);
+            var input = new HeistInput { HeldOption = 0, ExtraLootChance = 1f, PoliceResponseFactor = 0.5f };
+            bool bonus = false;
+            for (float t = 0f; t < 2.2f; t += Dt)
+            {
+                HeistSystem.Tick(state, thief, robber, input, bag, tuning, layout, officerTuning, world, Dt);
+                if (state.Events.Contains(HeistEvent.BonusLoot)) bonus = true;
+            }
+            Assert.IsTrue(bonus);
+            Assert.AreEqual("Cadenita", state.Fixtures[0].Contents.Items[0].Item.Name);
+            Assert.AreEqual(0, state.BrowsingFixture, "la caja no tenía objetos: ahora sí, y se abre su grilla");
+
+            // Con la mitad de tiempo de respuesta: el empleado sin controlar aprieta el pánico y la policía tarda la mitad.
+            state = new HeistState(layout);
+            StandAt(new Vec3(-2f, 0f, 3f), 180f);
+            thief.Aiming = false;
+            var calm = new HeistInput { HeldOption = -1, PoliceResponseFactor = 0.5f };
+            for (float t = 0f; t < 2.5f && state.Police == PoliceState.None; t += Dt)
+            {
+                HeistSystem.Tick(state, thief, robber, calm, bag, tuning, layout, officerTuning, world, Dt);
+            }
+            Assert.AreEqual(PoliceState.Dispatched, state.Police);
+            Assert.AreEqual(tuning.PoliceResponseSeconds * 0.5f, state.PoliceEta, 0.1f);
+        }
     }
 }

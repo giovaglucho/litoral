@@ -1,4 +1,5 @@
 using Litoral.Client.Characters;
+using Litoral.Client.Fame;
 using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
 using Litoral.Client.Inventory;
@@ -22,6 +23,7 @@ namespace Litoral.Client.Barrio
         [SerializeField] private KeyboardMouseInput keyboard;
         [SerializeField] private ShopHeistController heist;
         [SerializeField] private FenceController fence;
+        [SerializeField] private FameController fame;
 
         private GUIStyle panel;
         private GUIStyle text;
@@ -30,6 +32,7 @@ namespace Litoral.Client.Barrio
         private GUIStyle bannerSmall;
         private GUIStyle bannerGood;
         private GUIStyle bannerBad;
+        private GUIStyle bannerFame;
         private Texture2D cityColor;
         private Texture2D outsideColor;
         private Texture2D robberColor;
@@ -125,6 +128,13 @@ namespace Litoral.Client.Barrio
                 messageText = fence.MessageText;
                 titleStyle = fence.MessageGood ? bannerGood : bannerBad;
             }
+            if (fame != null && fame.MessageTime >= messageTime)
+            {
+                messageTime = fame.MessageTime;
+                messageTitle = fame.MessageTitle;
+                messageText = fame.MessageText;
+                titleStyle = bannerFame;
+            }
             float since = Time.time - messageTime;
             if (since < BannerSeconds)
             {
@@ -155,12 +165,12 @@ namespace Litoral.Client.Barrio
             // Controles
             if (ModalUi.Open) return;
             GUILayout.BeginArea(new Rect(16, Screen.height - 249, 470, 233), panel);
-            GUILayout.Label("BARRIO DE PRUEBA · H2.4", title);
+            GUILayout.Label("BARRIO DE PRUEBA · H2.5", title);
             GUILayout.Label("WASD moverse · Shift correr · Alt caminar · Espacio saltar", text);
             GUILayout.Label("C agacharse · clic derecho apuntar · Q hombro", text);
             GUILayout.Label("P (mantener, quieto) ponerse o sacarse el pasamontañas", text);
             GUILayout.Label("E / F (mantener, quieto) acciones del menú junto al objeto", text);
-            GUILayout.Label("Tab mochila · el reducidor está en un furgón (cartel naranja)", text);
+            GUILayout.Label("Tab mochila · reducidor en un furgón · fama: abajo al centro", text);
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 GUILayout.Label("Esc soltar el mouse · F1 robo · F4 volver al barrio", text);
@@ -194,6 +204,8 @@ namespace Litoral.Client.Barrio
             bannerGood.normal.textColor = new Color(0.45f, 0.95f, 0.55f);
             bannerBad = new GUIStyle(banner);
             bannerBad.normal.textColor = new Color(1f, 0.35f, 0.28f);
+            bannerFame = new GUIStyle(banner);
+            bannerFame.normal.textColor = new Color(1f, 0.84f, 0.3f);
         }
 
         private static Texture2D Solid(Color color)

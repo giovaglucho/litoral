@@ -22,6 +22,8 @@ namespace Litoral.Simulation.Heists
         CustomerEscaped,
         KeyObtained,
         LootTaken,
+        /// <summary>Por la fama apareció un objeto extra en el mueble.</summary>
+        BonusLoot,
         /// <summary>Se abrió la grilla de un mueble (para pasar cosas a la mochila).</summary>
         ContainerOpened,
         ContainerClosed,

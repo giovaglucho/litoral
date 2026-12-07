@@ -11,6 +11,7 @@ namespace Litoral.Simulation.Fencing
     /// - Se le ofrecen objetos de la mochila en su grilla; paga una parte del valor.
     /// - Paga en efectivo sobre la mesa: hay que juntarlo manteniendo una tecla (unos segundos de exposición).
     /// - Cada tanto se muda a otro lugar, nunca en la cara del jugador ni con plata sobre la mesa.
+    /// - Con más fama paga más (<see cref="FenceState.PriceFactor"/>).
     /// Vender: solo el ladrón (en la Ciudad) o cualquiera en el Cordón.
     /// </summary>
     public static class FenceSystem
@@ -83,15 +84,15 @@ namespace Litoral.Simulation.Fencing
             state.Events.Add(FenceEvent.Relocated);
         }
 
-        /// <summary>Lo que paga por un objeto.</summary>
-        public static int PriceOf(LootItem item, FenceTuning tuning) =>
-            (int)MathF.Round(item.Value * tuning.PriceRate / 100f) * 100;
+        /// <summary>Lo que paga por un objeto (redondeado a $ 100); <paramref name="factor"/> es la fama.</summary>
+        public static int PriceOf(LootItem item, FenceTuning tuning, float factor = 1f) =>
+            (int)MathF.Round(item.Value * tuning.PriceRate * factor / 100f) * 100;
 
         /// <summary>Lo que paga por todo lo ofrecido.</summary>
         public static int OfferValue(FenceState state, FenceTuning tuning)
         {
             int total = 0;
-            foreach (GridItem item in state.Offer.Items) total += PriceOf(item.Item, tuning);
+            foreach (GridItem item in state.Offer.Items) total += PriceOf(item.Item, tuning, state.PriceFactor);
             return total;
         }
 

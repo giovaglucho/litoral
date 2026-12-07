@@ -78,6 +78,10 @@ namespace Litoral.Client.Heists
                     GridHeight = grid.y,
                 });
             }
+            foreach (HeistSettings.ItemData item in settings.BonusItems)
+            {
+                layout.BonusItems.Add(new Simulation.Inventory.LootItem(item.Name, item.Value, item.Width, item.Height));
+            }
             foreach (Person person in Employees)
             {
                 layout.Employees.Add(new EmployeeSpec

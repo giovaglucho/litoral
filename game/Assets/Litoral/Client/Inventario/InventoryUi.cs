@@ -275,7 +275,7 @@ namespace Litoral.Client.Inventory
                     DrawPanel("MOCHILA", Capacity(bag.Grid), bag.Grid, left, cash);
                     int pays = FenceSystem.OfferValue(state, fence.Tuning);
                     DrawPanel("AL REDUCIDOR", state.Offer.IsEmpty ? "Arrastrá lo que querés vender" : $"Te paga {ShopHeistController.Money(pays)}",
-                        state.Offer, right, $"Paga el {Mathf.RoundToInt(fence.Tuning.PriceRate * 100f)} % de lo que vale. Paga sobre la mesa.");
+                        state.Offer, right, $"Paga el {Mathf.RoundToInt(fence.Tuning.PriceRate * state.PriceFactor * 100f)} % de lo que vale" + (state.PriceFactor > 1.001f ? " (por tu fama)" : "") + ". Paga sobre la mesa.");
                     float by = Mathf.Max(left.yMax, right.yMax) + 50f;
                     DrawButton("Vender", new Rect(right.x, by, 150, 34), !state.Offer.IsEmpty);
                     break;
@@ -472,7 +472,7 @@ namespace Litoral.Client.Inventory
                 GridItem item = panels[i].Grid.ItemAt(cell.x, cell.y);
                 if (item == null) return;
                 string line = $"{item.Item.Name} · vale {ShopHeistController.Money(item.Item.Value)}";
-                if (Current == Mode.Fence) line += $" · el reducidor paga {ShopHeistController.Money(FenceSystem.PriceOf(item.Item, fence.Tuning))}";
+                if (Current == Mode.Fence) line += $" · el reducidor paga {ShopHeistController.Money(FenceSystem.PriceOf(item.Item, fence.Tuning, fence.State.PriceFactor))}";
                 var rect = new Rect(mouse.x + 16, mouse.y + 12, 470, 30);
                 GUI.Box(rect, GUIContent.none, panelStyle);
                 GUI.Label(new Rect(rect.x + 10, rect.y + 4, rect.width - 20, 24), line, small);

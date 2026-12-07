@@ -73,6 +73,9 @@ namespace Litoral.Client.Heists
         [Header("Botín de cada mueble")]
         public List<FixtureLoot> Loot = new List<FixtureLoot>();
 
+        [Header("Objetos extra (según la fama)")]
+        public List<ItemData> BonusItems = new List<ItemData>();
+
         public HeistTuning ToTuning() => new HeistTuning
         {
             InteractDistance = InteractDistance,

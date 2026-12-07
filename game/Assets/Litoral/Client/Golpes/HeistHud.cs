@@ -50,9 +50,9 @@ namespace Litoral.Client.Heists
             if (screen.z <= 0f) return;
             const float width = 380f;
             float height = 44f + menu.Options.Count * 30f + (state.Active != null ? 22f : 0f);
-            // Al lado del objeto; sin tapar la columna de la izquierda (rol y controles).
+            // Al lado del objeto; sin tapar la columna de la izquierda (rol y controles) ni la fama (abajo al centro).
             float x = Mathf.Clamp(screen.x + 50f, 500f, Screen.width - width - 10f);
-            float y = Mathf.Clamp(Screen.height - screen.y - height / 2f, 190f, Screen.height - height - 20f);
+            float y = Mathf.Clamp(Screen.height - screen.y - height / 2f, 190f, Screen.height - height - 120f);
             GUI.Box(new Rect(x, y, width, height), GUIContent.none, panel);
             GUI.Label(new Rect(x + 12, y + 6, width - 24, 26), SpotName(menu.Kind), title);
             float row = y + 38f;

@@ -14,7 +14,7 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Golpes/GolpesChicos.asset";
 
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public static HeistSettings GetOrCreate()
         {
@@ -94,6 +94,17 @@ namespace Litoral.Editor
                         loot.Items.Insert(0, new HeistSettings.ItemData { Name = "Notebook", Value = 64000, Width = 3, Height = 2 });
                     }
                 }
+            }
+            if (settings.DataVersion < 3)
+            {
+                // Versión 3 (H2.5, fama): objetos extra que pueden aparecer al abrir un mueble.
+                settings.BonusItems = new List<HeistSettings.ItemData>
+                {
+                    new HeistSettings.ItemData { Name = "Cadenita de oro", Value = 22000, Width = 1, Height = 1 },
+                    new HeistSettings.ItemData { Name = "Perfume importado", Value = 15000, Width = 1, Height = 1 },
+                    new HeistSettings.ItemData { Name = "Parlante portátil", Value = 12000, Width = 1, Height = 1 },
+                    new HeistSettings.ItemData { Name = "Tablet", Value = 41000, Width = 2, Height = 1 },
+                };
             }
             settings.DataVersion = CurrentVersion;
             if (!save) return;

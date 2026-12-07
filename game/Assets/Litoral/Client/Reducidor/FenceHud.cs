@@ -70,7 +70,7 @@ namespace Litoral.Client.Fencing
             bool collecting = state.Collect != null && state.Collect.Active;
             float height = 44f + 2 * 30f + (collecting ? 22f : 0f);
             float x = Mathf.Clamp(screen.x + 60f, 500f, Screen.width - width - 10f);
-            float y = Mathf.Clamp(Screen.height - screen.y - height / 2f, 230f, Screen.height - height - 20f);
+            float y = Mathf.Clamp(Screen.height - screen.y - height / 2f, 230f, Screen.height - height - 120f);
             GUI.Box(new Rect(x, y, width, height), GUIContent.none, panel);
             GUI.Label(new Rect(x + 12, y + 6, width - 24, 26), "Reducidor", title);
             float row = y + 38f;

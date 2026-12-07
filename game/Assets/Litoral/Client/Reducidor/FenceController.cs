@@ -26,6 +26,7 @@ namespace Litoral.Client.Fencing
         [SerializeField] private PlayerRoleController roles;
         [SerializeField] private PassMonitor monitor;
         [SerializeField] private ShopHeistController heist;
+        [SerializeField] private Litoral.Client.Fame.FameController fame;
         [SerializeField] private FenceSettings settings;
         [Tooltip("Raíz del furgón con la mesa y el reducidor (se mueve entera)")]
         [SerializeField] private Transform van;
@@ -96,6 +97,7 @@ namespace Litoral.Client.Fencing
             };
             tradePressed = false;
             OpenOverride = false;
+            State.PriceFactor = fame.PriceFactor;
             FenceSystem.Tick(State, player.State, CanSell, input, heist.Bag, tuning, places, deltaTime);
             foreach (FenceEvent e in State.Events) OnEvent(e);
         }

@@ -19,6 +19,7 @@ namespace Litoral.Simulation.Heists
     ///   pantalla para pasar a la mochila lo que sirva (GDD §5.6 y §17); después se puede volver a revisar.
     /// - Menú chico junto al objeto con 1 a 3 acciones; cada acción se mantiene (Iniciar → Completar / Cancelar).
     /// - La policía llega cuando alguien avisa; el ladrón se escapa alejándose o lo arrestan y pierde lo que lleva.
+    /// - La fama del ladrón (en <see cref="HeistInput"/>) apura a la policía y da chance de un objeto extra.
     /// Solo el ladrón puede robar.
     /// </summary>
     public static class HeistSystem
@@ -31,6 +32,8 @@ namespace Litoral.Simulation.Heists
             if (thief == null) throw new ArgumentNullException(nameof(thief));
             if (bag == null) throw new ArgumentNullException(nameof(bag));
             state.Events.Clear();
+            state.PoliceResponseFactor = input.PoliceResponseFactor > 0f ? input.PoliceResponseFactor : 1f;
+            state.ExtraLootChance = input.ExtraLootChance;
 
             if (state.Outcome != HeistOutcome.InProgress)
             {
@@ -380,6 +383,15 @@ namespace Litoral.Simulation.Heists
             LootContents loot = spec.Loot;
             runtime.Contents = new GridInventory(spec.GridWidth, spec.GridHeight);
             foreach (LootItem item in loot.Items) runtime.Contents.TryAutoPlace(item);
+            if (layout.BonusItems.Count > 0 && state.ExtraLootChance > 0f && state.Random.NextDouble() < state.ExtraLootChance)
+            {
+                LootItem bonus = layout.BonusItems[state.Random.Next(layout.BonusItems.Count)];
+                if (runtime.Contents.TryAutoPlace(bonus) != null)
+                {
+                    state.LastBonus = bonus.Name;
+                    state.Events.Add(HeistEvent.BonusLoot);
+                }
+            }
             bag.AddCash(loot.Cash);
             state.TakenValue += loot.Cash;
             state.LastLoot = loot;
@@ -459,7 +471,7 @@ namespace Litoral.Simulation.Heists
         {
             if (state.Police != PoliceState.None) return;
             state.Police = PoliceState.Dispatched;
-            state.PoliceEta = tuning.PoliceResponseSeconds;
+            state.PoliceEta = tuning.PoliceResponseSeconds * state.PoliceResponseFactor;
             state.Events.Add(HeistEvent.PoliceDispatched);
         }
 

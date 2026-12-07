@@ -1,0 +1,24 @@
+namespace Litoral.Simulation.Fame
+{
+    /// <summary>Números de la fama (vienen de un asset de datos, no del código). Los arreglos van del nivel 1 al 5.</summary>
+    public sealed class FameTuning
+    {
+        public const int MaxLevel = 5;
+
+        /// <summary>Puntos que hay que juntar para llegar a cada nivel (el primero es 0).</summary>
+        public float[] PointsForLevel = new float[MaxLevel];
+        /// <summary>Puntos por segundo mientras se es ladrón en la Ciudad.</summary>
+        public float PointsPerSecond;
+        /// <summary>Puntos extra por escaparse de un golpe con algo encima.</summary>
+        public float EscapeBonus;
+        /// <summary>Nivel con el que arranca el que juega solo (el GDD pide alto) y el que juega en grupo.</summary>
+        public int SoloStartLevel;
+        public int GroupStartLevel;
+        /// <summary>Lo que el reducidor paga de más, por nivel (1 = igual).</summary>
+        public float[] PriceFactor = new float[MaxLevel];
+        /// <summary>Chance de un objeto extra al abrir un mueble, por nivel (0 a 1).</summary>
+        public float[] ExtraLootChance = new float[MaxLevel];
+        /// <summary>Por cuánto se multiplica el tiempo de llegada de la policía, por nivel (menos = llega antes).</summary>
+        public float[] PoliceResponseFactor = new float[MaxLevel];
+    }
+}

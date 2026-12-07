@@ -23,6 +23,7 @@ namespace Litoral.Client.Heists
     /// Con "-arresto" entra por adelante sin controlar a nadie y lo arrestan; con "-reducidor" abre las vitrinas y el
     /// gabinete en silencio, pasa a la mochila lo que entra (no entra todo), se escapa, camina hasta el furgón del
     /// reducidor, le vende todo y junta la plata de la mesa.
+    /// Con "-reducidor -fama-puntos N -semilla 1" (H2.5) sube de fama en el camino y la primera vitrina trae un extra.
     /// Cada frame se guarda como JPG y al final se cierra.
     /// </summary>
     public sealed class HeistDemo : MonoBehaviour, ICharacterInputSource
@@ -165,8 +166,12 @@ namespace Litoral.Client.Heists
             GridInventory Offer() => fence.State.Offer;
             Vector3 cashier = site.Employees[0].Spot.position;
             Vector3 manager = site.Employees[1].Spot.position;
+            // Variante con fama (H2.5): sube a fama 4 en el camino y la primera vitrina trae un objeto extra.
+            bool famous = CommandLine.Has("-fama-puntos");
+            string Bonus() => S().LastBonus ?? "";
 
             Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            if (famous) Add("mirar la fama (sube a 4)", (s, t) => t >= 3.5f, (s, t) => Face(P(5.2f, 0f)));
             Walk("ir a la puerta", site.FrontDoorOutside.position);
             Walk("entrar", P(5.4f, 2.2f));
             Add("apuntar al cliente que huye",
@@ -179,12 +184,13 @@ namespace Litoral.Client.Heists
             MoveItem("celular a la mochila", () => Shelf(1), "Celular usado", Bag, 3, 0);
             MoveItem("otro celular", () => Shelf(1), "Celular usado", Bag, 4, 0);
             MoveItem("auriculares", () => Shelf(1), "Auriculares inalámbricos", Bag, 2, 2);
+            if (famous) MoveItem("el extra por la fama", () => Shelf(1), Bonus, Bag, 4, 2);
             Press("cerrar la vitrina", "Cerrar");
             Walk("ir a la otra vitrina", site.Fixtures[2].Stand.position);
             Add("forzar la otra cerradura", (s, t) => S().Fixtures[2].Opened || t > 9f, (s, t) => Face(P(0.5f, 3.9f)), option: 1);
             Pause(0.6f);
             MoveItem("reloj", () => Shelf(2), "Reloj de pulsera", Bag, 3, 2);
-            MoveItem("encendedor", () => Shelf(2), "Encendedor de colección", Bag, 4, 2);
+            if (!famous) MoveItem("encendedor", () => Shelf(2), "Encendedor de colección", Bag, 4, 2);
             Pause(0.8f);
             Press("cerrar (el otro encendedor queda)", "Cerrar");
             Walk("rodear el mostrador", P(5.8f, 3.9f));
@@ -223,7 +229,8 @@ namespace Litoral.Client.Heists
             MoveItem("ofrecer el reloj", Bag, "Reloj de pulsera", Offer, 5, 0);
             MoveItem("ofrecer las tarjetas", Bag, "Tarjetas de recarga", Offer, 0, 2);
             MoveItem("ofrecer los auriculares", Bag, "Auriculares inalámbricos", Offer, 2, 2);
-            MoveItem("ofrecer el encendedor", Bag, "Encendedor de colección", Offer, 3, 2);
+            if (famous) MoveItem("ofrecer el extra", Bag, Bonus, Offer, 3, 2);
+            else MoveItem("ofrecer el encendedor", Bag, "Encendedor de colección", Offer, 3, 2);
             Pause(1.0f);
             Press("vender", "Vender");
             Pause(0.8f);
@@ -238,11 +245,15 @@ namespace Litoral.Client.Heists
 
         /// <summary>Paso de la demo: arrastrar un objeto de una grilla a otra (se ve el arrastre en pantalla).</summary>
         private void MoveItem(string name, Func<GridInventory> from, string item, Func<GridInventory> to, int x, int y,
+            bool rotated = false) => MoveItem(name, from, () => item, to, x, y, rotated);
+
+        private void MoveItem(string name, Func<GridInventory> from, Func<string> itemName, Func<GridInventory> to, int x, int y,
             bool rotated = false)
         {
             Add(name, (s, t) => t >= 0.2f && !inventory.DemoBusy, (s, t) => Look(), begin: () =>
             {
                 GridInventory grid = from();
+                string item = itemName();
                 GridItem found = null;
                 if (grid != null)
                 {
