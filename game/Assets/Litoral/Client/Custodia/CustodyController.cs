@@ -136,7 +136,7 @@ namespace Litoral.Client.Custody
         {
             player.Teleport(paradorPoint.position, paradorYaw);
             monitor.Teleport(paradorPoint.position);
-            Say("REAPARECISTE", "El Parador todavía no está construido: por ahora reaparecés en el Puente, del lado del Cordón. Sin mochila y ya no sos ladrón.", true);
+            Say("REAPARECISTE", "Por ahora en el Puente (el Parador llega más adelante). Sin mochila y sin rol.", true);
         }
 
         private void Say(string title, string text, bool good)
