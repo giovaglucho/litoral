@@ -17,6 +17,19 @@ namespace Litoral.Simulation.Characters
         public float AirAcceleration;
         public float TurnSpeed;
 
+        /// <summary>Correr (Shift) solo vale si se va hasta este ángulo de donde mira la cámara. 0 = para cualquier lado.</summary>
+        public float SprintMaxAngle;
+        /// <summary>Velocidad yendo hacia la cámara (para atrás), como fracción del paso. 0 = igual que adelante.</summary>
+        public float BackwardFactor;
+        /// <summary>m/s² al arrancar agachado (arranque pesado). 0 = igual que parado.</summary>
+        public float CrouchAcceleration;
+        /// <summary>Arrancando casi quieto hacia otro lado, primero gira el cuerpo en el lugar a esta velocidad (grados/s). 0 = no.</summary>
+        public float TurnInPlaceSpeed;
+        /// <summary>Gira en el lugar mientras le falten más de estos grados para mirar hacia donde va.</summary>
+        public float TurnInPlaceAngle;
+        /// <summary>Por debajo de esta velocidad (m/s) cuenta como "casi quieto".</summary>
+        public float TurnInPlaceBelowSpeed;
+
         public float JumpSpeed;
         public float Gravity;
         public float MaxFallSpeed;

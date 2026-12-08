@@ -25,11 +25,14 @@ namespace Litoral.Simulation.Characters
             state.Aiming = input.Aim;
 
             Vec3 wishDirection = WishDirection(input, out float wishAmount);
-            state.Gait = ChooseGait(state, input, wishAmount);
-            float targetSpeed = SpeedFor(state.Gait, tuning) * wishAmount;
+            float fromLook = AngleFromLook(input);
+            state.Gait = ChooseGait(state, input, wishAmount, fromLook, tuning);
+            float targetSpeed = SpeedFor(state.Gait, tuning) * wishAmount * DirectionFactor(state.Gait, fromLook, tuning);
+            bool turnInPlace = TurnsInPlace(state, input, wishDirection, wishAmount, tuning);
+            if (turnInPlace) targetSpeed = 0f;
 
             UpdateHorizontalVelocity(state, wishDirection * targetSpeed, tuning, deltaTime);
-            UpdateFacing(state, input, wishDirection, wishAmount, tuning, deltaTime);
+            UpdateFacing(state, input, wishDirection, wishAmount, turnInPlace, tuning, deltaTime);
             // Si saltar sirvió para pararse, en este tick no salta.
             UpdateVerticalVelocity(state, input.JumpPressed && !stoodUp, tuning, deltaTime);
 
@@ -93,14 +96,43 @@ namespace Litoral.Simulation.Characters
             return Angles.RotateByHeading(x / length, z / length, input.LookYaw);
         }
 
-        private static Gait ChooseGait(CharacterState state, in CharacterInput input, float wishAmount)
+        /// <summary>Grados entre hacia donde se quiere ir y hacia donde mira la cámara (0 = adelante, 180 = hacia la cámara).</summary>
+        private static float AngleFromLook(in CharacterInput input)
+        {
+            float x = Clamp(input.MoveRight, -1f, 1f);
+            float z = Clamp(input.MoveForward, -1f, 1f);
+            if (x * x + z * z < MoveDeadZone * MoveDeadZone) return 0f;
+            return MathF.Abs(Angles.HeadingOf(x, z));
+        }
+
+        private static Gait ChooseGait(CharacterState state, in CharacterInput input, float wishAmount, float fromLook,
+            MovementTuning tuning)
         {
             if (wishAmount <= 0f) return Gait.Still;
             if (state.Stance == Stance.Crouching) return Gait.Crouch;
             if (input.Aim) return Gait.AimWalk;
             if (input.Walk) return Gait.Walk;
-            if (input.Sprint) return Gait.Sprint;
+            // Correr es solo hacia adelante: de costado o para atrás, Shift no hace nada.
+            if (input.Sprint && (tuning.SprintMaxAngle <= 0f || fromLook <= tuning.SprintMaxAngle + 0.5f)) return Gait.Sprint;
             return Gait.Jog;
+        }
+
+        /// <summary>Hacia la cámara se va más lento: igual hasta 90°, baja parejo hasta <see cref="MovementTuning.BackwardFactor"/> a 135° o más.</summary>
+        private static float DirectionFactor(Gait gait, float fromLook, MovementTuning tuning)
+        {
+            if (tuning.BackwardFactor <= 0f || gait == Gait.AimWalk || fromLook <= 90f) return 1f;
+            float t = MathF.Min((fromLook - 90f) / 45f, 1f);
+            return 1f + (tuning.BackwardFactor - 1f) * t;
+        }
+
+        /// <summary>Casi quieto y con el cuerpo mirando para otro lado: primero gira, después arranca.</summary>
+        private static bool TurnsInPlace(CharacterState state, in CharacterInput input, Vec3 wishDirection, float wishAmount,
+            MovementTuning tuning)
+        {
+            if (tuning.TurnInPlaceSpeed <= 0f || wishAmount <= 0f || input.Aim || !state.Grounded) return false;
+            if (state.HorizontalSpeed > tuning.TurnInPlaceBelowSpeed) return false;
+            float heading = Angles.HeadingOf(wishDirection.X, wishDirection.Z);
+            return MathF.Abs(Angles.Delta(state.FacingYaw, heading)) > tuning.TurnInPlaceAngle;
         }
 
         private static float SpeedFor(Gait gait, MovementTuning tuning)
@@ -123,6 +155,7 @@ namespace Litoral.Simulation.Characters
             float rate;
             if (!state.Grounded) rate = tuning.AirAcceleration;
             else if (targetVelocity.HorizontalLength < current.HorizontalLength) rate = tuning.GroundDeceleration;
+            else if (state.Stance == Stance.Crouching && tuning.CrouchAcceleration > 0f) rate = tuning.CrouchAcceleration;
             else rate = tuning.GroundAcceleration;
 
             Vec3 next = Vec3.MoveTowards(current, targetVelocity, rate * deltaTime);
@@ -130,9 +163,9 @@ namespace Litoral.Simulation.Characters
         }
 
         private static void UpdateFacing(CharacterState state, in CharacterInput input, Vec3 wishDirection,
-            float wishAmount, MovementTuning tuning, float deltaTime)
+            float wishAmount, bool turnInPlace, MovementTuning tuning, float deltaTime)
         {
-            float maxTurn = tuning.TurnSpeed * deltaTime;
+            float maxTurn = (turnInPlace ? tuning.TurnInPlaceSpeed : tuning.TurnSpeed) * deltaTime;
             if (input.Aim)
             {
                 // Apuntando, el cuerpo mira hacia donde mira la cámara y se camina de costado.

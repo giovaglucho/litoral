@@ -123,9 +123,10 @@ namespace Litoral.Client.Heists
             Add("pedir la llave", (s, t) => S().HasKey || t > 5f, (s, t) => Aim(manager), option: 0);
             Walk("ir a la caja fuerte", site.Fixtures[4].Stand.position, aim: manager);
             Add("abrir la caja fuerte", (s, t) => S().Fixtures[4].Opened || t > 10f, (s, t) => Face(P(3.0f, 13.4f)), option: 0);
-            Add("mirar", (s, t) => t >= 1.2f, (s, t) => Face(P(3.0f, 13.4f)));
+            TakeAll("la caja fuerte");
             Walk("ir al gabinete", site.Fixtures[3].Stand.position);
             Add("revisar el gabinete", (s, t) => S().Fixtures[3].Opened || t > 8f, (s, t) => Face(P(0.4f, 9.6f)), option: 0);
+            TakeAll("el gabinete");
             Walk("ir a la puerta del salón", P(1.35f, 8.7f));
             Walk("entrar al salón", P(1.5f, 7.2f));
             Add("apuntar al cliente que huye",
@@ -135,11 +136,12 @@ namespace Litoral.Client.Heists
             Walk("ir a la caja", P(3.6f, 6.6f), aim: cashier);
             Walk("ponerse frente a la caja", site.Fixtures[0].Stand.position);
             Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
+            TakeAll("la caja");
             Walk("rodear el mostrador", P(5.8f, 5.8f));
             Walk("bajar", P(5.8f, 3.9f));
             Walk("ir a la vitrina", site.Fixtures[2].Stand.position);
             Add("romper el vidrio", (s, t) => S().Fixtures[2].Opened || t > 4f, (s, t) => Face(P(0.5f, 3.9f)), option: 0);
-            Add("mirar", (s, t) => t >= 1.0f, (s, t) => Face(P(0.5f, 3.9f)));
+            TakeAll("la vitrina");
             Walk("ir a la puerta", site.FrontDoorInside.position, sprint: true);
             Walk("salir", site.FrontDoorOutside.position, sprint: true);
             Walk("escaparse", P(-62f, -1.6f), sprint: true, until: () => S().Outcome != HeistOutcome.InProgress);
@@ -156,6 +158,7 @@ namespace Litoral.Client.Heists
             Walk("rodear el mostrador", P(5.9f, 5.9f));
             Walk("ir a la caja", site.Fixtures[0].Stand.position);
             Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
+            TakeAll("la caja");
             Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
             Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
             Walk("salir", site.FrontDoorOutside.position, sprint: true);
@@ -174,6 +177,7 @@ namespace Litoral.Client.Heists
             Walk("rodear el mostrador", P(5.9f, 5.9f));
             Walk("ir a la caja", site.Fixtures[0].Stand.position);
             Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
+            TakeAll("la caja");
             Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
             Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
             Walk("salir", site.FrontDoorOutside.position, sprint: true);
@@ -234,6 +238,7 @@ namespace Litoral.Client.Heists
             Walk("rodear el mostrador", P(5.9f, 5.9f));
             Walk("ir a la caja", site.Fixtures[0].Stand.position);
             Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
+            TakeAll("la caja");
             Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
             Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
             Walk("salir", site.FrontDoorOutside.position, sprint: true);
@@ -350,6 +355,13 @@ namespace Litoral.Client.Heists
             Add("final", (s, t) => t >= 4.5f, (s, t) => Face(fence.VanPosition), begin: () => fence.CollectOverride = false);
         }
 
+        /// <summary>Espera a que se revele todo, "Tomar todo", espera a que pase a la mochila y cierra.</summary>
+        private void TakeAll(string what)
+        {
+            Press("tomar todo de " + what, "Tomar todo");
+            Press("cerrar " + what, "Cerrar");
+        }
+
         private void Pause(float seconds) => Add("pausa", (s, t) => t >= seconds, (s, t) => Look());
 
         /// <summary>Paso de la demo: arrastrar un objeto de una grilla a otra (se ve el arrastre en pantalla).</summary>
@@ -359,6 +371,7 @@ namespace Litoral.Client.Heists
         private void MoveItem(string name, Func<GridInventory> from, Func<string> itemName, Func<GridInventory> to, int x, int y,
             bool rotated = false)
         {
+            WaitInventory();
             Add(name, (s, t) => t >= 0.2f && !inventory.DemoBusy, (s, t) => Look(), begin: () =>
             {
                 GridInventory grid = from();
@@ -380,8 +393,14 @@ namespace Litoral.Client.Heists
             });
         }
 
-        private void Press(string name, string button) =>
+        private void Press(string name, string button)
+        {
+            WaitInventory();
             Add(name, (s, t) => t >= 0.2f && !inventory.DemoBusy, (s, t) => Look(), begin: () => inventory.DemoPress(button));
+        }
+
+        /// <summary>Espera a que la ventana esté libre (revelado, fila o arrastre en curso) antes de tocarla.</summary>
+        private void WaitInventory() => Add("esperar", (s, t) => t >= 0.1f && !inventory.DemoBusy, (s, t) => Look());
 
         private void Walk(string name, Vector3 target, bool sprint = false, Vector3? aim = null, Func<bool> until = null) =>
             Add(name, (s, t) => Reached(s, target) || (until != null && until()) || t > 25f,

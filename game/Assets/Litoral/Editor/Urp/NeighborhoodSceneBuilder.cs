@@ -144,7 +144,10 @@ namespace Litoral.Editor.Urp
             var stationDoor = new GameObject("Comisaria (puerta)").transform;
             stationDoor.position = Mark(neighborhood, "Comisaria").position;
             AudioSource alarm = Sound("Timbre de alarma", kiosk.PanelLamp.transform, true, 3f, 80f);
-            AudioSource siren = Sound("Sirena", null, true, 10f, 180f);
+            // MB.3: sirena más suave (el supervisor la encontraba molesta): se oye cerca y se apaga con la distancia.
+            AudioSource siren = Sound("Sirena", null, true, 6f, 140f);
+            siren.volume = 0.45f;
+            siren.dopplerLevel = 0f;
             AudioSource click = Sound("Clic", null, false, 1f, 10f);
             click.spatialBlend = 0f;
             AudioSource crash = Sound("Golpe", null, false, 1f, 10f);
@@ -217,6 +220,24 @@ namespace Litoral.Editor.Urp
             Wire(bigMap, ("player", character), ("keyboard", keyboard), ("neighborhood", neighborhood.transform), ("heist", heist),
                 ("heistSettings", heistSettings), ("fence", fence), ("bank", bank), ("police", police), ("streets", policeSettings),
                 ("trash", trash), ("trashSettings", trashSettings));
+            // MB.1: herramientas de prueba (teletransporte desde el mapa y vuelo con V)
+            // MB.3: poses del jugador durante las acciones
+            var actionPose = new GameObject("Poses del jugador").AddComponent<Litoral.Client.Heists.PlayerActionPose>();
+            Wire(actionPose, ("player", character), ("heist", heist), ("roles", roles));
+            // MB.3: pasos, aterrizaje y vidrio con sonidos grabados (Kenney, CC0)
+            AudioSource stepSource = Sound("Pasos", character.transform, false, 1f, 10f);
+            stepSource.spatialBlend = 0f;
+            var footsteps = stepSource.gameObject.AddComponent<Footsteps>();
+            Wire(footsteps, ("character", character), ("source", stepSource));
+            WireArray(footsteps, "steps", KenneyClips("footstep_concrete"));
+            WireArray(footsteps, "landings", KenneyClips("impactSoft_heavy"));
+            WireArray(heist, "glassClips", KenneyClips("impactGlass_heavy"));
+            var testTools = new GameObject("Herramientas de prueba").AddComponent<Litoral.Client.Pruebas.TestTools>();
+            Wire(testTools, ("player", character), ("keyboard", keyboard), ("monitor", monitor), ("map", bigMap));
+            var movementTrial = new GameObject("Prueba de movimiento").AddComponent<Litoral.Client.Pruebas.MovementTrial>();
+            Wire(movementTrial, ("character", character), ("shoulderCamera", shoulderCamera), ("monitor", monitor));
+            var testToolsDemo = new GameObject("Demo de las herramientas de prueba").AddComponent<Litoral.Client.Pruebas.TestToolsDemo>();
+            Wire(testToolsDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("monitor", monitor), ("map", bigMap), ("tools", testTools));
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
             Wire(hud, ("keyboard", keyboard));
             // H2.8: la pantalla de juego según la maqueta (GDD §17)
@@ -498,6 +519,21 @@ namespace Litoral.Editor.Urp
             property.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private const string KenneySounds = "Assets/Litoral/Art/Terceros/Kenney/ImpactSounds/";
+
+        /// <summary>Las cinco variantes de un sonido de Kenney Impact Sounds (nombre_000 a nombre_004).</summary>
+        private static Object[] KenneyClips(string name)
+        {
+            var clips = new System.Collections.Generic.List<Object>();
+            for (int i = 0; i < 5; i++)
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{KenneySounds}{name}_{i:000}.ogg");
+                if (clip != null) clips.Add(clip);
+            }
+            if (clips.Count == 0) Debug.LogWarning("[Litoral] No encontré los sonidos " + name);
+            return clips.ToArray();
         }
 
         private static AudioSource Sound(string name, Transform parent, bool loop, float min, float max)

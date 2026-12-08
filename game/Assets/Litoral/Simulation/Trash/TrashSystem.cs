@@ -159,7 +159,7 @@ namespace Litoral.Simulation.Trash
         }
 
         /// <summary>Nombre del efectivo en la grilla (pasa directo a la plata encima al revelarse).</summary>
-        public const string CashName = "Efectivo";
+        public const string CashName = LootItem.CashName;
 
         private static int Nearest(TrashState state, Vec3 position, float radius)
         {

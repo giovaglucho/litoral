@@ -4,7 +4,7 @@ namespace Litoral.Client.Heists
 {
     /// <summary>
     /// Cómo se ve un mueble o una puerta del golpe: una pieza que se desliza o gira al abrirse (cajón, puerta,
-    /// hoja de la caja fuerte), un vidrio que desaparece al romperse y un contenido que se vacía.
+    /// hoja de la caja fuerte), un vidrio que estalla en pedazos al romperse y un contenido que se vacía.
     /// La simulación decide; esto solo dibuja.
     /// </summary>
     public sealed class FixtureView : MonoBehaviour
@@ -22,6 +22,7 @@ namespace Litoral.Client.Heists
         private Vector3 closedPosition;
         private Quaternion closedRotation;
         private bool stored;
+        private readonly GlassShatter shatter = new GlassShatter();
 
         /// <summary>0 = cerrado, 1 = abierto; la acción en curso lo entreabre un poco.</summary>
         public float Openness { get; set; }
@@ -43,6 +44,8 @@ namespace Litoral.Client.Heists
             Openness = 0f;
             Emptied = false;
             Smashed = false;
+            shatter.Clear();
+            if (Glass != null) Glass.SetActive(true);
             if (Moving != null && stored)
             {
                 Moving.localPosition = closedPosition;
@@ -62,10 +65,17 @@ namespace Litoral.Client.Heists
                     closedRotation * Quaternion.Euler(OpenEuler * Openness), k);
             }
             Apply();
+            shatter.Update(Time.deltaTime);
         }
 
         private void Apply()
         {
+            // MB.3: el vidrio estalla en pedazos (lejos de quien golpea: la cámara está detrás del ladrón).
+            if (Glass != null && Smashed && Glass.activeSelf && !shatter.Active)
+            {
+                Vector3 from = Camera.main != null ? Camera.main.transform.position : transform.position - transform.forward;
+                shatter.Shatter(Glass, from, name.GetHashCode() ^ Time.frameCount);
+            }
             if (Glass != null && Glass.activeSelf == Smashed) Glass.SetActive(!Smashed);
             if (Contents != null && Contents.activeSelf == Emptied) Contents.SetActive(!Emptied);
             if (Blocker != null && Blocker.enabled == Openness > 0.5f) Blocker.enabled = Openness <= 0.5f;

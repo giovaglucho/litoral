@@ -13,16 +13,24 @@ MonoBehaviour:
   m_Name: MovimientoAPie
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Characters.MovementSettings
   WalkSpeed: 1.5
-  JogSpeed: 4.6
-  SprintSpeed: 7
-  CrouchSpeed: 1.3
+  JogSpeed: 4
+  SprintSpeed: 5.9
+  CrouchSpeed: 2.8
   AimWalkSpeed: 2
-  GroundAcceleration: 22
-  GroundDeceleration: 26
+  GroundAcceleration: 16
+  GroundDeceleration: 15
   AirAcceleration: 4
   TurnSpeed: 600
-  JumpSpeed: 5.4
-  Gravity: 18
+  SprintMaxAngle: 45
+  BackwardFactor: 0.85
+  CrouchAcceleration: 2.8
+  TurnInPlaceSpeed: 420
+  TurnInPlaceAngle: 30
+  TurnInPlaceBelowSpeed: 0.5
+  LandingSeconds: 0.3
+  LandingCameraDip: 0.12
+  JumpSpeed: 3.8
+  Gravity: 12.3
   MaxFallSpeed: 40
   GroundStickSpeed: 2
   StandingHeight: 1.8

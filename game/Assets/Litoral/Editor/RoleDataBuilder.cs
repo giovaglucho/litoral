@@ -20,7 +20,7 @@ namespace Litoral.Editor
             EditorFolders.Ensure("Assets/Litoral/Data/Roles");
             settings = ScriptableObject.CreateInstance<RoleSettings>();
             // Valores iniciales propios: ponérselo lleva un momento (se nota y se puede interrumpir).
-            settings.MaskOnSeconds = 1.6f;
+            settings.MaskOnSeconds = 3f;      // MB.3: con animación, como en el género
             settings.MaskOffSeconds = 1.0f;
             settings.CancelSpeed = 0.6f;
             AssetDatabase.CreateAsset(settings, AssetPath);

@@ -20,19 +20,30 @@ namespace Litoral.Client.Robo
             return Make("Alarma", data);
         }
 
-        /// <summary>Sirena de patrullero: sube y baja, en bucle de 2 s.</summary>
+        /// <summary>
+        /// Sirena de patrullero: sube y baja despacio (ciclo de 3 s), grave y redonda (MB.3: la anterior era
+        /// aguda y chillona). Un poco de vibrato y un filtro suave le sacan lo electrónico.
+        /// </summary>
         public static AudioClip Siren()
         {
-            var data = new float[Rate * 2];
+            const float cycle = 3f;
+            var data = new float[(int)(Rate * cycle)];
+            float Freq(float t) => Mathf.Lerp(520f, 900f, 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * t / cycle))
+                * (1f + 0.006f * Mathf.Sin(2f * Mathf.PI * 5.5f * t));
+            // Ajuste mínimo del tono para que la vuelta cierre justa y el bucle no haga clic.
+            double total = 0;
+            for (int i = 0; i < data.Length; i++) total += 2.0 * Mathf.PI * Freq(i / (float)Rate) / Rate;
+            double fit = System.Math.Round(total / (2.0 * System.Math.PI)) * 2.0 * System.Math.PI / total;
             double phase = 0;
+            float low = 0f;
             for (int i = 0; i < data.Length; i++)
             {
                 float t = i / (float)Rate;
-                float sweep = 0.5f - 0.5f * Mathf.Cos(Mathf.PI * t);
-                float freq = Mathf.Lerp(650f, 1350f, sweep);
-                phase += 2.0 * Mathf.PI * freq / Rate;
-                float s = Mathf.Sin((float)phase);
-                data[i] = 0.3f * (s + 0.3f * Mathf.Sin((float)phase * 2f));
+                phase += fit * 2.0 * Mathf.PI * Freq(t) / Rate;
+                float p = (float)phase;
+                float s = Mathf.Sin(p) + 0.18f * Mathf.Sin(2f * p) + 0.06f * Mathf.Sin(3f * p);
+                low += (s - low) * 0.35f;
+                data[i] = 0.16f * low;
             }
             return Make("Sirena", data);
         }

@@ -37,6 +37,14 @@ namespace Litoral.Editor
         public const string JumpStartClip = "Jump_Start";
         public const string JumpLoopClip = "Jump_Loop";
         public const string JumpLandClip = "Jump_Land";
+        /// <summary>Jump_Start recortado desde el despegue (MB.3: el salto sale al instante, sin agacharse antes).</summary>
+        public const string JumpTakeoffClip = "Jump_Start_Despegue";
+        /// <summary>Cuánto del impulso se usa desde el despegue; después sigue la pose del aire.</summary>
+        private const float TakeoffClipSeconds = 0.45f;
+        // MB.3: poses durante las acciones (pocas y genéricas, como en el género).
+        public const string KneelClip = "Fixing_Kneeling";
+        public const string PunchClip = "Punch_Cross";
+        public const string InteractClip = "Interact";
 
         /// <summary>Velocidades naturales medidas de las animaciones (m/s), para el driver.</summary>
         public static readonly Dictionary<string, float> NaturalSpeeds = new Dictionary<string, float>();
@@ -71,7 +79,7 @@ namespace Litoral.Editor
             {
                 // "Armature|Idle_Loop" → "Idle_Loop"
                 clip.name = clip.name.Substring(clip.name.LastIndexOf('|') + 1);
-                clip.loopTime = clip.name.EndsWith("_Loop");
+                clip.loopTime = clip.name.EndsWith("_Loop") || clip.name == KneelClip || clip.name == InteractClip;
                 // Giro y altura quedan en la pose; el avance (XZ) se extrae como movimiento de raíz,
                 // que no se aplica: el personaje lo mueve la simulación.
                 clip.lockRootRotation = true;
@@ -83,6 +91,55 @@ namespace Litoral.Editor
             }
             importer.clipAnimations = clips;
             importer.SaveAndReimport();
+
+            // Recorte del impulso del salto: desde que la cadera vuelve a la altura de parado después de agacharse.
+            AnimationClip start = AssetDatabase.LoadAllAssetsAtPath(AnimationsPath).OfType<AnimationClip>().First(c => c.name == JumpStartClip);
+            float takeoff = TakeoffTime(start);
+            ModelImporterClipAnimation source = clips.First(c => c.name == JumpStartClip);
+            float rate = importer.importedTakeInfos.First(t => t.name.EndsWith(JumpStartClip)).sampleRate;
+            var trimmed = new ModelImporterClipAnimation
+            {
+                takeName = source.takeName,
+                name = JumpTakeoffClip,
+                firstFrame = source.firstFrame + takeoff * rate,
+                lastFrame = Mathf.Min(source.lastFrame, source.firstFrame + (takeoff + TakeoffClipSeconds) * rate),
+                loopTime = false,
+                lockRootRotation = true, keepOriginalOrientation = true,
+                lockRootHeightY = true, keepOriginalPositionY = true,
+                lockRootPositionXZ = false, keepOriginalPositionXZ = true,
+            };
+            importer.clipAnimations = clips.Append(trimmed).ToArray();
+            importer.SaveAndReimport();
+            Debug.Log($"[Litoral] Salto: {JumpStartClip} dura {start.length:0.00} s; despega a los {takeoff:0.00} s y se usa desde ahí ({JumpTakeoffClip}, {Mathf.Min(start.length - takeoff, TakeoffClipSeconds):0.00} s)");
+        }
+
+        /// <summary>
+        /// Segundo del despegue: el clip arranca agachado y se estira; el despegue es cuando la cadera llega al 90 % de
+        /// la extensión. Lo de antes (agacharse para tomar impulso) no va: en el juego el salto sale al instante.
+        /// </summary>
+        private static float TakeoffTime(AnimationClip clip)
+        {
+            EditorCurveBinding binding = AnimationUtility.GetCurveBindings(clip).FirstOrDefault(b => b.propertyName == "RootT.y");
+            AnimationCurve curve = binding.propertyName == null ? null : AnimationUtility.GetEditorCurve(clip, binding);
+            if (curve == null)
+            {
+                Debug.LogWarning("[Litoral] Salto: no encontré la curva de la cadera; se usa el clip entero");
+                return 0f;
+            }
+            const float step = 1f / 120f;
+            float lowest = float.MaxValue, lowestAt = 0f, highest = float.MinValue;
+            for (float t = 0f; t <= clip.length; t += step)
+            {
+                float y = curve.Evaluate(t);
+                if (y < lowest) { lowest = y; lowestAt = t; }
+            }
+            for (float t = lowestAt; t <= clip.length; t += step) highest = Mathf.Max(highest, curve.Evaluate(t));
+            float threshold = lowest + 0.9f * (highest - lowest);
+            for (float t = lowestAt; t <= clip.length; t += step)
+            {
+                if (curve.Evaluate(t) >= threshold) return t;
+            }
+            return lowestAt;
         }
 
         private static Dictionary<string, AnimationClip> LoadClips()
@@ -92,7 +149,7 @@ namespace Litoral.Editor
                 .Where(c => !c.name.StartsWith("__preview__"))
                 .ToDictionary(c => c.name);
             foreach (string name in new[] { IdleClip, WalkClip, JogClip, SprintClip, CrouchIdleClip, CrouchWalkClip,
-                         JumpStartClip, JumpLoopClip, JumpLandClip })
+                         JumpStartClip, JumpTakeoffClip, JumpLoopClip, JumpLandClip, KneelClip, PunchClip, InteractClip })
             {
                 if (!clips.ContainsKey(name))
                 {
@@ -126,7 +183,7 @@ namespace Litoral.Editor
                 (clips[SprintClip], NaturalSpeeds[SprintClip]));
             AnimatorState crouch = AddBlendState(controller, machine, "Agachado", new Vector3(300, 120),
                 (clips[CrouchIdleClip], 0f), (clips[CrouchWalkClip], NaturalSpeeds[CrouchWalkClip]));
-            AnimatorState jumpStart = AddState(machine, "Salto", clips[JumpStartClip], new Vector3(600, -80));
+            AnimatorState jumpStart = AddState(machine, "Salto", clips[JumpTakeoffClip], new Vector3(600, -80));
             AnimatorState air = AddState(machine, "Aire", clips[JumpLoopClip], new Vector3(600, 40));
             AnimatorState land = AddState(machine, "Aterrizaje", clips[JumpLandClip], new Vector3(600, 160));
             machine.defaultState = locomotion;
@@ -148,18 +205,48 @@ namespace Litoral.Editor
             Transition(crouch, air, 0.15f).AddCondition(AnimatorConditionMode.If, 0, "EnElAire");
             Transition(air, land, 0.05f).AddCondition(AnimatorConditionMode.IfNot, 0, "EnElAire");
 
-            AnimatorStateTransition landToMove = Transition(land, locomotion, 0.15f);
-            landToMove.AddCondition(AnimatorConditionMode.Greater, 1.2f, "Velocidad");
-            AnimatorStateTransition landDone = Transition(land, locomotion, 0.2f);
+            // MB.3: la hundida al caer dura lo que dicen los datos (LandingSeconds), también corriendo.
+            float landingSeconds = MovementDataBuilder.GetOrCreate().LandingSeconds;
+            AnimationClip landClip = clips[JumpLandClip];
+            float landExit = landingSeconds > 0f ? Mathf.Clamp(landingSeconds / landClip.length, 0.05f, 0.95f) : 0.6f;
+            AnimatorStateTransition landDone = Transition(land, locomotion, 0.12f);
             landDone.hasExitTime = true;
-            landDone.exitTime = 0.6f;
+            landDone.exitTime = landExit;
+            Debug.Log($"[Litoral] Aterrizaje: {JumpLandClip} dura {landClip.length:0.00} s; vuelve a correr a los {landExit * landClip.length:0.00} s");
             Transition(land, crouch, 0.15f).AddCondition(AnimatorConditionMode.If, 0, "Agachado");
 
+            AddActionPoses(controller, machine, locomotion, clips);
             AddHandsUpLayer(controller);
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        /// <summary>
+        /// Poses durante las acciones (parámetro entero "Accion", ver <see cref="Litoral.Client.Characters.ActionPose"/>):
+        /// 1 en cuclillas, 2 arrodillado, 3 golpe, 4 manipular con las manos adelante. 0 vuelve a moverse.
+        /// </summary>
+        private static void AddActionPoses(AnimatorController controller, AnimatorStateMachine machine, AnimatorState locomotion,
+            Dictionary<string, AnimationClip> clips)
+        {
+            controller.AddParameter(Litoral.Client.Characters.ActionPose.Parameter, AnimatorControllerParameterType.Int);
+            (int pose, string name, string clip)[] poses =
+            {
+                ((int)Litoral.Client.Characters.ActionPoseKind.Squat, "Cuclillas", CrouchIdleClip),
+                ((int)Litoral.Client.Characters.ActionPoseKind.Kneel, "Arrodillado", KneelClip),
+                ((int)Litoral.Client.Characters.ActionPoseKind.Strike, "Golpe", PunchClip),
+                ((int)Litoral.Client.Characters.ActionPoseKind.Handle, "Manipular", InteractClip),
+            };
+            for (int i = 0; i < poses.Length; i++)
+            {
+                AnimatorState state = AddState(machine, poses[i].name, clips[poses[i].clip], new Vector3(0, 260 + i * 70));
+                AnimatorStateTransition enter = machine.AddAnyStateTransition(state);
+                enter.duration = 0.15f;
+                enter.canTransitionToSelf = false;
+                enter.AddCondition(AnimatorConditionMode.Equals, poses[i].pose, Litoral.Client.Characters.ActionPose.Parameter);
+                Transition(state, locomotion, 0.2f).AddCondition(AnimatorConditionMode.NotEqual, poses[i].pose, Litoral.Client.Characters.ActionPose.Parameter);
+            }
         }
 
         public const string HandsUpLayer = "Brazos";

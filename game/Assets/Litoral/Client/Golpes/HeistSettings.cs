@@ -72,6 +72,8 @@ namespace Litoral.Client.Heists
         [Tooltip("s")] public float CaseSmashSeconds;
         [Tooltip("s")] public float CasePickSeconds;
         [Tooltip("s")] public float CabinetSeconds;
+        [Tooltip("s por objeto al pasarlo de un mueble a la mochila")] public float TakeItemSeconds;
+        [Tooltip("s por cosa al revelar lo que hay en un mueble recién abierto")] public float RevealItemSeconds;
         [Tooltip("s")] public float SafeKeySeconds;
         [Tooltip("s")] public float AskKeySeconds;
 
@@ -118,6 +120,8 @@ namespace Litoral.Client.Heists
             CaseSmashSeconds = CaseSmashSeconds,
             CasePickSeconds = CasePickSeconds,
             CabinetSeconds = CabinetSeconds,
+            TakeItemSeconds = TakeItemSeconds,
+            RevealItemSeconds = RevealItemSeconds,
             SafeKeySeconds = SafeKeySeconds,
             AskKeySeconds = AskKeySeconds,
         };

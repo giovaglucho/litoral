@@ -16,11 +16,13 @@ namespace Litoral.Client.Options
         private const string InvertKey = "opciones.invertir";
         private const string SensitivityKey = "opciones.sensibilidad";
         private const string QuickKey = "opciones.unclic";
+        private const string TestKey = "opciones.pruebas";
 
         private static bool loaded;
         private static bool invertY;
         private static float sensitivity = 1f;
         private static bool quickTransfer;
+        private static bool testTools;
 
         /// <summary>Invertir el mouse (eje vertical): subir el mouse mira para abajo.</summary>
         public static bool InvertY
@@ -49,6 +51,13 @@ namespace Litoral.Client.Options
             set { Load(); quickTransfer = value; PlayerPrefs.SetInt(QuickKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>Herramientas de prueba: doble clic en el mapa te lleva ahí y V vuela.</summary>
+        public static bool TestTools
+        {
+            get { Load(); return testTools; }
+            set { Load(); testTools = value; PlayerPrefs.SetInt(TestKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         private static void Load()
         {
             if (loaded) return;
@@ -56,6 +65,8 @@ namespace Litoral.Client.Options
             invertY = PlayerPrefs.GetInt(InvertKey, 0) == 1;
             sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityKey, 1f), MinSensitivity, MaxSensitivity);
             quickTransfer = PlayerPrefs.GetInt(QuickKey, 0) == 1;
+            testTools = PlayerPrefs.GetInt(TestKey, 0) == 1;
+            if (CommandLine.Has("-modo-prueba")) testTools = true;
             // Para las demos grabadas: arrancar con el mouse invertido sin tocar lo guardado.
             if (CommandLine.Has("-invertir-mouse")) invertY = true;
         }

@@ -21,16 +21,25 @@ namespace Litoral.Editor
             settings = ScriptableObject.CreateInstance<MovementSettings>();
             // Valores iniciales propios de Litoral (se ajustan después en el asset).
             settings.WalkSpeed = 1.5f;
-            settings.JogSpeed = 4.6f;
-            settings.SprintSpeed = 7f;
-            settings.CrouchSpeed = 1.3f;
+            settings.JogSpeed = 4f;
+            settings.SprintSpeed = 5.9f;
+            settings.CrouchSpeed = 2.8f;
             settings.AimWalkSpeed = 2f;
-            settings.GroundAcceleration = 22f;
-            settings.GroundDeceleration = 26f;
+            settings.GroundAcceleration = 16f;
+            settings.GroundDeceleration = 15f;
             settings.AirAcceleration = 4f;
             settings.TurnSpeed = 600f;
-            settings.JumpSpeed = 5.4f;
-            settings.Gravity = 18f;
+            // MB.3: medido jugando un juego del género (sesión 12), adaptado.
+            settings.SprintMaxAngle = 45f;
+            settings.BackwardFactor = 0.85f;
+            settings.CrouchAcceleration = 2.8f;
+            settings.TurnInPlaceSpeed = 420f;
+            settings.TurnInPlaceAngle = 30f;
+            settings.TurnInPlaceBelowSpeed = 0.5f;
+            settings.LandingSeconds = 0.3f;
+            settings.LandingCameraDip = 0.12f;
+            settings.JumpSpeed = 3.8f;
+            settings.Gravity = 12.3f;
             settings.MaxFallSpeed = 40f;
             settings.GroundStickSpeed = 2f;
             settings.StandingHeight = 1.8f;

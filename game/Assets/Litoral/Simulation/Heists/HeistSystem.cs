@@ -15,8 +15,8 @@ namespace Litoral.Simulation.Heists
     /// - Clientes: al piso, o salen corriendo a avisar (si se les apunta antes de salir, se tiran al piso).
     /// - Muebles: caja, vitrinas (romper el vidrio dispara la alarma; forzar la cerradura no), gabinetes y caja
     ///   fuerte (pide la llave, que tiene el encargado: hay que apuntarle y pedírsela).
-    /// - Al abrir un mueble la plata va al bolsillo y los objetos quedan en la grilla del mueble, que se abre en
-    ///   pantalla para pasar a la mochila lo que sirva (GDD §5.6 y §17); después se puede volver a revisar.
+    /// - Al abrir un mueble lo que hay (la plata como "Efectivo") queda tapado en su grilla, que se abre en pantalla y
+    ///   se revela de a uno; se pasa a la mochila lo que sirva, de a uno (GDD §5.6 y §17). Se puede volver a revisar.
     /// - Menú chico junto al objeto con 1 a 3 acciones; cada acción se mantiene (Iniciar → Completar / Cancelar).
     /// - Cuando alguien avisa, el golpe queda denunciado (la policía IA, <c>PoliceSystem</c>, va al lugar); el ladrón
     ///   se escapa alejándose sin policía encima, o lo arrestan (<see cref="RobberArrested"/>) y pierde lo que lleva.
@@ -48,6 +48,8 @@ namespace Litoral.Simulation.Heists
             BuildMenu(state, thief, isRobber, tuning, layout);
             UpdateAction(state, thief, input, bag, tuning, layout, deltaTime);
             UpdateBrowsing(state, thief, tuning, layout);
+            UpdateReveal(state, tuning, deltaTime);
+            UpdateTaking(state, bag, tuning, deltaTime);
             UpdateAlarm(state, tuning, deltaTime);
             UpdateOutcome(state, thief, input, tuning, layout);
         }
@@ -380,6 +382,7 @@ namespace Litoral.Simulation.Heists
             runtime.Opened = true;
             LootContents loot = LootRoller.Roll(spec.Loot, state.Random);
             runtime.Contents = new GridInventory(spec.GridWidth, spec.GridHeight);
+            if (loot.Cash > 0) runtime.Contents.TryAutoPlace(new LootItem(LootItem.CashName, loot.Cash));
             foreach (LootItem item in loot.Items) runtime.Contents.TryAutoPlace(item);
             if (layout.BonusItems.Count > 0 && state.ExtraLootChance > 0f && state.Random.NextDouble() < state.ExtraLootChance)
             {
@@ -390,8 +393,11 @@ namespace Litoral.Simulation.Heists
                     state.Events.Add(HeistEvent.BonusLoot);
                 }
             }
-            bag.AddCash(loot.Cash);
-            state.TakenValue += loot.Cash;
+            // Todo tapado: se revela de arriba abajo y de izquierda a derecha.
+            runtime.Hidden.Clear();
+            runtime.Hidden.AddRange(runtime.Contents.Items);
+            runtime.Hidden.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
+            state.RevealTimer = 0f;
             state.LastLoot = loot;
             state.LastLootFixture = fixture;
             state.Events.Add(HeistEvent.LootTaken);
@@ -408,6 +414,9 @@ namespace Litoral.Simulation.Heists
         /// <summary>Cierra la grilla del mueble (la pantalla lo pide al cerrar la ventana).</summary>
         public static void CloseContainer(HeistState state)
         {
+            state.Taking.Clear();
+            state.TakeTimer = 0f;
+            state.RevealTimer = 0f;
             if (state.BrowsingFixture < 0) return;
             state.BrowsingFixture = -1;
             state.Events.Add(HeistEvent.ContainerClosed);
@@ -419,6 +428,94 @@ namespace Litoral.Simulation.Heists
             if (state.BrowsingFixture < 0) return;
             Vec3 stand = layout.Fixtures[state.BrowsingFixture].Position;
             if ((thief.Position - stand).HorizontalLength > tuning.InteractDistance * 1.5f) CloseContainer(state);
+        }
+
+        /// <summary>
+        /// Pide pasar un objeto. Del mueble abierto a la mochila entra en la fila (<see cref="HeistTuning.TakeItemSeconds"/>
+        /// cada uno); devolverlo al mueble o acomodarlo es al instante. <paramref name="quick"/>: al primer lugar libre.
+        /// </summary>
+        public static bool RequestMove(HeistState state, GridInventory from, GridItem item, GridInventory to, int x, int y,
+            bool rotated, bool quick)
+        {
+            if (state.BrowsingFixture < 0 || state.Outcome != HeistOutcome.InProgress) return false;
+            GridInventory container = state.Fixtures[state.BrowsingFixture].Contents;
+            if (from == container && state.Fixtures[state.BrowsingFixture].IsHidden(item)) return false;
+            if (from != container || to == container)
+                return quick ? GridInventory.TryQuickMove(from, item, to) : GridInventory.TryMove(from, item, to, x, y, rotated);
+            if (state.Taking.Exists(p => p.Item == item)) return false;
+            state.Taking.Add(new PendingTake { Item = item, To = to, X = x, Y = y, Rotated = rotated, Quick = quick });
+            return true;
+        }
+
+        /// <summary>Cuánto le falta al objeto para pasar: 0 a 1 si se está pasando, 0 si espera en la fila, -1 si no está.</summary>
+        public static float TakeProgress(HeistState state, GridItem item, HeistTuning tuning)
+        {
+            int at = state.Taking.FindIndex(p => p.Item == item);
+            if (at < 0) return -1f;
+            if (at > 0) return 0f;
+            return Math.Clamp(state.TakeTimer / Math.Max(tuning.TakeItemSeconds, 0.01f), 0f, 1f);
+        }
+
+        /// <summary>Lo que falta para revelar la próxima cosa del mueble abierto (0 a 1), o -1 si no queda nada tapado.</summary>
+        public static float RevealProgress(HeistState state, HeistTuning tuning)
+        {
+            if (state.BrowsingFixture < 0 || state.Fixtures[state.BrowsingFixture].Hidden.Count == 0) return -1f;
+            return Math.Clamp(state.RevealTimer / Math.Max(tuning.RevealItemSeconds, 0.01f), 0f, 1f);
+        }
+
+        private static void UpdateReveal(HeistState state, HeistTuning tuning, float deltaTime)
+        {
+            if (state.BrowsingFixture < 0) return;
+            FixtureRuntime fixture = state.Fixtures[state.BrowsingFixture];
+            if (fixture.Hidden.Count == 0)
+            {
+                state.RevealTimer = 0f;
+                return;
+            }
+            state.RevealTimer += deltaTime;
+            float seconds = Math.Max(tuning.RevealItemSeconds, 0f);
+            while (fixture.Hidden.Count > 0 && state.RevealTimer >= seconds)
+            {
+                state.RevealTimer -= seconds;
+                fixture.Hidden.RemoveAt(0);
+                state.Events.Add(HeistEvent.ItemRevealed);
+            }
+            if (fixture.Hidden.Count == 0) state.RevealTimer = 0f;
+        }
+
+        private static void UpdateTaking(HeistState state, Backpack bag, HeistTuning tuning, float deltaTime)
+        {
+            if (state.BrowsingFixture < 0 || state.Taking.Count == 0)
+            {
+                state.Taking.Clear();
+                state.TakeTimer = 0f;
+                return;
+            }
+            GridInventory container = state.Fixtures[state.BrowsingFixture].Contents;
+            state.TakeTimer += deltaTime;
+            while (state.Taking.Count > 0 && state.TakeTimer >= tuning.TakeItemSeconds)
+            {
+                state.TakeTimer -= tuning.TakeItemSeconds;
+                PendingTake take = state.Taking[0];
+                state.Taking.RemoveAt(0);
+                if (take.Item.Item.IsCash && take.To == bag.Grid)
+                {
+                    // El efectivo no ocupa lugar en la mochila: se suma a la plata encima.
+                    if (!container.Remove(take.Item)) continue;
+                    bag.AddCash(take.Item.Value);
+                    state.TakenValue += take.Item.Value;
+                    state.LastCash = take.Item.Value;
+                    state.Events.Add(HeistEvent.CashTaken);
+                    state.Events.Add(HeistEvent.ItemTaken);
+                    continue;
+                }
+                bool moved = take.Quick
+                    ? GridInventory.TryQuickMove(container, take.Item, take.To)
+                    : GridInventory.TryMove(container, take.Item, take.To, take.X, take.Y, take.Rotated)
+                      || GridInventory.TryQuickMove(container, take.Item, take.To);
+                if (moved) state.Events.Add(HeistEvent.ItemTaken);
+            }
+            if (state.Taking.Count == 0) state.TakeTimer = 0f;
         }
 
         /// <summary>

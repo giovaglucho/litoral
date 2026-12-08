@@ -250,5 +250,75 @@ namespace Litoral.Simulation.Tests
             Assert.IsFalse(state.Grounded);
             Assert.AreEqual(-tuning.MaxFallSpeed, state.Velocity.Y, 1e-3f);
         }
+
+        // ------------------------------------------------------------------ MB.3
+
+        private void UseMb3Rules()
+        {
+            tuning.SprintMaxAngle = 45f;
+            tuning.BackwardFactor = 0.85f;
+            tuning.CrouchAcceleration = 1.2f; // tarda 1 s en llegar a CrouchSpeed (1,2)
+            tuning.TurnInPlaceSpeed = 360f;
+            tuning.TurnInPlaceAngle = 30f;
+            tuning.TurnInPlaceBelowSpeed = 0.5f;
+        }
+
+        [Test]
+        public void SprintOnlyCountsGoingForward()
+        {
+            UseMb3Rules();
+            Run(new CharacterInput { MoveRight = 1f, Sprint = true }, 2f);
+            Assert.AreEqual(Gait.Jog, state.Gait, "de costado Shift no hace nada");
+            Assert.AreEqual(tuning.JogSpeed, state.HorizontalSpeed, 1e-3f);
+
+            state = new CharacterState { Grounded = true };
+            Run(new CharacterInput { MoveForward = 1f, MoveRight = 0.9f, Sprint = true }, 2f);
+            Assert.AreEqual(Gait.Sprint, state.Gait, "en diagonal hacia adelante (menos de 45°) corre");
+        }
+
+        [Test]
+        public void GoingTowardsTheCameraIsSlower()
+        {
+            UseMb3Rules();
+            Run(new CharacterInput { MoveForward = -1f, Sprint = true }, 2f);
+            Assert.AreEqual(Gait.Jog, state.Gait);
+            Assert.AreEqual(tuning.JogSpeed * 0.85f, state.HorizontalSpeed, 1e-3f);
+
+            state = new CharacterState { Grounded = true };
+            Run(new CharacterInput { MoveRight = 1f }, 2f);
+            Assert.AreEqual(tuning.JogSpeed, state.HorizontalSpeed, 1e-3f, "de costado va a la velocidad normal");
+        }
+
+        [Test]
+        public void CrouchedStartIsHeavy()
+        {
+            UseMb3Rules();
+            Run(new CharacterInput { CrouchPressed = true }, Dt);
+            Run(Forward(), 0.5f);
+            Assert.Less(state.HorizontalSpeed, tuning.CrouchSpeed * 0.7f, "a medio segundo todavía no llegó");
+            Run(Forward(), 1f);
+            Assert.AreEqual(tuning.CrouchSpeed, state.HorizontalSpeed, 1e-3f);
+        }
+
+        [Test]
+        public void StartingTheOtherWayTurnsFirst()
+        {
+            UseMb3Rules();
+            state.FacingYaw = 180f;
+            Run(Forward(), 0.2f);
+            Assert.AreEqual(0f, state.HorizontalSpeed, 1e-4f, "mientras gira no avanza");
+            Run(Forward(), 0.5f);
+            Assert.Greater(state.HorizontalSpeed, tuning.JogSpeed * 0.9f);
+            Assert.AreEqual(0f, state.FacingYaw, 1f);
+        }
+
+        [Test]
+        public void ReversingWhileJoggingDoesNotStopToTurn()
+        {
+            UseMb3Rules();
+            Run(Forward(), 1f);
+            Run(new CharacterInput { MoveForward = -1f }, 0.5f);
+            Assert.Less(state.Velocity.Z, -tuning.JogSpeed * 0.85f * 0.9f);
+        }
     }
 }

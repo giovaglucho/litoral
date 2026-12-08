@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 488de46e2da724e44aed0abc3e4d144f, type: 3}
   m_Name: Roles
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Roles.RoleSettings
-  MaskOnSeconds: 1.6
+  MaskOnSeconds: 3
   MaskOffSeconds: 1
   CancelSpeed: 0.6

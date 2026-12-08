@@ -19,7 +19,7 @@ namespace Litoral.Editor
             // Valores iniciales propios de Litoral, a ajustar jugando.
             settings.PatrollersByFame = new[] { 1, 2, 2, 3, 3 };
             settings.Officers = 6;
-            settings.SprintSpeed = 7.2f;          // apenas más rápido que el ladrón: hay que cortar la línea de vista
+            settings.SprintSpeed = 6f;            // MB.3: apenas más rápido que el ladrón (5,9): hay que cortar la línea de vista
             settings.ViewDistance = 45f;
             settings.ViewHalfAngle = 60f;
             settings.NoticeDistance = 5f;
@@ -31,7 +31,7 @@ namespace Litoral.Editor
             settings.SearchSeconds = 20f;
             settings.BackupDistance = 160f;
             settings.ArrestDistance = 1.4f;
-            settings.ArrestSeconds = 1f;
+            settings.ArrestSeconds = 2.5f;     // MB.3: esposar lleva 2,5 s con animación
             settings.RadioDelaySeconds = 6f;
             settings.ArrivalDistance = 12f;
             // Calles del barrio de prueba (centro de cada calle; ver tools/blender/barrio_modelo.py).

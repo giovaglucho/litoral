@@ -63,6 +63,14 @@ namespace Litoral.Simulation.Heists
         public int BrowsingFixture = -1;
         /// <summary>Valor de todo lo que se sacó en este golpe.</summary>
         public int TakenValue;
+
+        /// <summary>Objetos esperando para pasar del mueble abierto a la mochila (el primero se está pasando).</summary>
+        public readonly System.Collections.Generic.List<PendingTake> Taking = new System.Collections.Generic.List<PendingTake>();
+        public float TakeTimer;
+        /// <summary>Lo que lleva revelándose la próxima cosa tapada del mueble abierto.</summary>
+        public float RevealTimer;
+        /// <summary>Lo último en efectivo que pasó a la mochila (para el aviso).</summary>
+        public int LastCash;
         /// <summary>Lo que se perdió al ser arrestado.</summary>
         public int LostValue;
 

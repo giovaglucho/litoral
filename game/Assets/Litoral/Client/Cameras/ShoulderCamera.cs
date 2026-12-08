@@ -72,6 +72,8 @@ namespace Litoral.Client.Cameras
         private float followYVelocity;
         private float currentLength = -1f;
         private int blockingMask;
+        private int seenLandings;
+        private float landingTime = -1f;
         private Renderer[] characterRenderers;
         private bool characterHidden;
 
@@ -92,6 +94,31 @@ namespace Litoral.Client.Cameras
             followY = target.transform.position.y;
             blockingMask = CameraLayers.Blocking;
             characterRenderers = target.GetComponentsInChildren<Renderer>();
+        }
+
+        /// <summary>
+        /// Toque de cámara al caer (MB.3): baja y vuelve en el tiempo de la hundida del personaje. Más fuerte cuanto más
+        /// rápido cae (un salto en el lugar llega a ~3,8 m/s; desde 6 m/s, todo).
+        /// </summary>
+        private float LandingDip()
+        {
+            MovementSettings settings = target.Settings;
+            if (settings == null || settings.LandingSeconds <= 0f) return 0f;
+            if (target.Landings != seenLandings)
+            {
+                seenLandings = target.Landings;
+                if (target.LastLandingSpeed > 2f) landingTime = 0f;
+            }
+            if (landingTime < 0f) return 0f;
+            landingTime += Time.deltaTime;
+            float t = landingTime / settings.LandingSeconds;
+            if (t >= 1f)
+            {
+                landingTime = -1f;
+                return 0f;
+            }
+            float strength = Mathf.Clamp01(target.LastLandingSpeed / 6f);
+            return settings.LandingCameraDip * strength * Mathf.Sin(Mathf.PI * t);
         }
 
         private void LateUpdate()
@@ -119,7 +146,7 @@ namespace Litoral.Client.Cameras
             // Al saltar o caer la cámara acompaña con un retraso corto; nunca se queda más de medio metro atrás.
             followY = Mathf.SmoothDamp(followY, feet.y, ref followYVelocity, verticalLag);
             followY = Mathf.Clamp(followY, feet.y - 0.5f, feet.y + 0.5f);
-            Vector3 pivot = new Vector3(feet.x, followY + currentPivotHeight, feet.z);
+            Vector3 pivot = new Vector3(feet.x, followY + currentPivotHeight - LandingDip(), feet.z);
 
             // Distancia y hombro: normal, adentro de un local o apuntando.
             float length = Mathf.Lerp(distance, interiorDistance, interiorBlend);

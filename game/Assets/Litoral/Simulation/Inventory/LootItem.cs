@@ -30,5 +30,10 @@ namespace Litoral.Simulation.Inventory
         public bool Opens { get; }
 
         public bool Stacks => StackLimit > 1;
+
+        /// <summary>Nombre de la plata en una grilla (al llegar a la mochila pasa a la plata encima).</summary>
+        public const string CashName = "Efectivo";
+
+        public bool IsCash => Name == CashName;
     }
 }

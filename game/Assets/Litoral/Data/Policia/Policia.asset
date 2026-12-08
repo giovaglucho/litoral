@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Police.PoliceSettings
   PatrollersByFame: 0100000002000000020000000300000003000000i
   Officers: 6
-  SprintSpeed: 7.2
+  SprintSpeed: 6
   ViewDistance: 45
   ViewHalfAngle: 60
   NoticeDistance: 5
@@ -26,7 +26,7 @@ MonoBehaviour:
   SearchSeconds: 20
   BackupDistance: 160
   ArrestDistance: 1.4
-  ArrestSeconds: 1
+  ArrestSeconds: 2.5
   RadioDelaySeconds: 6
   ArrivalDistance: 12
   StreetXs:

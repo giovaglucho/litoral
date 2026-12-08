@@ -47,6 +47,8 @@ namespace Litoral.Client.Heists
         [SerializeField] private AudioSource alarmSource;
         [SerializeField] private AudioSource clickSource;
         [SerializeField] private AudioSource crashSource;
+        [Tooltip("Vidrio que se rompe (grabado); si no hay, usa el golpe generado")]
+        [SerializeField] private AudioClip[] glassClips = new AudioClip[0];
 
         private HeistTuning tuning;
         private ShopLayout layout;
@@ -234,7 +236,8 @@ namespace Litoral.Client.Heists
                     Say("TENÉS LA LLAVE", "El encargado te dio la llave de la caja fuerte.", true);
                     break;
                 case HeistEvent.CaseSmashed:
-                    crashSource.Play();
+                    if (glassClips.Length > 0) crashSource.PlayOneShot(glassClips[UnityEngine.Random.Range(0, glassClips.Length)], 0.8f);
+                    else crashSource.Play();
                     break;
                 case HeistEvent.BonusLoot:
                     bonusThisTick = true;
@@ -248,9 +251,13 @@ namespace Litoral.Client.Heists
                         Say("¡ALGO MÁS! (POR TU FAMA)", $"Además encontraste: {state.LastBonus.ToLowerInvariant()}. Pasalo a la mochila.", true);
                         break;
                     }
-                    if (loot.Items.Count == 0) Say(loot.Cash > 0 ? "+ " + Money(loot.Cash) : opened, DescribeLoot(loot), true);
-                    else Say(loot.Cash > 0 ? "+ " + Money(loot.Cash) + " EN EFECTIVO" : opened,
-                        "Pasá a la mochila lo que te sirva (arrastrá, o clic derecho).", true);
+                    Say(opened, loot.Items.Count == 0 && loot.Cash == 0
+                        ? DescribeLoot(loot)
+                        : "Se revisa de a uno: pasá a la mochila lo que te sirva (doble clic, arrastrá o clic derecho).", true);
+                    break;
+                case HeistEvent.CashTaken:
+                    clickSource.Play();
+                    Say("+ " + Money(state.LastCash), "Efectivo: va a la plata que llevás encima.", true);
                     break;
                 case HeistEvent.PoliceDispatched:
                     police.Report(layout.FrontDoorInside);

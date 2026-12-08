@@ -211,6 +211,32 @@ namespace Litoral.Client.Police
                 Debug.Log(line.ToString());
             }
             UpdateSiren();
+            UpdateCuffingPose();
+        }
+
+        private ActionPose[] poses;
+
+        /// <summary>MB.3: el policía que está esposando al ladrón lo hace con las manos adelante (2,5 s).</summary>
+        private void UpdateCuffingPose()
+        {
+            if (poses == null)
+            {
+                poses = new ActionPose[officers.Length];
+                for (int i = 0; i < officers.Length; i++) poses[i] = new ActionPose(officers[i].GetComponentInChildren<Animator>(), 0f);
+            }
+            int cuffing = -1;
+            if (Force.ArrestProgress > 0f)
+            {
+                float best = float.PositiveInfinity;
+                Vector3 me = player.transform.position;
+                for (int i = 0; i < Force.Officers.Length && i < officers.Length; i++)
+                {
+                    if (Force.Officers[i].Mode != OfficerMode.Chase) continue;
+                    float distance = (officers[i].transform.position - me).sqrMagnitude;
+                    if (distance < best) { best = distance; cuffing = i; }
+                }
+            }
+            for (int i = 0; i < poses.Length; i++) poses[i].Set(i == cuffing ? ActionPoseKind.Handle : ActionPoseKind.None);
         }
 
         /// <summary>La sirena suena junto al policía que corre (a un aviso o detrás del ladrón) más cercano.</summary>

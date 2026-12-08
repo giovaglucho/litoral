@@ -33,5 +33,11 @@ namespace Litoral.Simulation.Heists
         Escaped,
         Arrested,
         ShopReopened,
+        /// <summary>Un objeto terminó de pasar del mueble a la mochila.</summary>
+        ItemTaken,
+        /// <summary>Se destapó una cosa del mueble abierto.</summary>
+        ItemRevealed,
+        /// <summary>Pasó efectivo del mueble a la mochila (se suma a la plata encima).</summary>
+        CashTaken,
     }
 }

@@ -87,7 +87,7 @@ namespace Litoral.Client.Options
 
         private void DrawOptions()
         {
-            var rect = new Rect((HudKit.W - 560f) / 2f, HudKit.H / 2f - 230f, 560f, 430f);
+            var rect = new Rect((HudKit.W - 560f) / 2f, HudKit.H / 2f - 280f, 560f, 530f);
             HudKit.Panel(rect, HudKit.InkSolid, 14);
             HudKit.Label(new Rect(rect.x + 30f, rect.y + 24f, 400f, 30f), "OPCIONES", HudKit.Text(24, true), HudKit.Cream);
             HudKit.Label(new Rect(rect.x + 30f, rect.y + 56f, 480f, 18f), "Se guardan en esta PC", HudKit.Text(12, false, true), HudKit.CreamDim);
@@ -111,6 +111,12 @@ namespace Litoral.Client.Options
             y += 54f;
             Row(new Rect(x, y, width, 46f), "Barrido", "Mantené G y pasá el mouse por encima de los objetos");
             HudKit.Key(new Rect(x + width - 44f, y + 11f, 30f, 24f), "G", true);
+            y += 66f;
+
+            Section(new Rect(x, y, width, 16f), "PRUEBAS");
+            y += 24f;
+            if (Toggle(new Rect(x, y, width, 46f), "Herramientas de prueba", GameOptions.TestTools ? "Doble clic en el mapa (M) te lleva ahí · V vuela" : "Apagado: se juega normal", GameOptions.TestTools))
+                GameOptions.TestTools = !GameOptions.TestTools;
 
             if (Button(new Rect(rect.x + rect.width - 170f, rect.yMax + 14f, 170f, 40f), "Volver", true)) page = Page.Main;
         }

@@ -407,6 +407,43 @@ namespace Litoral.Editor.Urp
             return false;
         }
 
+        public const string SafeSpotsAsset = "Assets/Litoral/Resources/" + Litoral.Client.Pruebas.SafeSpots.ResourcePath + ".bytes";
+
+        /// <summary>
+        /// Los puntos caminables que caen justo en metros enteros (la auditoría ya probó que ahí entra el cuerpo),
+        /// con el piso más alto de cada uno: el teletransporte de prueba y el fin del vuelo apoyan los pies ahí.
+        /// </summary>
+        private static void WriteSafeSpots(List<Node> nodes)
+        {
+            int perMeter = Mathf.RoundToInt(1f / Cell);
+            int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+            foreach (Node node in nodes)
+            {
+                if (Mod(node.X, perMeter) != 0 || Mod(node.Z, perMeter) != 0) continue;
+                int x = node.X / perMeter, z = node.Z / perMeter;
+                minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x);
+                minZ = Mathf.Min(minZ, z); maxZ = Mathf.Max(maxZ, z);
+            }
+            int width = maxX - minX + 1, depth = maxZ - minZ + 1;
+            var heights = new short[width * depth];
+            for (int i = 0; i < heights.Length; i++) heights[i] = Litoral.Client.Pruebas.SafeSpots.Empty;
+            int count = 0;
+            foreach (Node node in nodes)
+            {
+                if (Mod(node.X, perMeter) != 0 || Mod(node.Z, perMeter) != 0) continue;
+                int at = (node.Z / perMeter - minZ) * width + (node.X / perMeter - minX);
+                short h = (short)Mathf.RoundToInt(node.Y * 100f);
+                if (heights[at] == Litoral.Client.Pruebas.SafeSpots.Empty) count++;
+                if (heights[at] == Litoral.Client.Pruebas.SafeSpots.Empty || h > heights[at]) heights[at] = h;
+            }
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(SafeSpotsAsset));
+            File.WriteAllBytes(SafeSpotsAsset, Litoral.Client.Pruebas.SafeSpots.Encode(minX, minZ, width, depth, heights));
+            AssetDatabase.ImportAsset(SafeSpotsAsset);
+            Debug.Log($"[Litoral] Lugares seguros: {count} puntos en {SafeSpotsAsset}");
+        }
+
+        private static int Mod(int value, int by) => ((value % by) + by) % by;
+
         private static void Write(string folder, List<Node> nodes, Dictionary<string, int> walkThrough, List<string> unreachable)
         {
             int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
@@ -430,6 +467,7 @@ namespace Litoral.Editor.Urp
                 if (code > cells[at]) cells[at] = code;
             }
             File.WriteAllBytes(System.IO.Path.Combine(folder, "celdas.bin"), cells);
+            WriteSafeSpots(nodes);
 
             var json = new StringBuilder();
             json.Append("{\n");

@@ -12,20 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 688a0e037d5e4b247bbb6e3e4c0cbecf, type: 3}
   m_Name: GolpesChicos
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Heists.HeistSettings
-  DataVersion: 5
+  DataVersion: 7
   BackpackWidth: 5
   BackpackHeight: 3
   InteractDistance: 1.3
   CancelSpeed: 0.6
-  PanelTamperSeconds: 7
+  PanelTamperSeconds: 5
   PanelSmashSeconds: 1.5
-  DoorForceSeconds: 2.5
+  DoorForceSeconds: 3
   DoorPickSeconds: 8
   DoorOpenSeconds: 0.8
-  RegisterSeconds: 5
-  CaseSmashSeconds: 1.2
+  RegisterSeconds: 3
+  CaseSmashSeconds: 0.25
   CasePickSeconds: 6
-  CabinetSeconds: 4
+  CabinetSeconds: 1.6
+  TakeItemSeconds: 0.75
+  RevealItemSeconds: 1.1
   SafeKeySeconds: 6
   AskKeySeconds: 2
   AimControlDistance: 8
@@ -34,7 +36,7 @@ MonoBehaviour:
   KeyAskDistance: 2.6
   CustomerFleeSpeed: 3.4
   CustomerFreezeSeconds: 1.6
-  AlarmCountdownSeconds: 15
+  AlarmCountdownSeconds: 10
   NeighborCallSeconds: 20
   EscapeDistance: 60
   ReopenSeconds: 180
@@ -42,14 +44,16 @@ MonoBehaviour:
   - FixtureId: caja
     Cash: 400
     CashMax: 1200
+    Draws: 0
+    Table: []
     GridWidth: 3
     GridHeight: 2
     Items: []
-    Draws: 0
-    Table: []
   - FixtureId: vitrina-1
     Cash: 0
     CashMax: 0
+    Draws: 0
+    Table: []
     GridWidth: 3
     GridHeight: 2
     Items:
@@ -68,11 +72,11 @@ MonoBehaviour:
       Width: 1
       Height: 1
       Rarity: 0
-    Draws: 0
-    Table: []
   - FixtureId: vitrina-2
     Cash: 0
     CashMax: 0
+    Draws: 0
+    Table: []
     GridWidth: 3
     GridHeight: 2
     Items:
@@ -91,11 +95,11 @@ MonoBehaviour:
       Width: 1
       Height: 1
       Rarity: 0
-    Draws: 0
-    Table: []
   - FixtureId: gabinete
     Cash: 100
     CashMax: 400
+    Draws: 0
+    Table: []
     GridWidth: 4
     GridHeight: 3
     Items:
@@ -109,14 +113,9 @@ MonoBehaviour:
       Width: 2
       Height: 1
       Rarity: 0
-    Draws: 0
-    Table: []
   - FixtureId: caja-fuerte
     Cash: 200
     CashMax: 800
-    GridWidth: 3
-    GridHeight: 3
-    Items: []
     Draws: 2
     Table:
     - Weight: 40
@@ -199,6 +198,9 @@ MonoBehaviour:
         Width: 1
         Height: 2
         Rarity: 3
+    GridWidth: 3
+    GridHeight: 3
+    Items: []
   BonusItems:
   - Name: Cadenita de oro
     Value: 900

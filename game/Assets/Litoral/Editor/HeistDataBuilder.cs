@@ -15,7 +15,7 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Golpes/GolpesChicos.asset";
 
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 7;
 
         public static HeistSettings GetOrCreate()
         {
@@ -112,6 +112,23 @@ namespace Litoral.Editor
                 foreach (HeistSettings.ItemData item in settings.BonusItems) item.Rarity = RarityOf(item.Name);
             }
             if (settings.DataVersion < 5) ApplyEconomy(settings);
+            if (settings.DataVersion < 6)
+            {
+                // Versión 6 (MB.3, tiempos medidos en partidas del género y adaptados): acciones más cortas,
+                // cuenta de la alarma de 10 s y 0,75 s por objeto al sacarlo de un mueble.
+                settings.PanelTamperSeconds = 5f;
+                settings.DoorForceSeconds = 3f;
+                settings.RegisterSeconds = 3f;
+                settings.CabinetSeconds = 1.6f;
+                settings.CaseSmashSeconds = 0.25f;
+                settings.AlarmCountdownSeconds = 10f;
+                settings.TakeItemSeconds = 0.75f;
+            }
+            if (settings.DataVersion < 7)
+            {
+                // Versión 7 (MB.3): lo que hay en un mueble se revela de a uno, como en la basura (1,1 s cada cosa).
+                settings.RevealItemSeconds = 1.1f;
+            }
             settings.DataVersion = CurrentVersion;
             if (!save) return;
             EditorUtility.SetDirty(settings);

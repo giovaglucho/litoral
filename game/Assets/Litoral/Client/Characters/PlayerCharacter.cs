@@ -30,8 +30,18 @@ namespace Litoral.Client.Characters
         public CharacterState State => state;
         public MovementTuning Tuning => tuning;
         public CharacterController Body => body;
+        public MovementSettings Settings => settings;
+
+        /// <summary>Cuántas veces cayó al piso desde que arrancó (la cámara y los sonidos lo miran para reaccionar).</summary>
+        public int Landings { get; private set; }
+        /// <summary>Velocidad hacia abajo (m/s) con la que tocó el piso la última vez.</summary>
+        public float LastLandingSpeed { get; private set; }
 
         /// <summary>Eventos ocurridos desde el último frame dibujado (los consume la animación).</summary>
+        /// <summary>Herramienta de prueba: vuela sin chocar, a la velocidad de <see cref="FlyVelocity"/>.</summary>
+        public bool Flying { get; private set; }
+        public Vector3 FlyVelocity { get; set; }
+
         public bool JumpedSinceLastRead { get; private set; }
         public bool LandedSinceLastRead { get; private set; }
 
@@ -55,6 +65,22 @@ namespace Litoral.Client.Characters
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
         }
 
+        public void StartFlying()
+        {
+            Flying = true;
+            FlyVelocity = Vector3.zero;
+            body.enabled = false;
+        }
+
+        /// <summary>Deja de volar y apoya los pies en <paramref name="landing"/>.</summary>
+        public void StopFlying(Vector3 landing)
+        {
+            Flying = false;
+            FlyVelocity = Vector3.zero;
+            body.enabled = true;
+            Teleport(landing, state.FacingYaw);
+        }
+
         private void Awake()
         {
             tuning = settings.ToTuning();
@@ -74,10 +100,29 @@ namespace Litoral.Client.Characters
             previousPosition = state.Position.ToUnity();
             previousYaw = state.FacingYaw;
 
+            if (Flying)
+            {
+                input?.NextTick(state, shoulderCamera.Yaw, shoulderCamera.Pitch); // descarta saltos y agachadas sueltos
+                Vector3 next = state.Position.ToUnity() + FlyVelocity * deltaTime;
+                Vector3 flat = new Vector3(FlyVelocity.x, 0f, FlyVelocity.z);
+                state.Position = next.ToSimulation();
+                state.Velocity = flat.ToSimulation();
+                state.Grounded = true;
+                if (flat.sqrMagnitude > 0.01f) state.FacingYaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+                body.transform.position = next;
+                return;
+            }
+
             CharacterInput command = input != null
                 ? input.NextTick(state, shoulderCamera.Yaw, shoulderCamera.Pitch)
                 : new CharacterInput { LookYaw = shoulderCamera.Yaw };
+            float fallSpeed = -state.Velocity.Y;
             CharacterMovementSystem.Tick(state, command, tuning, collision, deltaTime);
+            if (state.JustLanded)
+            {
+                Landings++;
+                LastLandingSpeed = fallSpeed;
+            }
 
             if (state.JustJumped) JumpedSinceLastRead = true;
             if (state.JustLanded) LandedSinceLastRead = true;

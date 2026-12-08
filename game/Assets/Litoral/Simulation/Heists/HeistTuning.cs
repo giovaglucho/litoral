@@ -33,6 +33,10 @@ namespace Litoral.Simulation.Heists
         public float CaseSmashSeconds;
         public float CasePickSeconds;
         public float CabinetSeconds;
+        /// <summary>Segundos para pasar cada objeto de un mueble a la mochila (de a uno, en fila).</summary>
+        public float TakeItemSeconds;
+        /// <summary>Segundos para revelar cada cosa tapada de un mueble recién abierto.</summary>
+        public float RevealItemSeconds;
         public float SafeKeySeconds;
         public float AskKeySeconds;
 

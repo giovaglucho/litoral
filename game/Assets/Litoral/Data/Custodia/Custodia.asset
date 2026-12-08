@@ -20,5 +20,6 @@ MonoBehaviour:
   SurrenderFromDownSeconds: 1.5
   ReviveHealth: 30
   ReportSeconds: 2.5
+  GrayFadeSeconds: 0.25
   RespawnSeconds: 5
   AutoChooseSeconds: 12

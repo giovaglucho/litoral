@@ -86,7 +86,7 @@ namespace Litoral.Client.Custody
                 if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2) || Input.GetKeyDown(KeyCode.Return)) Choose(RespawnPlace.Parador);
             }
             float target = State.InReport ? 1f : 0f;
-            grayVolume.weight = Mathf.MoveTowards(grayVolume.weight, target, Time.deltaTime / 0.6f);
+            grayVolume.weight = Mathf.MoveTowards(grayVolume.weight, target, Time.deltaTime / Mathf.Max(settings.GrayFadeSeconds, 0.01f));
         }
 
         public bool Choose(RespawnPlace place) => CustodySystem.Choose(State, Tuning, place);

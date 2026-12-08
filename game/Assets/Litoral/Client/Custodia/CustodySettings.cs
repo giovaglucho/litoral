@@ -15,6 +15,7 @@ namespace Litoral.Client.Custody
         [Tooltip("Segundos manteniendo X en el piso para rendirse")] public float SurrenderFromDownSeconds = 1.5f;
         [Tooltip("Vida con la que se levanta un derribado")] public float ReviveHealth = 30f;
         [Tooltip("Segundos que se ve el parte antes de poder elegir")] public float ReportSeconds = 2.5f;
+        [Tooltip("Segundos del paso a blanco y negro al empezar el parte (presentación)")] public float GrayFadeSeconds = 0.25f;
         [Tooltip("Cuenta regresiva para reaparecer")] public float RespawnSeconds = 5f;
         [Tooltip("Si no elige, a los cuántos segundos va solo al Parador")] public float AutoChooseSeconds = 12f;
 

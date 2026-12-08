@@ -1,6 +1,7 @@
 using Litoral.Client.Characters;
 using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
+using Litoral.Client.Interface;
 using Litoral.Client.Options;
 using Litoral.Client.Trash;
 using Litoral.Simulation.Fencing;
@@ -92,13 +93,20 @@ namespace Litoral.Client.Inventory
         private Texture2D dim;
         private Texture2D cellTexture;
 
+        [Tooltip("Segundos que espera la ventana de una vitrina recién rota, para ver el vidrio estallar.")]
+        [SerializeField] private float smashRevealSeconds = 0.6f;
+        private int revealFixture = -1;
+        private float revealSince;
+        private bool[] revealedSmash = new bool[0];
+
         public Mode Current { get; private set; }
         public bool Hidden { get; set; }
 
         private void Update()
         {
             HeistState heistState = heist.State;
-            bool container = heistState != null && heistState.BrowsingFixture >= 0;
+            ForgetRepairedGlass(heistState);
+            bool container = heistState != null && heistState.BrowsingFixture >= 0 && ContainerRevealed(heistState);
             bool trading = fence != null && fence.State != null && fence.State.Trading;
             bool searching = trash != null && trash.State != null && trash.State.Open >= 0;
             if (container) Current = Mode.Container;
@@ -128,6 +136,33 @@ namespace Litoral.Client.Inventory
             if (Current == Mode.None) CancelDrag();
             ModalUi.Open = Current != Mode.None;
             UpdateDemo();
+        }
+
+        /// <summary>
+        /// Si la vitrina se abrió rompiendo el vidrio, la ventana espera un momento para que se vea estallar.
+        /// </summary>
+        private bool ContainerRevealed(HeistState state)
+        {
+            int fixture = state.BrowsingFixture;
+            if (!state.Fixtures[fixture].Smashed) return true;
+            if (fixture == revealFixture) return Time.time - revealSince >= smashRevealSeconds;
+            if (fixture < revealedSmash.Length && revealedSmash[fixture]) return true;
+            revealFixture = fixture;
+            revealSince = Time.time;
+            if (revealedSmash.Length < state.Fixtures.Length) revealedSmash = new bool[state.Fixtures.Length];
+            revealedSmash[fixture] = true;
+            return false;
+        }
+
+        /// <summary>Olvida las vitrinas ya mostradas cuando el golpe se reinicia (vidrios sanos de nuevo).</summary>
+        private void ForgetRepairedGlass(HeistState state)
+        {
+            if (state == null) return;
+            for (int i = 0; i < revealedSmash.Length && i < state.Fixtures.Length; i++)
+            {
+                if (revealedSmash[i] && !state.Fixtures[i].Smashed) revealedSmash[i] = false;
+            }
+            if (state.BrowsingFixture < 0) revealFixture = -1;
         }
 
         private void OnDisable() => ModalUi.Open = false;
@@ -165,7 +200,7 @@ namespace Litoral.Client.Inventory
         {
             switch (Current)
             {
-                case Mode.Container: return HeistSystem.MoveBetween(heist.State, from, item, to, x, y, rotated);
+                case Mode.Container: return HeistSystem.RequestMove(heist.State, from, item, to, x, y, rotated, false);
                 case Mode.Fence: return fence.State.Trading && GridInventory.TryMove(from, item, to, x, y, rotated);
                 case Mode.Trash: return TrashSystem.CanTake(trash.State, item) && GridInventory.TryMove(from, item, to, x, y, rotated);
                 default: return from == to && GridInventory.TryMove(from, item, to, x, y, rotated);
@@ -179,7 +214,7 @@ namespace Litoral.Client.Inventory
             switch (Current)
             {
                 case Mode.Container:
-                    return heist.State.BrowsingFixture >= 0 && GridInventory.TryQuickMove(from, item, to);
+                    return HeistSystem.RequestMove(heist.State, from, item, to, 0, 0, false, true);
                 case Mode.Fence:
                     return fence.State.Trading && GridInventory.TryQuickMove(from, item, to);
                 case Mode.Trash:
@@ -205,7 +240,12 @@ namespace Litoral.Client.Inventory
             switch (name)
             {
                 case "Tomar todo":
-                    if (Current == Mode.Container && ContainerGrid != null) GridInventory.MoveAll(ContainerGrid, heist.Bag.Grid);
+                    if (Current == Mode.Container && ContainerGrid != null)
+                    {
+                        // MB.3: de a uno, 0,75 s cada objeto.
+                        foreach (GridItem item in new System.Collections.Generic.List<GridItem>(ContainerGrid.Items))
+                            HeistSystem.RequestMove(heist.State, ContainerGrid, item, heist.Bag.Grid, 0, 0, false, true);
+                    }
                     if (Current == Mode.Trash && TrashGrid != null)
                     {
                         foreach (GridItem item in new System.Collections.Generic.List<GridItem>(TrashGrid.Items))
@@ -228,6 +268,12 @@ namespace Litoral.Client.Inventory
         /// <summary>Demo: mueve un objeto mostrando el arrastre (vuela de su celda a la nueva).</summary>
         public void DemoMove(GridInventory from, GridItem item, GridInventory to, int x, int y, bool rotated, float seconds)
         {
+            // Del mueble a la mochila no vuela: entra en la fila y se ve la barra sobre el objeto (MB.3).
+            if (Current == Mode.Container && from == ContainerGrid && to != from)
+            {
+                demoTake = Move(from, item, to, x, y, rotated) ? item : null;
+                return;
+            }
             animation = new DemoAnimation
             {
                 From = from, Item = item, To = to, X = x, Y = y, Rotated = rotated, Start = Time.time, Seconds = seconds,
@@ -249,7 +295,26 @@ namespace Litoral.Client.Inventory
             if (!open && Current == Mode.Backpack) Current = Mode.None;
         }
 
-        public bool DemoBusy => animation != null || pressedButton != null;
+        /// <summary>
+        /// La demo espera: un arrastre o un botón en curso, algo pasando del mueble a la mochila, o todavía hay cosas
+        /// tapadas en la grilla que se está revisando (mueble o basura).
+        /// </summary>
+        public bool DemoBusy => animation != null || pressedButton != null
+            || (heist != null && heist.State != null && heist.State.Taking.Count > 0)
+            || StillSearching();
+
+        private bool StillSearching()
+        {
+            HeistState state = heist != null ? heist.State : null;
+            if (state != null && state.BrowsingFixture >= 0)
+            {
+                // Abierto pero todavía sin ventana (vidrio recién roto) o con cosas tapadas.
+                if (Current != Mode.Container || state.Fixtures[state.BrowsingFixture].Hidden.Count > 0) return true;
+            }
+            return trash != null && trash.State != null && trash.State.OpenBin != null && trash.State.OpenBin.Hidden.Count > 0;
+        }
+
+        private GridItem demoTake;
 
         private void UpdateDemo()
         {
@@ -295,10 +360,12 @@ namespace Litoral.Client.Inventory
                     if (shelf == null) return;
                     Rect left = Layout(shelf, bag.Grid, out Rect right);
                     string name = HeistHud.SpotName(heist.Layout.Fixtures[heist.State.BrowsingFixture].Kind).ToUpperInvariant();
-                    DrawPanel(name, shelf.IsEmpty ? "Vacío" : $"Vale {ShopHeistController.Money(shelf.TotalValue)}", shelf, left, null);
+                    var shelfHidden = CoverOf(shelf, out _);
+                    DrawPanel(name, SearchingOr(shelfHidden, shelf.IsEmpty ? "Vacío" : $"Vale {ShopHeistController.Money(RevealedValue(shelf, shelfHidden))}"),
+                        shelf, left, null);
                     DrawPanel("MOCHILA", Capacity(bag.Grid), bag.Grid, right, cash);
                     float by = left.yMax + 22f;
-                    DrawButton("Tomar todo", new Rect(left.x, by, 150, 34), !shelf.IsEmpty);
+                    DrawButton("Tomar todo", new Rect(left.x, by, 150, 34), AnyRevealed(shelf, shelfHidden));
                     break;
                 }
                 case Mode.Trash:
@@ -307,13 +374,13 @@ namespace Litoral.Client.Inventory
                     if (bin == null) return;
                     TrashBin open = trash.State.OpenBin;
                     Rect left = Layout(bin, bag.Grid, out Rect right);
-                    string sub = open.Hidden.Count > 0 ? $"Revisando… quedan {open.Hidden.Count} por ver"
+                    string sub = open.Hidden.Count > 0 ? SearchingOr(open.Hidden, null)
                         : bin.IsEmpty ? "Vacío · se llena en " + TrashController.Clock(trash.SecondsToRefill(open))
                         : $"Vale {ShopHeistController.Money(bin.TotalValue)}";
                     DrawPanel("CONTENEDOR DE BASURA", sub, bin, left, "Sin alarma: cualquiera lo revisa");
                     DrawPanel("MOCHILA", Capacity(bag.Grid), bag.Grid, right, cash);
                     float by = left.yMax + 52f;
-                    DrawButton("Tomar todo", new Rect(left.x, by, 150, 34), !bin.IsEmpty && open.Hidden.Count < bin.Count);
+                    DrawButton("Tomar todo", new Rect(left.x, by, 150, 34), AnyRevealed(bin, open.Hidden));
                     break;
                 }
                 case Mode.Fence:
@@ -379,15 +446,33 @@ namespace Litoral.Client.Inventory
                 }
             }
             DrawDropPreview(grid, area);
-            TrashBin bin = Current == Mode.Trash && trash.State.OpenBin != null && trash.State.OpenBin.Grid == grid ? trash.State.OpenBin : null;
+            var hidden = CoverOf(grid, out float revealProgress);
             foreach (GridItem item in grid.Items)
             {
                 if (item == dragItem || (animation != null && item == animation.Item)) continue;
-                if (bin != null && bin.IsHidden(item)) continue;
-                DrawItem(ItemRect(area, item.X, item.Y, item.Width, item.Height), item);
+                if (hidden != null && hidden.Contains(item)) continue;
+                Rect itemRect = ItemRect(area, item.X, item.Y, item.Width, item.Height);
+                DrawItem(itemRect, item);
+                if (Current == Mode.Container && grid == ContainerGrid) DrawTaking(itemRect, item);
             }
-            if (bin != null && bin.Hidden.Count > 0) DrawCover(grid, area, bin);
+            if (hidden != null && hidden.Count > 0) DrawCover(grid, area, hidden, revealProgress);
             if (panelCount < panels.Length) panels[panelCount++] = new Panel { Grid = grid, Area = area };
+        }
+
+        /// <summary>Objeto en la fila para pasar a la mochila: se oscurece y el que se está pasando muestra su barra.</summary>
+        private void DrawTaking(Rect rect, GridItem item)
+        {
+            float progress = HeistSystem.TakeProgress(heist.State, item, heist.Tuning);
+            if (progress < 0f) return;
+            Color previous = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.45f * previous.a);
+            GUI.DrawTexture(rect, white);
+            var bar = new Rect(rect.x + 4, rect.yMax - 9, rect.width - 8, 5);
+            GUI.color = new Color(0f, 0f, 0f, 0.7f * previous.a);
+            GUI.DrawTexture(bar, white);
+            GUI.color = new Color(HudKit.Orange.r, HudKit.Orange.g, HudKit.Orange.b, previous.a);
+            GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * progress, bar.height), white);
+            GUI.color = previous;
         }
 
         private static Rect ItemRect(Rect area, int x, int y, int width, int height) =>
@@ -417,7 +502,7 @@ namespace Litoral.Client.Inventory
         /// <summary>
         /// Lo que todavía no se revisó, tapado: cada lugar se destapa de a uno (1,1 s); el próximo muestra una barra.
         /// </summary>
-        private void DrawCover(GridInventory grid, Rect area, TrashBin bin)
+        private void DrawCover(GridInventory grid, Rect area, System.Collections.Generic.List<GridItem> hidden, float progress)
         {
             Color previous = GUI.color;
             for (int x = 0; x < grid.Width; x++)
@@ -425,7 +510,7 @@ namespace Litoral.Client.Inventory
                 for (int y = 0; y < grid.Height; y++)
                 {
                     GridItem at = grid.ItemAt(x, y);
-                    if (at != null && !bin.IsHidden(at)) continue;
+                    if (at != null && !hidden.Contains(at)) continue;
                     var cell = new Rect(area.x + x * Cell + 1, area.y + y * Cell + 1, Cell - 2, Cell - 2);
                     GUI.color = new Color(0.14f, 0.15f, 0.17f, 1f);
                     GUI.DrawTexture(cell, white);
@@ -433,8 +518,7 @@ namespace Litoral.Client.Inventory
                     GUI.Label(cell, "?", coverMark);
                 }
             }
-            GridItem next = bin.Hidden[0];
-            float progress = TrashSystem.RevealProgress(trash.State, trash.Tuning);
+            GridItem next = hidden[0];
             if (progress >= 0f)
             {
                 Rect r = ItemRect(area, next.X, next.Y, next.Width, next.Height);
@@ -579,8 +663,58 @@ namespace Litoral.Client.Inventory
         private static Vector2Int CellAt(Rect area, Vector2 point) =>
             new Vector2Int(Mathf.FloorToInt((point.x - area.x) / Cell), Mathf.FloorToInt((point.y - area.y) / Cell));
 
-        private bool Covered(GridItem item) =>
-            Current == Mode.Trash && trash.State.OpenBin != null && trash.State.OpenBin.IsHidden(item);
+        private bool Covered(GridItem item)
+        {
+            if (Current == Mode.Trash) return trash.State.OpenBin != null && trash.State.OpenBin.IsHidden(item);
+            if (Current == Mode.Container)
+            {
+                HeistState state = heist.State;
+                return state != null && state.BrowsingFixture >= 0 && state.Fixtures[state.BrowsingFixture].IsHidden(item);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Lo tapado de una grilla que se está revisando (basura o mueble recién abierto), con lo que le falta a la
+        /// próxima cosa para revelarse; null si esa grilla no tiene nada tapado.
+        /// </summary>
+        private System.Collections.Generic.List<GridItem> CoverOf(GridInventory grid, out float progress)
+        {
+            progress = -1f;
+            if (grid == null) return null;
+            if (Current == Mode.Trash && trash.State.OpenBin != null && trash.State.OpenBin.Grid == grid)
+            {
+                progress = TrashSystem.RevealProgress(trash.State, trash.Tuning);
+                return trash.State.OpenBin.Hidden;
+            }
+            if (Current == Mode.Container && grid == ContainerGrid)
+            {
+                progress = HeistSystem.RevealProgress(heist.State, heist.Tuning);
+                return heist.State.Fixtures[heist.State.BrowsingFixture].Hidden;
+            }
+            return null;
+        }
+
+        /// <summary>"Revisando…" mientras quede algo tapado; si no, lo que vale.</summary>
+        private static string SearchingOr(System.Collections.Generic.List<GridItem> hidden, string otherwise) =>
+            hidden != null && hidden.Count > 0
+                ? $"Revisando… {(hidden.Count == 1 ? "queda 1" : "quedan " + hidden.Count)} por ver"
+                : otherwise;
+
+        /// <summary>Lo que vale lo ya revelado (lo tapado no se sabe).</summary>
+        private static int RevealedValue(GridInventory grid, System.Collections.Generic.List<GridItem> hidden)
+        {
+            int total = 0;
+            foreach (GridItem item in grid.Items)
+            {
+                if (hidden == null || !hidden.Contains(item)) total += item.Value;
+            }
+            return total;
+        }
+
+        /// <summary>Hay algo ya revelado para tomar.</summary>
+        private static bool AnyRevealed(GridInventory grid, System.Collections.Generic.List<GridItem> hidden) =>
+            !grid.IsEmpty && (hidden == null || hidden.Count < grid.Count);
 
         private bool TryItemAt(Vector2 point, out int panel, out GridItem item)
         {

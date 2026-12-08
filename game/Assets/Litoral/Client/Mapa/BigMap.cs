@@ -13,6 +13,7 @@ using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Navigation;
 using Litoral.Simulation.Police;
 using Litoral.Simulation.Trash;
+using Litoral.Client.Pruebas;
 using UnityEngine;
 
 namespace Litoral.Client.Map
@@ -350,7 +351,7 @@ namespace Litoral.Client.Map
             Say("GPS · " + name.ToUpperInvariant(), $"Seguí la línea violeta: {Mathf.RoundToInt(Route.Length)} m por la calle.");
         }
 
-        private void Say(string title, string text)
+        public void Say(string title, string text)
         {
             MessageTitle = title;
             MessageText = text;
@@ -853,6 +854,12 @@ namespace Litoral.Client.Map
             {
                 case EventType.ScrollWheel when inMap:
                     ZoomAt(e.mousePosition, e.delta.y < 0f ? 1.18f : 1f / 1.18f);
+                    e.Use();
+                    break;
+                case EventType.MouseDown when inMap && e.button == 0 && e.clickCount == 2 && TestTools.Instance != null && TestTools.Instance.On:
+                    dragging = false;
+                    Close();
+                    TestTools.Instance.TeleportNear(ToWorld(e.mousePosition));
                     e.Use();
                     break;
                 case EventType.MouseDown when inMap && e.button == 0:

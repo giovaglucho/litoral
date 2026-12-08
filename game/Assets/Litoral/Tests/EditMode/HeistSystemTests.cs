@@ -102,6 +102,16 @@ namespace Litoral.Simulation.Tests
             return seen;
         }
 
+        /// <summary>Pasa a la mochila todo lo del mueble abierto (con los tiempos en 0: un par de ticks).</summary>
+        private void TakeEverything()
+        {
+            Run(Dt);
+            GridInventory contents = state.Fixtures[state.BrowsingFixture].Contents;
+            foreach (GridItem item in new System.Collections.Generic.List<GridItem>(contents.Items))
+                HeistSystem.RequestMove(state, contents, item, bag.Grid, 0, 0, false, true);
+            Run(Dt);
+        }
+
         private void StandAt(Vec3 point, float yaw = 0f)
         {
             thief.Position = point;
@@ -198,6 +208,8 @@ namespace Litoral.Simulation.Tests
             thief.Velocity = Vec3.Zero;
             bool taken = Run(2.2f, option: 0, watch: HeistEvent.LootTaken);
             Assert.IsTrue(taken);
+            Assert.AreEqual(0, bag.Cash, "la plata queda en la grilla del mueble, como efectivo");
+            TakeEverything();
             Assert.AreEqual(1000, bag.Cash);
             Assert.IsTrue(state.Fixtures[0].Opened);
         }
@@ -291,6 +303,7 @@ namespace Litoral.Simulation.Tests
             AimAt(manager);
             Run(0.2f);
             Run(2.2f, option: 0);
+            TakeEverything();
             Assert.AreEqual(5000, bag.Cash);
         }
 
@@ -300,6 +313,7 @@ namespace Litoral.Simulation.Tests
             StandAt(layout.Fixtures[0].Position);
             AimAt(layout.Employees[0].Position);
             Run(2.2f, option: 0);
+            TakeEverything();
             Assert.AreEqual(1000, bag.Cash);
             // El cliente que huye avisa: el golpe queda denunciado.
             StandAt(new Vec3(0f, 0f, -5f));
@@ -334,11 +348,78 @@ namespace Litoral.Simulation.Tests
             StandAt(layout.Fixtures[0].Position);
             AimAt(layout.Employees[0].Position);
             Run(2.2f, option: 0);
+            TakeEverything();
             StandAt(new Vec3(0f, 0f, -35f));
             bool escaped = Run(Dt, watch: HeistEvent.Escaped);
             Assert.IsTrue(escaped);
             Assert.AreEqual(HeistOutcome.Escaped, state.Outcome);
             Assert.AreEqual(1000, bag.Cash);
+        }
+
+        [Test]
+        public void OpenedFixture_RevealsOneByOne_AndCashGoesToThePocket()
+        {
+            tuning.RevealItemSeconds = 1.1f;
+            tuning.TakeItemSeconds = 0.75f;
+            layout.Fixtures[0].Loot.Items.Add(new LootItem("Cigarrillos", 300));
+            StandAt(layout.Fixtures[0].Position);
+            AimAt(layout.Employees[0].Position);
+            Run(2.2f, option: 0);
+            FixtureRuntime register = state.Fixtures[0];
+            GridInventory contents = register.Contents;
+            Assert.AreEqual(2, contents.Count, "la plata es un objeto más: efectivo");
+            Assert.IsTrue(System.Linq.Enumerable.Any(contents.Items, i => i.Item.IsCash && i.Value == 1000));
+            Assert.Greater(register.Hidden.Count, 0, "recién abierto, está tapado");
+
+            // Lo tapado no se puede tomar.
+            GridItem covered = register.Hidden[register.Hidden.Count - 1];
+            Assert.IsFalse(HeistSystem.RequestMove(state, contents, covered, bag.Grid, 0, 0, false, true));
+
+            bool revealed = Run(1.2f, watch: HeistEvent.ItemRevealed);
+            Assert.IsTrue(revealed);
+            Run(1.2f);
+            Assert.AreEqual(0, register.Hidden.Count, "de a uno, 1,1 s cada cosa");
+
+            GridItem cash = System.Linq.Enumerable.First(contents.Items, i => i.Item.IsCash);
+            Assert.IsTrue(HeistSystem.RequestMove(state, contents, cash, bag.Grid, 0, 0, false, true));
+            bool cashTaken = Run(0.8f, watch: HeistEvent.CashTaken);
+            Assert.IsTrue(cashTaken);
+            Assert.AreEqual(1000, bag.Cash, "el efectivo se suma a la plata encima");
+            Assert.AreEqual(0, bag.Grid.Count, "y no ocupa lugar en la mochila");
+            Assert.AreEqual(1, contents.Count);
+        }
+
+        [Test]
+        public void TakingFromAFixture_OneByOne_WithTime()
+        {
+            tuning.TakeItemSeconds = 0.75f;
+            layout.Customers.Clear();
+            layout.Fixtures[1].Loot.Items.Add(new LootItem("Notebook", 900, 3, 2));
+            layout.Fixtures[1].Loot.Items.Add(new LootItem("Celular", 300, 1, 1));
+            state = new HeistState(layout);
+            StandAt(layout.Fixtures[1].Position);
+            AimAt(layout.Employees[0].Position);
+            Run(3.2f, option: 1);
+            GridInventory contents = state.Fixtures[1].Contents;
+            var items = new System.Collections.Generic.List<GridItem>(contents.Items);
+            foreach (GridItem item in items)
+                Assert.IsTrue(HeistSystem.RequestMove(state, contents, item, bag.Grid, 0, 0, false, true));
+            Assert.AreEqual(0, bag.Grid.Count, "nada pasa al instante");
+
+            Run(0.8f);
+            Assert.AreEqual(1, bag.Grid.Count, "el primero tarda 0,75 s");
+            Assert.AreEqual(0f, HeistSystem.TakeProgress(state, contents.Items[contents.Count - 1], tuning), 1e-4f);
+            Run(0.8f);
+            Assert.AreEqual(items.Count >= 2 ? 2 : 1, bag.Grid.Count);
+
+            // Devolverlo al mueble es al instante; alejarse corta la fila.
+            GridItem back = bag.Grid.Items[0];
+            Assert.IsTrue(HeistSystem.RequestMove(state, bag.Grid, back, contents, 0, 0, false, true));
+            Assert.AreEqual(items.Count >= 2 ? 1 : 0, bag.Grid.Count);
+            Assert.IsTrue(HeistSystem.RequestMove(state, contents, back, bag.Grid, 0, 0, false, true));
+            StandAt(layout.Fixtures[1].Position + new Vec3(3f, 0f, 0f));
+            Run(1f);
+            Assert.AreEqual(0, state.Taking.Count);
         }
 
         [Test]
@@ -389,8 +470,9 @@ namespace Litoral.Simulation.Tests
                 if (state.Events.Contains(HeistEvent.BonusLoot)) bonus = true;
             }
             Assert.IsTrue(bonus);
-            Assert.AreEqual("Cadenita", state.Fixtures[0].Contents.Items[0].Item.Name);
-            Assert.AreEqual(0, state.BrowsingFixture, "la caja no tenía objetos: ahora sí, y se abre su grilla");
+            Assert.IsTrue(System.Linq.Enumerable.Any(state.Fixtures[0].Contents.Items, i => i.Item.Name == "Cadenita"),
+                "el extra queda en la grilla, junto al efectivo");
+            Assert.AreEqual(0, state.BrowsingFixture, "se abre la grilla de la caja");
 
         }
     }
