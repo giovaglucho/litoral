@@ -3,7 +3,7 @@
 # Con -Robo graba en cambio la demo del robo al kiosco (builds\demo-robo.mp4) y con -Roles la de
 # vecino y ladrón en el barrio (builds\demo-roles.mp4) y con -Golpe el golpe chico al kiosco (builds\demo-golpe.mp4; con -Arresto, un golpe que termina en arresto;
 # con -Reducidor, un golpe con la mochila en grilla y la venta al reducidor: builds\demo-reducidor.mp4;
-# con -Fama, el mismo golpe subiendo a fama 4, con un objeto extra y mejor precio: builds\demo-fama.mp4;
+# con -Fama, el mismo golpe arrancando en fama 4 (solo) y subiendo a 5, con un objeto extra y +50 % en la venta: builds\demo-fama.mp4;
 # con -Policia, la policía IA atiende el aviso, lo persigue y lo pierde: builds\demo-policia.mp4;
 # con -Rendicion, se rinde, lo esposan, ve el parte en blanco y negro y reaparece: builds\demo-rendicion.mp4).
 # Con -Banco, el Banco Ribereño (H3.1, GDD 3.0): abre la cuenta como vecino (E, confirma con E, paga $ 5.000) y la cuenta queda en $ 0: builds\demo-banco.mp4.
@@ -24,7 +24,7 @@ $log = Join-Path $BuildsPath 'ultima-demo.log'
 
 Write-Host 'Grabando la demo (el juego se abre y se cierra solo)...' -ForegroundColor Cyan
 $flag = if ($Robo) { '-demo-robo' } elseif ($Banco) { '-demo-banco' } elseif ($Roles) { '-demo-roles' } elseif ($Golpe) { '-demo-golpe' } else { '-demo' }
-$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { "-arresto -semilla-policia $Semilla" } elseif ($Fama) { '-reducidor -fama-puntos 599 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Rendicion) { "-rendicion -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Golpe -or $Banco) { '-sin-policia' } else { '-nada' }), '-registro-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { "-arresto -semilla-policia $Semilla" } elseif ($Fama) { '-reducidor -fama-puntos 1019 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Rendicion) { "-rendicion -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Golpe -or $Banco) { '-sin-policia' } else { '-nada' }), '-registro-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
 $process = Start-Process -FilePath $GameExe -ArgumentList $arguments -PassThru
 if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "La demo no terminó en 5 minutos. Log: $log" }
 

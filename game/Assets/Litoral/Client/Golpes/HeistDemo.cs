@@ -275,12 +275,12 @@ namespace Litoral.Client.Heists
             GridInventory Offer() => fence.State.Offer;
             Vector3 cashier = site.Employees[0].Spot.position;
             Vector3 manager = site.Employees[1].Spot.position;
-            // Variante con fama (H2.5): sube a fama 4 en el camino y la primera vitrina trae un objeto extra.
+            // Variante con fama (H2.5, GDD 3.0): el solo arranca en 4 (+35 %), sube a 5 (+50 %) en el camino y la primera vitrina trae un objeto extra.
             bool famous = CommandLine.Has("-fama-puntos");
             string Bonus() => S().LastBonus ?? "";
 
             Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
-            if (famous) Add("mirar la fama (sube a 4)", (s, t) => t >= 3.5f, (s, t) => Face(P(5.2f, 0f)));
+            if (famous) Add("mirar la fama (de 4 sube a 5)", (s, t) => t >= 3.5f, (s, t) => Face(P(5.2f, 0f)));
             Walk("ir a la puerta", site.FrontDoorOutside.position);
             Walk("entrar", P(5.4f, 2.2f));
             Add("apuntar al cliente que huye",

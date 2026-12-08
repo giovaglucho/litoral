@@ -18,8 +18,8 @@ namespace Litoral.Simulation.Tests
                 EscapeBonus = 15f,
                 SoloStartLevel = 3,
                 GroupStartLevel = 1,
-                PriceFactor = new[] { 1f, 1.05f, 1.1f, 1.2f, 1.3f },
-                ExtraLootChance = new[] { 0f, 0.1f, 0.2f, 0.3f, 0.4f },
+                PriceFactor = new[] { 1f, 1.1f, 1.2f, 1.35f, 1.5f },
+                ExtraLootChance = new[] { 0f, 0.1f, 0.2f, 0.35f, 0.5f },
                 PoliceResponseFactor = new[] { 1f, 0.95f, 0.9f, 0.8f, 0.7f },
             };
         }
@@ -74,8 +74,8 @@ namespace Litoral.Simulation.Tests
             FameSystem.Escaped(state, tuning);
             FameSystem.Escaped(state, tuning);
             Assert.AreEqual(4, state.Level);
-            Assert.AreEqual(1.2f, FameSystem.PriceFactor(state, tuning));
-            Assert.AreEqual(0.3f, FameSystem.ExtraLootChance(state, tuning));
+            Assert.AreEqual(1.35f, FameSystem.PriceFactor(state, tuning));
+            Assert.AreEqual(0.35f, FameSystem.ExtraLootChance(state, tuning));
             Assert.AreEqual(0.8f, FameSystem.PoliceResponseFactor(state, tuning));
             FameSystem.Reset(state, tuning);
             Assert.AreEqual(3, state.Level);

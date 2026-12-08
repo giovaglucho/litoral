@@ -43,6 +43,7 @@ namespace Litoral.Client.Fame
                     System.Globalization.CultureInfo.InvariantCulture, out float points))
             {
                 State.Points = points;
+                State.Level = 1;
                 while (State.Level < FameTuning.MaxLevel && State.Points >= tuning.PointsForLevel[State.Level]) State.Level++;
             }
         }
@@ -73,6 +74,11 @@ namespace Litoral.Client.Fame
 
         /// <summary>Lo arrestaron: la fama vuelve al arranque.</summary>
         public void Arrested() => FameSystem.Reset(State, tuning);
+
+        /// <summary>Bono de venta al reducidor del nivel actual, en % (35 = +35 %).</summary>
+        public int SaleBonusPercent => Mathf.RoundToInt((PriceFactor - 1f) * 100f);
+        /// <summary>Chance de botín extra del nivel actual, en %.</summary>
+        public int ExtraLootPercent => Mathf.RoundToInt(ExtraLootChance * 100f);
 
         /// <summary>Qué da el nivel actual, en una línea.</summary>
         public string Bonuses()

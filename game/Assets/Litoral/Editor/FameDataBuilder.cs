@@ -16,15 +16,15 @@ namespace Litoral.Editor
 
             EditorFolders.Ensure("Assets/Litoral/Data/Fama");
             settings = ScriptableObject.CreateInstance<FameSettings>();
-            // Valores iniciales propios de Litoral: un punto por segundo de ladrón en la Ciudad; del 3 al 5 se llega
-            // en unos 12 minutos de juego (menos si se escapa de golpes).
+            // Un punto por segundo de ladrón en la Ciudad (propio de Litoral). Venta y botín extra como en el género
+            // (GDD 3.0 §5): +0 / 10 / 20 / 35 / 50 %; el que juega solo arranca en 4.
             settings.PointsForLevel = new[] { 0f, 120f, 300f, 600f, 1020f };
             settings.PointsPerSecond = 1f;
             settings.EscapeBonus = 90f;
-            settings.SoloStartLevel = 3;
+            settings.SoloStartLevel = 4;
             settings.GroupStartLevel = 1;
-            settings.PriceFactor = new[] { 1f, 1.05f, 1.12f, 1.2f, 1.3f };
-            settings.ExtraLootChance = new[] { 0f, 0.1f, 0.2f, 0.3f, 0.4f };
+            settings.PriceFactor = new[] { 1f, 1.1f, 1.2f, 1.35f, 1.5f };
+            settings.ExtraLootChance = new[] { 0f, 0.1f, 0.2f, 0.35f, 0.5f };
             settings.PoliceResponseFactor = new[] { 1f, 0.95f, 0.88f, 0.8f, 0.7f };
             AssetDatabase.CreateAsset(settings, AssetPath);
             AssetDatabase.SaveAssets();

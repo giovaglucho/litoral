@@ -600,18 +600,25 @@ namespace Litoral.Client.Interface
             Color roleColor = role == CityRole.Robber ? HudKit.Red : role == CityRole.Neighbor ? HudKit.Blue : HudKit.Brown;
             GUIStyle chip = HudKit.Text(14, true, true, TextAnchor.MiddleCenter);
             FameState state = fame != null ? fame.State : null;
-            string bonus = state == null ? null : fame.RobberInCity ? fame.Bonuses() : "la fama se gana siendo ladrón";
+            // Como ladrón, cada bono en su cajita con el número (venta al reducidor y botín extra); si no, un aviso.
+            bool showBonuses = state != null && fame.RobberInCity;
+            string bonus = state == null ? null : showBonuses ? null : "la fama se gana siendo ladrón";
+            string[] chips = showBonuses
+                ? new[] { $"VENTA +{fame.SaleBonusPercent} %", $"BOTÍN +{fame.ExtraLootPercent} %" }
+                : null;
 
             float roleWidth = HudKit.Width(roleName, chip) + 26f;
+            const float gap = 10f;
             float soloWidth = 0f, fameWidth = 0f, bonusWidth = 0f;
             string mode = state != null && !state.Solo ? "GRUPO" : "SOLO";
             if (state != null)
             {
                 soloWidth = HudKit.Width(mode, chip) + 26f;
                 fameWidth = HudKit.Width("FAMA", chip) + 26f + 8f + FameTuning.MaxLevel * 15f;
-                bonusWidth = HudKit.Width(bonus, HudKit.Text(14, true, true)) + 26f;
+                if (chips == null) bonusWidth = HudKit.Width(bonus, HudKit.Text(14, true, true)) + 26f;
+                else foreach (string c in chips) bonusWidth += HudKit.Width(c, chip) + 26f + gap;
+                if (chips != null) bonusWidth -= gap;
             }
-            const float gap = 10f;
             float total = roleWidth + (state != null ? gap + soloWidth + gap + fameWidth + gap + bonusWidth : 0f);
             float x = (HudKit.W - total) / 2f;
             float y = HudKit.H - Margin - 32f;
@@ -642,8 +649,20 @@ namespace Litoral.Client.Interface
             HudKit.Bar(new Rect(fameRect.x + 8f, fameRect.yMax - 5f, fameRect.width - 16f, 3f), fame.Progress, HudKit.Orange, new Color(1f, 1f, 1f, 0.12f));
             x += fameWidth + gap;
 
-            HudKit.Panel(new Rect(x, y, bonusWidth, 32f), HudKit.Ink, 6);
-            HudKit.Label(new Rect(x, y, bonusWidth, 32f), bonus, chip, fame.RobberInCity ? HudKit.Orange : HudKit.CreamDim);
+            if (chips == null)
+            {
+                HudKit.Panel(new Rect(x, y, bonusWidth, 32f), HudKit.Ink, 6);
+                HudKit.Label(new Rect(x, y, bonusWidth, 32f), bonus, chip, HudKit.CreamDim);
+                return;
+            }
+            foreach (string c in chips)
+            {
+                float w = HudKit.Width(c, chip) + 26f;
+                bool zero = c.Contains("+0 %");
+                HudKit.Panel(new Rect(x, y, w, 32f), zero ? HudKit.Ink : HudKit.Orange, 6);
+                HudKit.Label(new Rect(x, y, w, 32f), c, chip, zero ? HudKit.CreamDim : HudKit.Dark);
+                x += w + gap;
+            }
         }
 
         // ------------------------------------------------------------------ abajo a la derecha: encima y ranuras
