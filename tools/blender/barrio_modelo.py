@@ -109,9 +109,13 @@ def barra(p, a, b, radio, mat, segs=4):
     p.cilindro(Matrix.Identity(4), a, radio, d.length, mat, segs=segs, eje=eje)
 
 
+TRONCOS = []   # (x, y, z, radio, alto) de cada tronco: el choque va en Invisible_Troncos (la copa se atraviesa)
+
+
 def arbol(p, x, y, z, rng, alto=1.0):
     """Árbol de vereda o de parque (plátano o tipa genérico), liviano."""
     M = Matrix.Translation((x, y, z))
+    TRONCOS.append((x, y, z, 0.2 * alto, 3.2 * alto))
     p.cilindro(M, (0, 0, 0), 0.2 * alto, 3.2 * alto, "Ciudad_Corteza", segs=7, radio_arriba=0.13 * alto)
     for _ in range(8):
         a = rng.uniform(0, 6.28)
@@ -236,14 +240,27 @@ class Manzana:
             a = self.tamano_esquina((k - 1) % 4)
             b = LADO - self.tamano_esquina(k)
             especial = self.especiales.get(k)
+            # "reparto": el ancho con que se reparten los vecinos. Si el lote especial creció después (el pasillo del
+            # kiosco), crece hacia el lote vecino de la derecha y el resto del barrio queda igual.
+            fin_especial = None
             if especial:
                 medio, ancho = (a + b) / 2, especial[0]["ancho"]
-                tramos = [(a, medio - ancho / 2), (medio + ancho / 2, b)]
-                self.lote_especial(p, L[k], medio - ancho / 2, medio + ancho / 2, especial)
+                reparto = especial[0].get("reparto", ancho)
+                tramos = [(a, medio - reparto / 2), (medio + reparto / 2, b)]
+                fin_especial = medio - reparto / 2 + ancho
+                self.lote_especial(p, L[k], medio - reparto / 2, fin_especial, especial)
             else:
                 tramos = [(a, b)]
             for t0, t1 in tramos:
-                for c0, c1 in partir(t0, t1, rng):
+                lotes = partir(t0, t1, rng)
+                if not lotes and t1 - t0 > 0.05:
+                    # Tramo de menos de 3 m: se cierra con una medianera maciza (si quedara vacío, sería una rendija
+                    # por donde meterse al pulmón de la manzana).
+                    huella, _ = lote_medio(L[k], t0, t1, 14.0)
+                    p.prisma(huella, ALTO_VEREDA, ALTO_VEREDA + 9.0, "Ciudad_Techo", "Ciudad_Revoque_Gris")
+                for c0, c1 in lotes:
+                    if fin_especial is not None and c0 < fin_especial < c1:
+                        c0 = fin_especial
                     estilo, alto = estilo_al_azar(self.zona, rng, c1 - c0)
                     huella, frentes = lote_medio(L[k], c0, c1, rng.uniform(10.0, 16.0))
                     edificio(p, huella, frentes, alto, estilo, rng)
@@ -289,7 +306,8 @@ def construir_especial(p, huella, frentes, alto, estilo, rng, marca):
 
 
 # ---------------------------------------------------------------- local con interior (golpes chicos, H2.3)
-PASILLO = 1.8        # pasillo lateral que lleva a la puerta de servicio
+PASILLO = 2.6        # pasillo lateral que lleva a la puerta de servicio (paso mínimo del mundo: 2,4 m libres)
+PASILLO_ORIGINAL = 1.8   # con el que se repartieron los lotes vecinos (no mover el resto del barrio)
 FONDO_LOCAL = 14.0
 ALTO_INTERIOR = 3.4
 PARED = 0.2
@@ -793,7 +811,7 @@ def manzanas(col, metros, rng):
         (3, 2): ("centro", {}),
         (0, 1): ("casas", {2: (*tienda("comercio", "Cartel_Almacen", ancho=10.0, pisos=2, alto=8.4), "Comercio_2_Almacen")}),
         (1, 1): ("centro", {2: (*tienda("comercio", "Cartel_Electro", ancho=12.0, pisos=2, alto=8.8), "Comercio_4_Electro")}),
-        (2, 1): ("centro", {2: (*tienda("local", "Cartel_Kiosco", ancho=7.2 + PASILLO, alto=5.2,
+        (2, 1): ("centro", {2: (*tienda("local", "Cartel_Kiosco", ancho=7.2 + PASILLO, alto=5.2, reparto=7.2 + PASILLO_ORIGINAL,
                                          muro="Ciudad_Revoque_Crema"), "Comercio_1_Kiosco")}),
         (3, 1): ("centro", {1: (*tienda("comercio", "Cartel_Bar", ancho=11.0, pisos=2, alto=8.6), "Comercio_6_Bar")}),
         (0, 0): ("casas", {}),
@@ -868,6 +886,8 @@ def silos(p, x0, y0):
         p.cilindro(I, (cx, y0 + 46, 0.35), 9.0, 34.0, "Ciudad_Hormigon", segs=20)
         p.cilindro(I, (cx, y0 + 46, 34.35), 9.0, 3.0, "Ciudad_Techo", segs=20, radio_arriba=1.5)
         p.cilindro(I, (cx, y0 + 46, 0.35), 9.3, 1.2, "Ciudad_Hormigon", segs=20)
+        if k < 2:   # entre silo y silo queda una rendija de 1,4 m: la cierra un tramo de muro
+            p.caja(I, (cx + 10, y0 + 46, 0.35 + 3.0), (3.0, 8.0, 6.0), "Ciudad_Hormigon")
     p.prisma(rect(x0 + 32, y0 + 14, x0 + 44, y0 + 26), 0.35, 44.0, "Ciudad_Techo", "Ciudad_Hormigon")
     for k in range(6):
         z = 6 + k * 6.5
@@ -1007,6 +1027,11 @@ def invisibles(col):
         ("Puente_Norte", (X_PASEO, yb, 2.0), (TOPE_X + 1, yb + 0.5, 30.0)),
         ("Fin_Puente", (TOPE_X, ya - 1, 0.0), (TOPE_X + 1, yb + 1, 30.0)),
     ]
+    # troncos de los árboles: la pieza "Arboles" no choca (las copas no frenan), pero el tronco sí
+    t = Pieza("Invisible_Troncos")
+    for x, y, z, radio, alto in TRONCOS:
+        t.cilindro(Matrix.Translation((x, y, z)), (0, 0, 0), radio + 0.02, alto, "Invisible", segs=6)
+    obs.append(t.objeto(col, {}))
     for nombre, a, b in paredes:
         p = Pieza("Invisible_" + nombre)
         centro = tuple((u + v) / 2 for u, v in zip(a, b))

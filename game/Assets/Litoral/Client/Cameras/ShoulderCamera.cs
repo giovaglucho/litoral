@@ -60,7 +60,7 @@ namespace Litoral.Client.Cameras
         [SerializeField] private float verticalLag = 0.1f;
         [SerializeField] private float collisionRadius = 0.18f;
         [Tooltip("Si la cámara queda más cerca que esto de la cabeza, el personaje se oculta (solo se ve su sombra).")]
-        [SerializeField] private float hideCharacterDistance = 0.6f;
+        [SerializeField] private float hideCharacterDistance = 0.35f;
 
         private readonly RaycastHit[] hits = new RaycastHit[16];
         private float side = 1f;
@@ -130,19 +130,8 @@ namespace Litoral.Client.Cameras
             if (Pitch < 0f && minPitch < 0f) length *= Mathf.Lerp(1f, lookUpDistanceFactor, Pitch / minPitch);
 
             Quaternion rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            Vector3 path = rotation * new Vector3(offsetSide * smoothedSide, 0f, -length);
-            float pathLength = path.magnitude;
-            Vector3 direction = pathLength > 1e-4f ? path / pathLength : -transform.forward;
-
-            // Nunca por debajo de la altura mínima sobre los pies (mirando hacia arriba la órbita baja).
-            float allowed = pathLength;
-            if (direction.y < -1e-4f)
-            {
-                float drop = pivot.y - (followY + minHeightAboveFeet);
-                allowed = Mathf.Min(allowed, Mathf.Max(0f, drop / -direction.y));
-            }
-            // Si algo grande se interpone (pared, techo, piso), la cámara se acerca por esa misma línea.
-            allowed = Mathf.Min(allowed, FreeDistance(pivot, direction, allowed));
+            float allowed = CameraArm.Solve(pivot, followY, rotation, length, offsetSide * smoothedSide, minHeightAboveFeet,
+                collisionRadius, blockingMask, target.Body, hits, out Vector3 direction);
 
             // Acercarse de golpe ante una pared; alejarse de a poco. El giro con el mouse es inmediato.
             currentLength = currentLength < 0f || allowed < currentLength ? allowed : Mathf.Lerp(currentLength, allowed, blend);
@@ -160,22 +149,6 @@ namespace Litoral.Client.Cameras
             {
                 renderer.shadowCastingMode = hidden ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
             }
-        }
-
-        /// <summary>Hasta dónde puede ir la cámara por esa línea sin chocar con algo que la frene.</summary>
-        private float FreeDistance(Vector3 from, Vector3 direction, float length)
-        {
-            if (length < 1e-4f) return 0f;
-            int count = Physics.SphereCastNonAlloc(from, collisionRadius, direction, hits, length, blockingMask,
-                QueryTriggerInteraction.Ignore);
-            float nearest = length;
-            for (int i = 0; i < count; i++)
-            {
-                if (hits[i].collider == target.Body) continue;
-                // distance 0 = la esfera ya arranca tocando algo (pegado a una pared): no se toma como choque.
-                if (hits[i].distance > 0f && hits[i].distance < nearest) nearest = hits[i].distance;
-            }
-            return Mathf.Max(0f, nearest - 0.05f);
         }
     }
 }

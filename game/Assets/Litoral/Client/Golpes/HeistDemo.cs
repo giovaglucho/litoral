@@ -113,7 +113,7 @@ namespace Litoral.Client.Heists
             Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(6.5f, 0f)), holdMask: true);
             Add("pausa", (s, t) => t >= 1.2f, (s, t) => Face(P(6.5f, 0f)));
             Add("manipular el panel", (s, t) => S().Alarm == AlarmState.Disabled || t > 12f, (s, t) => Face(P(6.5f, 0f)), option: 0);
-            Walk("ir al pasillo", P(8.1f, -0.9f));
+            Walk("ir al pasillo", P(8.45f, -0.9f));
             Walk("ir a la puerta de servicio", site.ServiceDoorOutside.position);
             Add("forzar la puerta", (s, t) => S().ServiceDoor == DoorState.Open || t > 6f, (s, t) => Face(P(7.1f, 11.1f)), option: 0);
             Add("pausa", (s, t) => t >= 0.8f, (s, t) => Face(P(6f, 11.1f)));

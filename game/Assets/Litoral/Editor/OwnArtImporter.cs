@@ -80,6 +80,12 @@ namespace Litoral.Editor
             table.transform.SetParent(root.transform, false);
             table.center = new Vector3(0f, 0.38f, -3.2f);
             table.size = new Vector3(1.2f, 0.76f, 0.62f);
+            // Las puertas de atrás (abiertas) y los detalles que sobresalen (paragolpes, espejos): una caja cada uno
+            // (la auditoría del mapa los encontró atravesables).
+            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                if (filter.name.StartsWith("Puerta_tras") || filter.name == "Detalles") filter.gameObject.AddComponent<BoxCollider>();
+            }
         }
 
         public const string DumpsterFolder = "Assets/Litoral/Art/Propio/Ciudad/Contenedor";

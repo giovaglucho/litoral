@@ -95,9 +95,11 @@ namespace Litoral.Client.Pruebas
             Add("girar a lo largo de la baranda", 3.0f, (s, t) => Sweep(0f, 70f, t, 3f), still: "baranda-girando", stillAt: 1.5f);
             Add("mirar arriba contra la baranda", 2.0f, (s, t) => Tilt(-60f, 60f), still: "baranda-arriba", stillAt: 1.8f);
 
-            // 3 · El pasillo lateral del kiosco (angosto) y la puerta de servicio.
-            Add("al pasillo del kiosco", 1.5f, (s, t) => Look(), begin: () => Place(P(8.1f, -0.6f), KioskInward), still: "pasillo", stillAt: 1.2f);
-            Add("caminar por el pasillo", 4.5f, (s, t) => GoTo(s, P(8.1f, 8.5f)), still: "pasillo-adentro", stillAt: 3.0f);
+            // 3 · El pasillo lateral del kiosco (2,6 m) y la puerta de servicio: de frente, a los costados y hacia atrás.
+            Add("al pasillo del kiosco", 1.5f, (s, t) => Look(), begin: () => Place(P(8.45f, -0.6f), KioskInward), still: "pasillo", stillAt: 1.2f);
+            Add("caminar por el pasillo", 4.5f, (s, t) => GoTo(s, P(8.45f, 8.5f)), still: "pasillo-adentro", stillAt: 3.0f);
+            Add("mirar a un costado en el pasillo", 2f, (s, t) => Sweep(KioskInward, 90f, t, 4f), still: "pasillo-costado-1", stillAt: 1f);
+            Add("mirar al otro costado", 2f, (s, t) => Sweep(KioskInward, 90f, t + 2f, 4f), still: "pasillo-costado-2", stillAt: 1f);
             Add("mirar atrás en el pasillo", 2.4f, (s, t) => Sweep(KioskInward, 150f, t, 2.4f), still: "pasillo-atras", stillAt: 2.2f);
 
             // 4 · Adentro del salón: una vuelta y mirar arriba.

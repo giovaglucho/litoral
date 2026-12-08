@@ -88,7 +88,7 @@ namespace Litoral.Editor.Urp
 
             var cameraObject = new GameObject("Camara") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();
-            camera.nearClipPlane = 0.1f;
+            camera.nearClipPlane = 0.05f; // la cámara puede quedar pegada a una pared sin cortarla
             camera.farClipPlane = 2500f;
             cameraObject.AddComponent<AudioListener>();
             var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
@@ -246,7 +246,7 @@ namespace Litoral.Editor.Urp
 
             // MB.2: capas que la cámara atraviesa e interiores donde se acerca.
             SetCameraLayers(neighborhood);
-            AddInteriorVolume(kiosk.Root, new Vector3(4.5f, 1.7f, 7f), new Vector3(9.2f, 3.4f, 14.2f));
+            AddInteriorVolume(kiosk.Root, new Vector3(4.9f, 1.7f, 7f), new Vector3(10f, 3.4f, 14.2f)); // salón, depósito y pasillo (2,6 m)
             float bankLength = 0f;
             foreach (Transform counter in bankParts.Counters) bankLength += counter.localPosition.x;
             bankLength = bankParts.Counters.Length > 0 ? 2f * bankLength / bankParts.Counters.Length : 30f;
@@ -307,7 +307,7 @@ namespace Litoral.Editor.Urp
                 ("12-kiosco-salon", KioskPoint(5.6f, 1.0f, 1.75f), KioskPoint(1.6f, 6.4f, 0.9f)),
                 ("13-kiosco-mostrador", KioskPoint(1.4f, 2.0f, 1.75f), KioskPoint(5.0f, 6.0f, 1.0f)),
                 ("14-kiosco-deposito", KioskPoint(6.4f, 8.6f, 1.75f), KioskPoint(2.2f, 13.2f, 0.7f)),
-                ("15-kiosco-pasillo", KioskPoint(8.2f, -2.0f, 1.7f), KioskPoint(8.0f, 11.5f, 1.2f)),
+                ("15-kiosco-pasillo", KioskPoint(8.45f, -2.0f, 1.7f), KioskPoint(8.45f, 11.5f, 1.2f)),
                 ("16-reducidor-1", VanPoint(0, -2.6f, -9.5f, 1.7f), VanPoint(0, 0f, -2.5f, 1.0f)),
                 ("17-reducidor-1-lejos", VanPoint(0, 7f, -26f, 3.5f), VanPoint(0, 0f, 0f, 1.0f)),
                 ("18-reducidor-2", VanPoint(1, 2.6f, -9.5f, 1.7f), VanPoint(1, 0f, -2.5f, 1.0f)),
@@ -418,8 +418,9 @@ namespace Litoral.Editor.Urp
         }
 
         /// <summary>
-        /// Barandas, rejas, faroles y bancos del barrio (piezas "Detalle_" y "Mobiliario" de Blender) van a la capa
-        /// Detalle y los cuerpos de toda la gente a Personajes: siguen chocando, pero la cámara los atraviesa.
+        /// Barandas, rejas, faroles y bancos del barrio (piezas "Detalle_" y "Mobiliario" de Blender) y las paredes que no
+        /// se ven ("Invisible_": bordes del mapa, troncos) van a la capa Detalle, y los cuerpos de toda la gente a
+        /// Personajes: siguen chocando, pero la cámara los atraviesa (frenar contra algo que no se ve es un salto raro).
         /// </summary>
         private static void SetCameraLayers(GameObject neighborhood)
         {
@@ -429,7 +430,7 @@ namespace Litoral.Editor.Urp
             int details = 0, bodies = 0;
             foreach (Transform part in neighborhood.GetComponentsInChildren<Transform>(true))
             {
-                if (!part.name.StartsWith("Detalle_") && !part.name.StartsWith("Mobiliario")) continue;
+                if (!part.name.StartsWith("Detalle_") && !part.name.StartsWith("Mobiliario") && !part.name.StartsWith("Invisible_")) continue;
                 part.gameObject.layer = detail;
                 details++;
             }

@@ -8,6 +8,12 @@ La ciudad se tiene que **reconocer por su forma**, no por sus nombres: un damero
 
 Las referencias visuales (fotos, mapas) se usan para **entender proporciones y ambiente**, nunca para copiar planos ni fachadas exactas. Se toman en H2 y no se suben al repo.
 
+## Reglas para construir (cámara y choques)
+- **Pasos de 2,4 m libres como mínimo** en todo lo que se camina (pasillos, callejones, huecos entre edificios). Lo más angosto, solo en tramos de menos de 3 m (puertas, ventanillas, huecos entre muebles).
+- **Nada de rendijas:** entre dos edificios o volúmenes no queda un hueco de menos de 2,4 m; o se cierra o se ensancha.
+- **Todo lo que se ve y se camina cerca, choca.** Lo fino que la cámara debe atravesar (barandas, rejas, faroles, mobiliario) va en piezas `Detalle_`/`Mobiliario`; las paredes que no se ven, en `Invisible_` (el cuerpo choca, la cámara no).
+- Después de cambiar el mapa: `tools/auditar-mapa.ps1` y mirar `builds/auditoria/mapa.png`. Tiene que dar 0 pasos angostos, 0 cosas que se atraviesan y 0 cámara metida; "se ve la pared" solo en puntos sueltos de esquina.
+
 ## Plano general
 
 ```
