@@ -1,11 +1,11 @@
 // Datos de la web de historial. Se actualiza al cerrar cada tarea (ver CLAUDE.md, flujo de trabajo).
 // estado: "hecho" (aprobado), "en-curso" o "pendiente". El porcentaje se calcula solo, contando tareas.
 window.LITORAL = {
-  actualizado: "2026-12-07",
+  actualizado: "2026-12-08",
   version: "0.13.0",
   ahora: {
-    titulo: "El banco abrió, y hacemos una pausa para mejorar",
-    texto: "Ya se puede abrir una cuenta en el Banco Ribereño y guardar plata limpia. Antes de seguir con el refugio del otro lado del río, frenamos para pulir lo básico: un mapa, una forma de moverse rápido para probar, la cámara y una pantalla con menos carteles repetidos. Después se vuelve a trazar el plan.",
+    titulo: "Pausa para mejorar: todo como en el género",
+    texto: "Frenamos los hitos para dar un salto de calidad y para que todo lo que ya hicimos funcione como en el género. Ya quedaron la cuenta del banco (se abre pagando y se carga solo lavando) y la fama (el que juega solo arranca en 4). Siguen el mapa grande, el círculo de búsqueda, el códex, la basura con plata e invertir el mouse.",
   },
   hitos: [
     {
@@ -171,6 +171,18 @@ window.LITORAL = {
           ],
           videos: [{ src: "h2-8-pantalla.mp4", pie: "Un golpe completo con la pantalla nueva." }],
         },
+        {
+          titulo: "La fama, como en el género",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Ajustamos la fama a lo que dice la wiki del género: con cada nivel el reducidor paga +0, +10, +20, +35 o +50 % y la chance de botín extra sube igual. El que juega solo arranca directamente en fama 4. Abajo al centro, cada bono tiene su cajita con el número.",
+          fotos: [
+            { src: "g3-fama-arranca-4.jpg", pie: "Jugando solo, arrancás en fama 4: venta +35 %, botín +35 %." },
+            { src: "g3-fama-5.jpg", pie: "Subiste a fama 5: todo +50 %." },
+            { src: "g3-fama-precio.jpg", pie: "Con fama 5, el reducidor paga el 68 % de lo que vale." },
+          ],
+          videos: [{ src: "g3-fama.mp4", pie: "El golpe, arrancando en fama 4 y subiendo a 5." }],
+        },
       ],
     },
     {
@@ -190,6 +202,18 @@ window.LITORAL = {
             { src: "h3-1-ventanilla.jpg", pie: "Abriendo la cuenta en la ventanilla." },
           ],
           videos: [{ src: "h3-1-banco.mp4", pie: "Abrir la cuenta y sacar plata del cajero (demo grabada)." }],
+        },
+        {
+          titulo: "La cuenta del banco, como en el género",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Abrir la cuenta ahora cuesta $ 5.000 en efectivo, que se gastan: en el banco no se deposita plata, la cuenta arranca en cero y se carga solo lavando. En la ventanilla tocás E, el empleado pregunta si estás seguro y confirmás con E.",
+          fotos: [
+            { src: "g3-banco-pregunta.jpg", pie: "¿Abrir la cuenta? Cuesta $ 5.000 y no se devuelve." },
+            { src: "g3-banco-abierta.jpg", pie: "Cuenta abierta, en $ 0: se carga lavando." },
+            { src: "g3-banco-cajero.jpg", pie: "Con la cuenta en cero, el cajero no da nada." },
+          ],
+          videos: [{ src: "g3-banco.mp4", pie: "Abrir la cuenta pagando el costo (demo grabada)." }],
         },
         { titulo: "El Parador: refugio, mercado negro, lavado y timba", estado: "pendiente" },
         { titulo: "El Penal: donde empieza todo", estado: "pendiente" },

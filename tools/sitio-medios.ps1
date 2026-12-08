@@ -63,6 +63,15 @@ $lista = [ordered]@{
     'barrio/25-banco-cajeros.png'             = 'h3-1-cajeros.jpg'
     'demo-banco.mp4@18'                       = 'h3-1-ventanilla.jpg'
     'demo-banco.mp4'                          = 'h3-1-banco.mp4'
+    # Sesión 14: ajustes del GDD 3.0 (videos regrabados; los de arriba quedan como estaban)
+    'demo-fama.mp4@2.5'                       = 'g3-fama-arranca-4.jpg'
+    'demo-fama.mp4@5.5'                       = 'g3-fama-5.jpg'
+    'demo-fama.mp4@80.5'                      = 'g3-fama-precio.jpg'
+    'demo-fama.mp4@1'                         = 'g3-fama.mp4'
+    'demo-banco.mp4@16.5'                     = 'g3-banco-pregunta.jpg'
+    'demo-banco.mp4@19.5'                     = 'g3-banco-abierta.jpg'
+    'demo-banco.mp4@26.5'                     = 'g3-banco-cajero.jpg'
+    'demo-banco.mp4@1'                        = 'g3-banco.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
