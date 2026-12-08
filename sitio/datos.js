@@ -5,7 +5,7 @@ window.LITORAL = {
   version: "0.13.0",
   ahora: {
     titulo: "Pausa para mejorar: todo como en el género",
-    texto: "Frenamos los hitos para dar un salto de calidad y para que todo lo que ya hicimos funcione como en el género. Ya quedaron la cuenta del banco (se abre pagando y se carga solo lavando) y la fama (el que juega solo arranca en 4). Siguen el mapa grande, el círculo de búsqueda, el códex, la basura con plata e invertir el mouse.",
+    texto: "Frenamos los hitos para dar un salto de calidad y para que todo lo que ya hicimos funcione como en el género. Ya quedaron la cuenta del banco, la fama, el mapa grande con GPS, la búsqueda después de un robo, el códex, los contenedores de basura y el menú de opciones. Lo próximo es volver al plan: el refugio del otro lado del río.",
   },
   hitos: [
     {
@@ -182,6 +182,60 @@ window.LITORAL = {
             { src: "g3-fama-precio.jpg", pie: "Con fama 5, el reducidor paga el 68 % de lo que vale." },
           ],
           videos: [{ src: "g3-fama.mp4", pie: "El golpe, arrancando en fama 4 y subiendo a 5." }],
+        },
+        {
+          titulo: "Mapa grande con GPS",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Con la M se abre el mapa de la Ciudad sin pausar el juego: una lista de lugares con buscador, capas para prender y apagar, y una ficha por lugar con su estado (abierto, cerrado, cuántos policías hay). Con clic derecho marcás un destino y el GPS traza una ruta violeta por las calles, que también se ve en el minimapa y en la brújula de arriba.",
+          fotos: [
+            { src: "g3-mapa.jpg", pie: "El mapa: lista a la izquierda, capas arriba." },
+            { src: "g3-mapa-gps.jpg", pie: "La ficha del reducidor y la ruta del GPS hasta su furgón." },
+            { src: "g3-gps.jpg", pie: "En la calle, la ruta sigue en el minimapa y en la brújula." },
+          ],
+          videos: [{ src: "g3-novedades.mp4", pie: "Las cinco novedades en un recorrido: menú, basura, mapa, cerco y códex." }],
+        },
+        {
+          titulo: "La búsqueda después de un robo",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Como en el género, no hay círculo en el mapa: cuando te denuncian aparece cuánto tarda en llegar la policía, y después que ya está en el local. Además un policía corta el Paso durante 3 minutos. El golpe recién cuenta (y te sube la fama) cuando cruzás el Paso o le vendés al reducidor.",
+          fotos: [
+            { src: "g3-denunciado.jpg", pie: "Denunciado: la policía llega en unos segundos." },
+            { src: "g3-cerco.jpg", pie: "Cerco: un policía corta el Paso por 3 minutos." },
+            { src: "g3-cerco-paso.jpg", pie: "Camino al Paso con el cerco puesto: el objetivo te dice qué hacer." },
+          ],
+        },
+        {
+          titulo: "El códex",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Con la K se abre un manual dentro del juego, con dos pestañas: los efectos (lo que te está pasando ahora, como fama, cerco o persecución, arriba de todo) y consejos sobre cada parte del juego. Cada entrada tiene su imagen y un puntito rojo hasta que la leés.",
+          fotos: [
+            { src: "g3-codex.jpg", pie: "Efectos activos primero, con imagen y explicación." },
+            { src: "g3-codex-consejos.jpg", pie: "La pestaña de consejos." },
+          ],
+        },
+        {
+          titulo: "Contenedores de basura",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Diez contenedores verdes en las calles del barrio que cualquiera puede revisar, vecino o ladrón, sin alarma. Lo que hay adentro aparece de a uno, cada objeto con el color de su rareza: basura que se apila, plata que va directo al bolsillo, anillos, historietas, paquetes que se abren y, muy rara vez, una figurita dorada. Se vuelven a llenar a los 10 minutos.",
+          fotos: [
+            { src: "g3-basura-revisando.jpg", pie: "Revisando: los objetos aparecen de a uno." },
+            { src: "g3-basura.jpg", pie: "Todo a la vista, con los colores de rareza." },
+            { src: "g3-paquete.jpg", pie: "Clic derecho sobre el paquete para abrirlo." },
+          ],
+        },
+        {
+          titulo: "Menú y opciones",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Con Esc se abre un menú (Seguir, Opciones, Salir) sin pausar el juego. En las opciones se puede invertir el mouse, ajustar la sensibilidad y elegir pasar objetos con un solo clic.",
+          fotos: [
+            { src: "g3-menu.jpg", pie: "El menú de Esc." },
+            { src: "g3-opciones.jpg", pie: "Las opciones, guardadas para la próxima vez." },
+          ],
         },
       ],
     },

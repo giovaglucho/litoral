@@ -72,6 +72,21 @@ $lista = [ordered]@{
     'demo-banco.mp4@19.5'                     = 'g3-banco-abierta.jpg'
     'demo-banco.mp4@26.5'                     = 'g3-banco-cajero.jpg'
     'demo-banco.mp4@1'                        = 'g3-banco.mp4'
+    # Sesión 14: mapa, búsqueda, códex, basura y opciones
+    'novedades/foto-mapa.png'                 = 'g3-mapa.jpg'
+    'novedades/foto-mapa-gps.png'             = 'g3-mapa-gps.jpg'
+    'novedades/foto-gps.png'                  = 'g3-gps.jpg'
+    'novedades/foto-denunciado.png'           = 'g3-denunciado.jpg'
+    'novedades/foto-cerco.png'                = 'g3-cerco.jpg'
+    'novedades/foto-cerco-paso.png'           = 'g3-cerco-paso.jpg'
+    'novedades/foto-codex.png'                = 'g3-codex.jpg'
+    'novedades/foto-codex-consejos.png'       = 'g3-codex-consejos.jpg'
+    'novedades/foto-basura-revisando.png'     = 'g3-basura-revisando.jpg'
+    'novedades/foto-basura.png'               = 'g3-basura.jpg'
+    'novedades/foto-paquete.png'              = 'g3-paquete.jpg'
+    'novedades/foto-menu.png'                 = 'g3-menu.jpg'
+    'novedades/foto-opciones.png'             = 'g3-opciones.jpg'
+    'demo-novedades.mp4'                      = 'g3-novedades.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
