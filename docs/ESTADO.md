@@ -50,7 +50,7 @@ Pedido de método: comparar con subagentes ambos juegos (cómo lo resuelve el de
 
 ## Bitácora
 ### 2026-12-07 (sesión 11, comparación con el género)
-- Comparación visual: 20 cuadros del género y 18 nuestros (regrabados a 1080p con la build actual) en 10 situaciones; hojas lado a lado y mediciones en `D:\Code\litoral-privadoeferencia\comparacion-visual-2026-12-07\` (privado). Primeros datos: nuestro juego más oscuro (0,37 contra 0,44), más frío (sombras azules), cámara más lejos (personaje ~35 % del alto contra ~45–50 %), calles sin gente ni autos e interiores vacíos; HUD con información repetida.
+- Comparación visual: 20 cuadros del género y 18 nuestros (regrabados a 1080p con la build actual) en 10 situaciones; hojas lado a lado y mediciones en `D:\Code\litoral-privado\referencia\comparacion-visual-2026-12-07\` (privado). Primeros datos: nuestro juego más oscuro (0,37 contra 0,44), más frío (sombras azules), cámara más lejos (personaje ~35 % del alto contra ~45–50 %), calles sin gente ni autos e interiores vacíos; HUD con información repetida.
 - El supervisor pidió priorizar lo **funcional** (físicas, animaciones, valores de referencia aplicados) sobre el brillo y la paleta, y poder abrir el juego para que Claude lo maneje: probado con control de pantalla (camina y corre con las teclas).
 - Criterio de originalidad del supervisor escrito en `CLAUDE.md` (adaptar sí: ítems, cantidades, valores medidos; extraer assets o código, no); el GDD y el pedido en espera de la economía quedaron alineados.
 ### 2026-12-07 (sesión 10, H3.1 aprobado parcialmente; pausa)
