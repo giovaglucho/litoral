@@ -59,19 +59,49 @@ El barrio se modela entero en Blender y se ubica con marcas. Cada cambio obliga 
   - generan una hoja de capturas.
 - Un **visor de planos** en la web, para que el supervisor vea y pida cambios "moviendo bloques".
 
-## Hoja de ruta propuesta: "Versión mejorada" (MB)
+## Cómo se juega hoy, medido (sesión 12)
 
-Cada paso termina con algo visible: build, captura o video.
+Claude jugó y grabó el juego y midió cuadro a cuadro las mismas pruebas que en un juego del género (trotar, correr, agacharse, saltar, frenar, darse vuelta). El método se validó con nuestro propio juego: midió **4,63 m/s** de trote y **6,97** corriendo, contra 4,6 y 7,0 del código. La hoja comparativa queda en la carpeta privada; acá van solo nuestros valores nuevos.
+
+| Qué | Hoy | Nuevo |
+|---|---|---|
+| Cámara: brazo / punto que sigue / hombro / campo de visión | 4,26 m / 1,95 m / 0,6 m / 60° | **2,3 m / 1,7 m / 0,5 m / 58°** |
+| Personaje en pantalla | un tercio del alto | **más de la mitad** (cambia el GDD §17, pendiente de OK) |
+| Cámara al saltar | rígida | sigue con ≈ 0,1 s de retraso |
+| Trote (paso normal) | 4,6 m/s | **4,0 m/s** |
+| Correr (Shift) | 7,0 m/s para cualquier lado | **5,9 m/s, solo hacia adelante** (±45°) |
+| Hacia la cámara (para atrás) | igual que adelante | **0,85 ×** |
+| Agachado | 1,3 m/s | **2,8 m/s**, arranque pesado (≈ 1 s) |
+| Arrancar dándose vuelta | 0,23 s siempre | primero gira el cuerpo: ≈ 0,6 s |
+| Frenar / dar la vuelta de golpe | 0,2–0,3 s / 0,43 s | igual (ya está bien) |
+| Salto | 0,90 m, 0,63 s, gravedad 18 | **0,65 m, 0,65 s** (impulso 4,0 m/s, gravedad 12,3) |
+| Aterrizaje | sin respuesta | hundida de 0,3 s, sonido y un toque de cámara |
+| Policía corriendo | 7,2 m/s | **6,0 m/s** (apenas más que el jugador) |
+| Ponerse la máscara | 1,6 s sin animación | **3,0 s** con animación |
+| Forzar puerta o caja | 2,5 s / 5 s, parado | **3 s**, en cuclillas |
+| Panel de alarma | 7 s | **5 s**, arrodillado |
+| Revisar un mueble | 4 s | **1,6 s** |
+| Sacar objetos o juntar plata | todo de una vez | **0,75 s por objeto** |
+| Romper una vitrina | 1,2 s, el vidrio desaparece | **golpe de 0,25 s** y el vidrio estalla en pedazos |
+| Cuenta de la alarma | 15 s | **10 s** |
+| Esposar | 1 s cerca y corte | **2,5 s** con animación |
+| Paso a blanco y negro | 0,6 s | **0,25 s** |
+
+Lo visual (escala, formas, luz, calle llena, HUD) está en `docs/direccion-de-arte.md`, con la maqueta de una cuadra en `builds/arte/maqueta-cuadra/`.
+
+## Hoja de ruta: "Versión mejorada" (MB), rehecha con lo medido
+
+Cada paso termina con algo visible y **medido jugando**: Claude juega la build, graba, mide y muestra la hoja antes/después.
 
 | Paso | Qué | Cómo se ve |
 |---|---|---|
-| **MB.1** Herramientas de prueba | Mapa con M: vista desde arriba con calles, lugares y nombres. En modo prueba, clic en el mapa para teletransportarse y vuelo libre con V. Reaparición en el punto seguro más cercano. | Video usando el mapa y teletransportándose |
-| **MB.2** HUD limpio | Regla "un dato, un lugar", cola de avisos y fuera el relleno. F1–F3 solo en modo prueba. | Capturas antes y después de la rendición, el golpe y la persecución |
-| **MB.3** Prueba chica: piezas y cámara | Escena descartable con 8 piezas, el banco y el kiosco escritos como datos, un generador mínimo y 3 validadores, con un error puesto a propósito para ver que lo detecten. Comparo dos cámaras: la nuestra corregida y la de Cinemachine 3. | Video lado a lado, y decisión en el ADR 0005 |
-| **MB.4** Cámara final | La cámara elegida, con colisionadores por capas, cercanía en interiores y la mira. | Video mirando arriba y abajo, en pasillos e interiores |
-| **MB.5** Kit v1 | Kit de piezas en Blender con nuestro mismo estilo de texturas y desgaste. Kiosco y banco migrados a datos; tienen que dar los mismos resultados en las demos. | Las demos de siempre, en el barrio nuevo |
-| **MB.6** Ciudad como datos | Barrio entero generado, mapa con la vista real desde arriba, luz con sombreado ambiental y revisión de rendimiento. | Recorrido en video y visor de planos en la web |
+| **MB.1** Herramientas de prueba | Mapa con M (guía de calles en 2D, con lugares y nombres). En modo prueba: clic en el mapa para teletransportarse, vuelo libre con V y reaparición en el punto seguro más cercano. Además, un **canal de órdenes de prueba** (archivo o argumentos) para que Claude lleve al personaje a un lugar y repita pruebas de movimiento iguales cada vez. | Video usando el mapa y teletransportándose |
+| **MB.2** Cámara nueva | Encuadre medido (brazo 2,3 m, 58°), inclinación de −20° a +50° con el brazo que baja hacia los pies, colisión solo contra lo grande (rejas, barandas y plantas se vuelven semitransparentes), encuadre interior por volumen, sin "plan B", seguimiento del salto. Prueba chica contra Cinemachine 3 antes de decidir (ADR 0005). | Video mirando arriba y abajo, de espaldas contra la baranda del puente, en el pasillo y adentro del kiosco |
+| **MB.3** Moverse, saltar y actuar | Los valores nuevos de la tabla (en los datos, no en el código), correr solo hacia adelante, salto nuevo con la animación recortada, aterrizaje, pose durante las acciones (en cuclillas, arrodillado, golpe) con clips CC0 que ya tenemos, tiempos de acciones nuevos, vidrio que estalla y sonidos de pasos y aterrizaje. | Video de las mismas pruebas y la hoja de valores antes/después |
+| **MB.4** HUD limpio | Reglas de `docs/direccion-de-arte.md` §9: un dato, un lugar; un cartel a la vez con cola; una sola barra; menús con motivos; fuera el andamio del prototipo. | Capturas antes y después de la rendición, el golpe y la persecución |
+| **MB.5** Prueba chica del kit | Escena descartable con 8 piezas, el banco y el kiosco escritos como datos, un generador mínimo y 3 validadores (puertas libres, caminos, cámara en pasillos), con un error puesto a propósito para ver que lo detecten. | Hoja de capturas y el reporte de los validadores |
+| **MB.6** Kit v1 y ciudad como datos | Kit en el estilo de la dirección de arte (grilla de 1 m, formas gruesas, luz cálida y sombras claras), barrio generado desde datos, autos estacionados, objetos de vereda, sonido ambiente, mapa con la vista real y visor de planos en la web. | Recorrido en video, capturas medidas contra las reglas de luz y el visor de planos |
 
-Después se retoma **H3.2 Parador**, ya armado con el kit. El auto de prueba y la ciudad con gente quedan como hitos propios.
+Después se retoma **H3.2 Parador**, ya armado con el kit. El tránsito, los peatones y el auto manejable quedan como hitos propios.
 
-**Primero lo que más se siente al jugar.** El orden es mapa y teletransporte, después el HUD, después la cámara. La inversión grande (kit y ciudad como datos) recién entra cuando la prueba chica MB.3 confirme que funciona.
+**Primero lo que más se siente al jugar.** Las herramientas para probar van primero porque cada paso siguiente se mide jugando. Después la cámara y el movimiento, que son lo que más cambia la sensación. La inversión grande (kit y ciudad como datos) entra recién cuando la prueba chica MB.5 confirme que funciona.
