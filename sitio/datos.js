@@ -237,6 +237,19 @@ window.LITORAL = {
             { src: "g3-opciones.jpg", pie: "Las opciones, guardadas para la próxima vez." },
           ],
         },
+        {
+          titulo: "La economía, en su lugar",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "Se hacía plata demasiado rápido: un golpe al kiosco pagaba más de $ 200.000, lo mismo que un auto. Con los valores del género como base, ahora el kiosco deja unos pocos miles y la caja fuerte se sortea: casi siempre trae poco, pero de vez en cuando aparece un reloj de oro, un lingote o algo mejor. El reducidor paga el precio de la etiqueta más el bono de tu fama, y el kiosco reabre a los 3 minutos. Para comprobarlo, una planilla juega 20.000 golpes sola y compara antes y después.",
+          fotos: [
+            { src: "g3-economia-hoja.jpg", pie: "Antes y después: lo típico de un golpe pasó de $ 226.825 a $ 5.707." },
+            { src: "g3-economia-vitrina.jpg", pie: "Los objetos de la vitrina, con los precios nuevos." },
+            { src: "g3-economia-reducidor.jpg", pie: "El reducidor paga la etiqueta + 35 % por la fama." },
+            { src: "g3-economia-plata.jpg", pie: "La plata del golpe sobre la mesa, ya juntada." },
+          ],
+          videos: [{ src: "g3-economia.mp4", pie: "Un golpe al kiosco y la venta, con los precios nuevos." }],
+        },
       ],
     },
     {

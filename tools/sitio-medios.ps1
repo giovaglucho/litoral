@@ -87,6 +87,12 @@ $lista = [ordered]@{
     'novedades/foto-menu.png'                 = 'g3-menu.jpg'
     'novedades/foto-opciones.png'             = 'g3-opciones.jpg'
     'demo-novedades.mp4'                      = 'g3-novedades.mp4'
+    # Sesión 15: equilibrio de la economía
+    'economia/hoja.png'                       = 'g3-economia-hoja.jpg'
+    'demo-economia.mp4@16.5'                  = 'g3-economia-vitrina.jpg'
+    'demo-economia.mp4@77.6'                  = 'g3-economia-reducidor.jpg'
+    'demo-economia.mp4@87'                    = 'g3-economia-plata.jpg'
+    'demo-economia.mp4'                       = 'g3-economia.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
