@@ -37,7 +37,7 @@
 - H2.7 (sesión 9): **sin daño todavía**. La policía IA no lastima: en H2.7 van la rendición (manos arriba), el esposado, el parte en blanco y negro y la reaparición; el derribo queda armado y con tests en la simulación, y se prueba en juego cuando lleguen las armas (H5).
 
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
-- (vacía)
+- **Equilibrio de la economía (sesión 10):** al supervisor le parece que se hace plata muy rápido. Pidió copiar los valores de los ítems del juego de referencia; no se puede (línea roja de `CLAUDE.md`: nada de números de balance de ese juego). Propuesta: una pasada de equilibrio con números propios a partir de metas de ritmo que fije el supervisor (cuántos golpes para abrir la cuenta, para el primer auto, etc.) y una planilla de economía en `docs/`. Falta que el supervisor fije las metas y decida en qué hito entra.
 
 ## Bitácora
 ### 2026-12-07 (sesión 10, H3.1 — prueba chica del banco)
