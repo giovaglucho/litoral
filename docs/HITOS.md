@@ -1,6 +1,6 @@
 # Hitos
 
-Hoja de ruta 3 (2026-12-07), aprobada hito por hito por el supervisor en la sesión 6, a partir del GDD 2.0. Reemplaza a la hoja de ruta 2.
+Hoja de ruta 3 (2026-12-07), aprobada hito por hito por el supervisor en la sesión 6, a partir del GDD 2.0. **Ajustada al GDD 3.0 (sesión 13, borrador para aprobar)**: cada tarea se hace igual a lo que describe la wiki del género; las tareas marcadas *(3.0)* son nuevas o cambiaron.
 Cada hito termina en algo **jugable en la PC (Windows)** que el supervisor prueba y aprueba. Una tarea a la vez.
 
 **Idea guía:** primero un bucle divertido para **un solo humano** contra jugadores IA; el multijugador llega cuando ese bucle ya divierte. Bases, bandas y territorio, después. **El port a navegador es la última tarea**, si se puede.
@@ -33,37 +33,37 @@ Resultado: decisión de seguir o ajustar estilo. ✅ **H1 cerrado (2026-12-07): 
 Criterio de éxito: el supervisor quiere robar "una vez más". ✅ **H2 cerrado (2026-12-07):** el supervisor aprobó las ocho tareas y dio por cerrada la etapa.
 
 ## H3 — Plata sucia y plata limpia
-1. Banco Ribereño: cuenta solo como vecino, con mínimo. ✅ aprobado parcialmente (2026-12-07); quedan observaciones generales para la pausa de mejora.
-2. **El Parador** (refugio en el Cordón): cama, escondite con tope, mercado negro, el dueño lava por comisión, timba con fichas, **trueque** de piezas.
-3. **El Penal**: cárcel jugable de inicio (armar personaje, elegir ciudad).
+1. Banco Ribereño: cuenta solo como vecino. ✅ aprobado parcialmente (2026-12-07); quedan observaciones generales para la pausa de mejora. *(3.0)* Corregir: costo de apertura en vez de depósito mínimo; la cuenta se carga solo lavando.
+2. **El Parador** (refugio en el Cordón): zona segura, escondite chico solo de plata, mercado negro en una computadora (pestañas Equipo · Vehículos · Construcción), el dueño lava por comisión, ruleta, puerta del **trueque**, playa de autos. *(3.0)* **Primera misión guiada** ("Vida nueva").
+3. **El Penal**: cárcel jugable de inicio (armar personaje, elegir ciudad). *(3.0)* Con sus rincones: tatuador (cambiar apodo), tablón de tareas, teléfono, buzón, comedor, baño, gimnasio, silla eléctrica; salida por el cartel de la celda.
 4. **Coima** desde la cuenta.
-5. **Colecciones** y su comprador.
+5. **Colecciones** y su comprador. *(3.0)* Billete de lotería y aviso antes de vender objetos con uso.
 6. Reinicio manual de temporada.
 
 ## H4 — Vehículos y escape
-1. Alquiler gratis en playas de estacionamiento; las 7 gamas (GDD §8); garaje y auto propio; mejoras.
+1. Playas de estacionamiento (alquilar o *(3.0)* traer tu auto); las 7 gamas (GDD §8); garaje y auto propio; mejoras; *(3.0)* casillero de llaves, elevador y taller de la estación de servicio.
 2. Baúles que se fuerzan; carga con las dos manos.
-3. Patrulleros IA con bolardos; Pasos que la policía puede cortar.
+3. Patrulleros IA con bolardos, *(3.0)* menos ágiles que los autos de ladrón; Pasos que la policía puede cortar.
 4. El Cordón sin ley, con rutas.
 
 ## H5 — Combate
-1. Armas ficticias (pistolas, revólver, subfusiles, escopetas, un fusil) con variantes; apuntado al hombro, recarga, caída de daño con la distancia. Incluye animaciones propias de caminar de costado y para atrás apuntando (decidido en sesión 9: se hacen, no se compran).
+1. Armas ficticias (pistolas, revólver, subfusiles, escopetas, un fusil) con variantes; *(3.0)* armas de arranque tiradas por la Ciudad, nadie reaparece con arma; apuntado al hombro, recarga, caída de daño con la distancia. Incluye animaciones propias de caminar de costado y para atrás apuntando (decidido en sesión 9: se hacen, no se compran).
 2. Chaleco con placas, botiquines, escondites (roperos, contenedores).
-3. Pedido de captura.
-4. Desgaste y reparación en el taller.
+3. Pedido de captura (calavera de 3 niveles; en el 3 todos te ven).
+4. Desgaste al caer, *(3.0)* sin reparación.
 
 ## H6 — La ciudad viva (jugadores IA)
 1. **Director de población**: la IA entra y sale de forma natural y no se distingue de un humano.
 2. **Ladrones IA** que eligen objetivos, roban, huyen, venden y lavan.
-3. **Policía IA** completa: turnos, mínimo garantizado, personalidades, coimas aceptadas o no.
+3. **Policía IA** completa: turnos, mínimo garantizado, personalidades, coimas aceptadas o no; *(3.0)* solo pistola en ciudad nueva, reaparición más lenta si cae seguido.
 4. **Policía jugable** con las reglas del GDD §4 (cupo, insignias, solo daña ladrones, parte de lo secuestrado, faltas, liberar a un esposado).
 5. Vecinos y testigos con rutinas; tráfico liviano.
 Criterio: con un solo humano, nadie nota que el resto es IA.
 
 ## H7 — Golpes grandes y eventos
-1. Trueque de piezas por herramientas y tarjetas.
+1. *(3.0)* Llaves con nombre y cuartos cerrados con computadora; minitaladro; objetos que se llenan robando (cámara de acción, tablet de códigos, pendrive, juego de llaves de cajas de seguridad, evidencias); trueque por taladro, tarjetas y cortavidrios (GDD §5).
 2. Bóveda y bóveda de oro del Banco Ribereño; armería de la comisaría; Museo de la Barranca; auto exhibido en el casino-hotel.
-3. Eventos con reloj (cajero recargado, blindado, carga valiosa) y avisos de la Ciudad.
+3. Eventos con reloj (cajero recargado, *(3.0)* aguantadero de armas que se filtra, blindado, carga valiosa) y avisos de la Ciudad.
 
 ## H8 — Multijugador
 1. ADR de red (en escritorio se puede usar UDP); servidor dedicado autoritativo; cliente con predicción.
@@ -72,24 +72,24 @@ Criterio: con un solo humano, nadie nota que el resto es IA.
 4. Grupos de 3; prueba con 2–8 personas.
 
 ## H9 — Bases
-1. Mapa del Cordón en hexágonos; alquilar o comprar parcelas (niveles I–III); casilla rodante inicial con cerco y portón.
+1. Mapa del Cordón: *(3.0)* 10 distritos en anillos, hexágonos numerados, lugares especiales (búnker, fábricas, laboratorio, reservorio, puesto abandonado, mercado negro) y atajos Casa · Centro de ventas · Parador · Ciudad; alquilar con título o comprar asentamientos (niveles I–III); casilla rodante inicial con cerco y portón.
 2. Construcción por ítems: casa, cercos, garaje, cajas fuertes, estanterías, banco de trabajo, **mesa de colecciones**, **escritorio de lavado**; mejoras de muebles.
-3. Producción propia sin narco (autopartes, billetes truchos, alambique, electrónica).
-4. Asalto y defensa igual al género: cerramientos contra herramientas, reloj de forzado, alarmas, sin horario protegido.
+3. *(3.0)* Producción igual al género: cultivo, laboratorio químico de tres estaciones, banco de cargamentos y banco de contrabando.
+4. Asalto y defensa igual al género: *(3.0)* paneles de seguridad con fusibles contra decodificadores por rareza, cada edificio aparte, alarmas, sin horario protegido.
 5. La IA también asalta y defiende.
 
 ## H10 — Bandas y territorio
-1. Bandas de hasta 12: crear, rangos, invitar, caja, pantalla de la banda.
+1. Bandas de hasta *(3.0)* 100: crear, rangos, invitar, caja, pantalla de la banda.
 2. Escalera de 5 escalones con impuestos hacia arriba (GDD §12).
 3. Disputa de distritos; treguas; el distrito central y el Patrón.
 4. Árbol de compras por nivel.
-5. Comercios protegidos de la Ciudad: apuesta, toma con día y hora, ganancia por hora.
+5. Comercios protegidos de la Ciudad: apuesta, toma con día y hora (3, 6 o 12 por bando), ganancia por hora.
 6. Bandas IA.
 
 ## H11 — Temporadas, cuentas y Prontuario
 1. Cuentas y base de datos.
-2. Temporadas de 14 días escalonadas; el Operativo y su parte de cierre.
-3. Prontuario con topes; desbloqueos (tatuajes, cosméticos, ciudades de veteranos).
+2. Temporadas de *(3.0)* 7 días escalonadas; el Operativo y su parte de cierre.
+3. Prontuario con topes (*(3.0)* 40 años por día y por ciudad); desbloqueos (tatuajes, cosméticos, ciudades de veteranos con 500 años).
 4. Emparejamiento por edad de ciudad; cambio de ciudad simple.
 
 ## H12 — Ciudad completa y lanzamiento

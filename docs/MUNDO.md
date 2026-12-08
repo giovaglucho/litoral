@@ -43,7 +43,7 @@ Las referencias visuales (fotos, mapas) se usan para **entender proporciones y a
 | **Silos del Norte** | Silos reconvertidos en torres y paseo | Contraste rico/industrial; puntos altos |
 | **Puerto Sur** | Puerto activo | Contenedores, contrabandistas, blindados |
 | **Casino-hotel Costa Sur** | Complejo de casino al sur | Golpe grande (auto exhibido) |
-| **Barrios del Sur** | Casas bajas, talleres mecánicos | Taller para reparar equipo |
+| **Barrios del Sur** | Casas bajas, talleres mecánicos | Taller mecánico (autos) |
 | **Playas de estacionamiento** | Playas de varios pisos | Alquiler gratis de autos |
 | **Comisarías** (2–3) | — | Anotarse de policía, armería (golpe grande) |
 

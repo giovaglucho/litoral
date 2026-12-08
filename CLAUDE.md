@@ -18,7 +18,7 @@ El juego se inspira en el género de ROB RUN (Kefir). Criterio del supervisor (s
 
 El material de referencia (videos, análisis, mediciones, hojas comparativas) vive **fuera del repo** (`D:\Code\litoral-privado\referencia\`, solo en la PC del supervisor) y nunca se sube: el repo es público. `docs/referencia/maqueta/` es nuestra maqueta visual.
 
-Ciudad: ficticia. Lugares reconocibles pero estilizados (río, islas, puente, puerto, silos, costanera, bulevares, monumento). Sin bandas, personas, clubes ni marcas reales; sin estigmatizar barrios reales; foco en robos y golpes, no en narcotráfico.
+Ciudad: ficticia. Lugares reconocibles pero estilizados (río, islas, puente, puerto, silos, costanera, bulevares, monumento). Sin bandas, personas, clubes ni marcas reales; sin estigmatizar barrios reales. Contenido igual al del género según su wiki, producción con droga incluida (decisión del supervisor, sesión 13).
 
 ## Estructura del repositorio
 ```
