@@ -29,9 +29,8 @@ namespace Litoral.Client.Custody
         [SerializeField] private PoliceController police;
         [SerializeField] private CustodySettings settings;
         [SerializeField] private HandsUpPose playerHands;
-        [Tooltip("Dónde se reaparece en el Parador (provisorio: el Puente, del lado del Cordón, hasta que exista el Parador en H3)")]
-        [SerializeField] private Transform paradorPoint;
-        [SerializeField] private float paradorYaw = 270f;
+        [Tooltip("El Parador (H3.2): ahí se reaparece, frente a las piezas")]
+        [SerializeField] private Litoral.Client.Parador.ParadorController parador;
 
         private Volume grayVolume;
 
@@ -134,9 +133,8 @@ namespace Litoral.Client.Custody
 
         private void Respawn()
         {
-            player.Teleport(paradorPoint.position, paradorYaw);
-            monitor.Teleport(paradorPoint.position);
-            Say("REAPARECISTE", "Por ahora en el Puente (el Parador llega más adelante). Sin mochila y sin rol.", true);
+            parador.MoveTo(parador.RespawnPosition, parador.RespawnYaw);
+            Say("REAPARECISTE EN EL PARADOR", "Frente a las piezas, sin mochila y sin rol. Lo del escondite sigue ahí.", true);
         }
 
         private void Say(string title, string text, bool good)

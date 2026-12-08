@@ -1,0 +1,436 @@
+fileFormatVersion: 2
+guid: 11187c1975c7e374d9beafbd0f3cca93
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cartel_Almacen_Parador
+    second: {fileID: 2100000, guid: 73b959c9587738f4a8257c10aa5c425e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cartel_Parador
+    second: {fileID: 2100000, guid: b4a816244e1fb434d8be69dd201cdeec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cartel_Piezas
+    second: {fileID: 2100000, guid: a510e0a9f2aa8bd498335b172da913f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Agua
+    second: {fileID: 2100000, guid: af5d06bd02331e74c9012362c9d18da2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Aluminio
+    second: {fileID: 2100000, guid: 98302280f88bf5441bca8a554910ed2f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Asfalto
+    second: {fileID: 2100000, guid: 56f1deebbf06dfd4ca2a75b435b2f053, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Baldosa
+    second: {fileID: 2100000, guid: 507dd09504a1f0d48a0fa44688550c42, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Baldosa_Peatonal
+    second: {fileID: 2100000, guid: 2b427c146ebb32743b5abeba32f46302, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Celosia_Marron
+    second: {fileID: 2100000, guid: 6ff167931b168e04cb5caa4655596434, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Celosia_Verde
+    second: {fileID: 2100000, guid: 09732eae22396c649a02b2852c47d4c7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Chapa
+    second: {fileID: 2100000, guid: 852d926cce259714fbd4937f676a697c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Cordon
+    second: {fileID: 2100000, guid: c62c5cb7db3bf844082278e72d4a510d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Corteza
+    second: {fileID: 2100000, guid: 15c18a8ea4f6ef04e8217c56cc78eba9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Follaje
+    second: {fileID: 2100000, guid: 9624a44bed5c9674397c99a138e03bb8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Hierro
+    second: {fileID: 2100000, guid: 9f1d024528cf3b543b83bf1b753c087c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Hormigon
+    second: {fileID: 2100000, guid: a9bee17577f000848913f4bcadadd0c4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Interior
+    second: {fileID: 2100000, guid: 81f0a333e6b628347867c9d53dc02f4d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Ladrillo
+    second: {fileID: 2100000, guid: 1cdf003c71214584da3f2afdd54b10b5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Luminaria
+    second: {fileID: 2100000, guid: fa5d9579a9ae6f24ca06c3dfbb8ea4ff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Luz_Ambar
+    second: {fileID: 2100000, guid: 100f0a037ac2f65479a639c6cd8bc57f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Luz_Roja
+    second: {fileID: 2100000, guid: 5f93bf1cd25ac3d44acea1d0df57e4c4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Luz_Verde
+    second: {fileID: 2100000, guid: 99489a49f7f9fa142af2bf803db9a858, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Madera_Blanca
+    second: {fileID: 2100000, guid: ec6880fd3816a6446b8715efa351830e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Madera_Marron
+    second: {fileID: 2100000, guid: a52a22ff72e1c8e4898135e4c62e13d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Madera_Verde
+    second: {fileID: 2100000, guid: 280b2274cbd812c428efbe4de07acbcd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Metal
+    second: {fileID: 2100000, guid: 3d71531e8e6e51746afef05d229cafc6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Pasto
+    second: {fileID: 2100000, guid: daa862d1990e4a644a74946f17e60d87, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Persiana
+    second: {fileID: 2100000, guid: 0b7400dfe9961cb4b9156445bab4af4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Piedra
+    second: {fileID: 2100000, guid: 7c61252e6090b5b43aeb2b7afaf2d586, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Pintura_Amarilla
+    second: {fileID: 2100000, guid: 0d8dc1cac21c22b4991fddc1cec92f68, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Pintura_Blanca
+    second: {fileID: 2100000, guid: df66d6a59f189c94c9aeb7bb6fdc65ed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Plastico_Blanco
+    second: {fileID: 2100000, guid: 508250380f4dadd41892d2b83cbac795, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Plastico_Negro
+    second: {fileID: 2100000, guid: c0febff20de7282488f519c9e835b863, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Plastico_Verde
+    second: {fileID: 2100000, guid: 583dd4ab7c07a1e4c86aac9e0c519a8c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Revoque_Blanco
+    second: {fileID: 2100000, guid: 4826ae76166a4f84e9cb24652fbf7122, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Revoque_Celeste
+    second: {fileID: 2100000, guid: 574a5ba6a7ce2e441ba5a1ec261cacb4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Revoque_Crema
+    second: {fileID: 2100000, guid: d922882e30be936499efc1a29238db52, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Revoque_Gris
+    second: {fileID: 2100000, guid: 4c427fcfe7635fc45ad12f0430edb1d4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Revoque_Ocre
+    second: {fileID: 2100000, guid: d44044a7f54520a449c4a149d6e188da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Revoque_Rosa
+    second: {fileID: 2100000, guid: ebc5ac1d12157044a8ed275544ae9854, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Revoque_Verde
+    second: {fileID: 2100000, guid: 2192dfa53aa0cd54b8bd89ac49a1e482, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Techo
+    second: {fileID: 2100000, guid: 041c223cf46afb14d9b79f56834650e4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Tierra
+    second: {fileID: 2100000, guid: 441b17364f746e34bb857c2eee241076, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Vidriera
+    second: {fileID: 2100000, guid: 756ec945ed5f9cd48afa8bf2b4ae3475, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ciudad_Vidrio
+    second: {fileID: 2100000, guid: d5aae6d9d9377d142a6bb340b521d284, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Invisible
+    second: {fileID: 2100000, guid: dae27b15cea306e4797ead85254f2638, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Neon_Bar
+    second: {fileID: 2100000, guid: e4e61b3e2be4b4c418324c51efaa4ac9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Banquina
+    second: {fileID: 2100000, guid: b27f9c9c815517d45bc6507ef57fdb7f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Botella_Ambar
+    second: {fileID: 2100000, guid: 08114f28dae1f2f4290a2d84f92f22ba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Botella_Clara
+    second: {fileID: 2100000, guid: 0c3f1a284c646ef488a6faf32dcf2696, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Botella_Verde
+    second: {fileID: 2100000, guid: 7c2e9aa1a8754e441a6e5b5247a1bc7f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Chapa
+    second: {fileID: 2100000, guid: 1e249adda8ad2df438ed7ee65bd5456e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Chapa_Roja
+    second: {fileID: 2100000, guid: 13bdc29b7a76a9b4abc19dd32dfe59b3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Corteza_Eucalipto
+    second: {fileID: 2100000, guid: fa8c3ce121757304da75107e32656e71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Follaje_Eucalipto
+    second: {fileID: 2100000, guid: fb9a317b12221f74ebfd8af95d93449f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Madera_Barniz
+    second: {fileID: 2100000, guid: 4a71d59475f7cdd4a98c006fcc7cd05d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Madera_Poste
+    second: {fileID: 2100000, guid: cff0f67b63b74dc47aaac8e605468da0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Pano
+    second: {fileID: 2100000, guid: 426637cf96ef81941ab48eba43c037aa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Pantalla
+    second: {fileID: 2100000, guid: a6aeea914460ae646b61116891d2b441, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Pasto_Campo
+    second: {fileID: 2100000, guid: cc159b26daa2e78448095a181935fa6b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Piso
+    second: {fileID: 2100000, guid: 6c82b60b8ff773a42b5988da46fad958, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Revoque_Rojo
+    second: {fileID: 2100000, guid: f901ca1af0f094f4487f07590baf7b18, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Ripio
+    second: {fileID: 2100000, guid: 1fa416951a926e24082a8e001b64bccc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Parador_Rojo
+    second: {fileID: 2100000, guid: 802ccbfad33df9a48bfe252c028e9eb4, type: 2}
+  materials:
+    materialImportMode: 1
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 0
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

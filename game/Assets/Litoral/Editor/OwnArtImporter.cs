@@ -144,6 +144,47 @@ namespace Litoral.Editor
             });
         }
 
+        public const string ParadorFolder = "Assets/Litoral/Art/Propio/Cordon/Parador";
+        public const string ParadorPrefabPath = ParadorFolder + "/Parador.prefab";
+
+        /// <summary>
+        /// El Parador (H3.2, tools/blender/parador.py): como el barrio, estático y con colisiones salvo árboles y fondo.
+        /// Los materiales "Neon_" brillan con su propia textura (el cartel rojo del bar).
+        /// </summary>
+        [MenuItem("Litoral/Importar el Parador")]
+        public static GameObject ImportParador()
+        {
+            return Import(ParadorFolder, "Parador", ParadorPrefabPath, "Referencia", new Vector3(10f, 0f, 0f), root =>
+            {
+                foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
+                {
+                    GameObject part = filter.gameObject;
+                    part.isStatic = true;
+                    if (part.name.StartsWith("Invisible_"))
+                    {
+                        UnityEngine.Object.DestroyImmediate(part.GetComponent<MeshRenderer>());
+                        part.AddComponent<MeshCollider>();
+                    }
+                    else if (!part.name.StartsWith("Arboles") && part.name != "Relleno")
+                    {
+                        part.AddComponent<MeshCollider>();
+                    }
+                }
+                foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>())
+                {
+                    foreach (Material material in renderer.sharedMaterials)
+                    {
+                        if (material == null || !material.name.StartsWith("Neon_")) continue;
+                        material.EnableKeyword("_EMISSION");
+                        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                        material.SetColor("_EmissionColor", Color.white * 2.4f);
+                        material.SetTexture("_EmissionMap", material.GetTexture("_BaseMap"));
+                        EditorUtility.SetDirty(material);
+                    }
+                }
+            });
+        }
+
         /// <summary>
         /// El personaje propio (cuerpo MPFB + ropa propia, tools/blender/personaje.py) como humanoide,
         /// para que use las mismas animaciones que el provisorio. Devuelve la ruta del modelo.

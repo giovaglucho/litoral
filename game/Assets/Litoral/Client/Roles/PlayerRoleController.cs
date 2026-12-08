@@ -20,6 +20,8 @@ namespace Litoral.Client.Roles
         [SerializeField] private RoleSettings settings;
         [SerializeField] private BalaclavaView balaclava;
         [SerializeField] private KeyboardMouseInput keyboard;
+        [Tooltip("El Parador (zona segura: ahí no se puede poner el pasamontañas)")]
+        [SerializeField] private Litoral.Client.Parador.ParadorController parador;
 
         private PlayerRole role;
 
@@ -44,6 +46,7 @@ namespace Litoral.Client.Roles
             }
 
             bool holding = ForceHoldMask || (keyboard.Active && Input.GetKey(MaskKey));
+            if (holding && !role.MaskOn && parador != null && parador.BlocksMask) holding = false; // zona segura
             RoleEvent e = role.Tick(holding, player.State.Velocity.HorizontalLength, Time.deltaTime);
             switch (e)
             {

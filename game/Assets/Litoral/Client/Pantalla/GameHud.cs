@@ -70,6 +70,7 @@ namespace Litoral.Client.Interface
         [SerializeField] private CustodyController custody;
         [SerializeField] private Litoral.Client.Banking.BankController bank;
         [SerializeField] private Litoral.Client.Trash.TrashController trash;
+        [SerializeField] private Litoral.Client.Parador.ParadorController parador;
         [Tooltip("Centro de cada calle (los mismos datos que usa la policía)")]
         [SerializeField] private PoliceSettings streets;
         [Header("Mapa: la costa (ver tools/blender/barrio_modelo.py)")]
@@ -205,6 +206,7 @@ namespace Litoral.Client.Interface
             var map = Litoral.Client.Map.BigMap.Instance;
             if (map != null) Consider(map.MessageTitle, map.MessageText, true, map.MessageTime, Priority.Info, HudKit.Sky);
             if (trash != null) Consider(trash.MessageTitle, trash.MessageText, true, trash.MessageTime, Priority.Info, HudKit.Cream);
+            if (parador != null) Consider(parador.MessageTitle, parador.MessageText, parador.MessageGood, parador.MessageTime, Priority.Info, HudKit.Green);
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood, custody.MessageTime, custody.MessageGood ? Priority.Info : Priority.Arrest, HudKit.Red);
         }
 
@@ -391,6 +393,13 @@ namespace Litoral.Client.Interface
             Vector3 me = player.transform.position;
             float k = MapSize / MapMeters;
 
+            if (InParador)
+            {
+                DrawParadorMap(me, k);
+                GUI.EndGroup();
+                HudKit.Shadowed(new Rect(frame.x, frame.yMax + 8f, 300f, 20f), "EL PARADOR · ZONA SEGURA", HudKit.Text(16, true, true), HudKit.Green);
+                return;
+            }
             HudKit.Fill(new Rect(0, 0, MapSize, MapSize), new Color32(233, 226, 211, 255));
             // Calles (las de la grilla), la peatonal y la avenida
             Color street = Color.white;
@@ -443,6 +452,20 @@ namespace Litoral.Client.Interface
 
             HudKit.Shadowed(new Rect(frame.x, frame.yMax + 8f, 300f, 20f), monitor.InCity ? "LA CIUDAD" : "EL CORDÓN",
                 HudKit.Text(16, true, true), HudKit.Cream);
+        }
+
+        private bool InParador => parador != null && parador.InParador;
+
+        /// <summary>El minimapa en el Parador: el campo, la ruta, el predio y los edificios; Cacho y la salida.</summary>
+        private void DrawParadorMap(Vector3 me, float k)
+        {
+            HudKit.Fill(new Rect(0, 0, MapSize, MapSize), Litoral.Client.Parador.ParadorPlan.Grass);
+            Vector3 o = parador.OriginPosition;
+            foreach (var area in Litoral.Client.Parador.ParadorPlan.Areas)
+                World(me, k, o.x + area.Box.xMin, o.x + area.Box.xMax, o.z + area.Box.yMin, o.z + area.Box.yMax, area.Color);
+            Marker(me, k, parador.CachoPosition, 22f, HudKit.Green, "C", 11);
+            Marker(me, k, parador.ExitCenter, 22f, HudKit.Orange, "→", 6);
+            DrawArrow(new Vector2(MapSize / 2f, MapSize / 2f), player.State.FacingYaw, 26f);
         }
 
         private static Vector3 ToUnity(Litoral.Simulation.Mathematics.Vec3 v) => new Vector3(v.X, v.Y, v.Z);
@@ -596,6 +619,14 @@ namespace Litoral.Client.Interface
         {
             target = default;
             name = null;
+            if (InParador)
+            {
+                // En el Parador: Cacho si llevás plata encima; si no, la ruta para volver.
+                bool cash = heist != null && heist.Bag != null && heist.Bag.Cash > 0;
+                target = cash ? parador.CachoPosition : parador.ExitCenter;
+                name = cash ? "Cacho" : "la ruta";
+                return true;
+            }
             if (heist != null && heist.Bag != null && !heist.Bag.Grid.IsEmpty && fence != null && fence.State != null && !NearShop())
             {
                 target = fence.VanPosition;
@@ -635,7 +666,13 @@ namespace Litoral.Client.Interface
         /// <summary>Qué hacer ahora, en una o dos líneas. No repite la franja: la franja dice qué pasa; esto, qué hacer.</summary>
         private string Objective()
         {
-            if (!monitor.InCity) return "Volvé a la Ciudad cruzando el Puente.";
+            if (InParador)
+                return heist != null && heist.Bag != null && heist.Bag.Cash > 0
+                    ? "Lavá o guardá la plata con Cacho (en la barra). Para volver, salí a la ruta por el arco."
+                    : "Para volver a la Ciudad, salí a la ruta por el arco y elegí La Ciudad.";
+            if (!monitor.InCity) return parador != null && parador.OfferTravel
+                ? "Cruzá el Puente para entrar a la Ciudad, o tocá 1 para ir al Parador."
+                : "Volvé a la Ciudad cruzando el Puente.";
             PoliceForce force = police != null ? police.Force : null;
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
@@ -743,8 +780,8 @@ namespace Litoral.Client.Interface
         private void DrawRoleAndFame()
         {
             CityRole role = roles.Role?.Role ?? (monitor.InCity ? CityRole.Neighbor : CityRole.None);
-            string roleName = role == CityRole.Robber ? "LADRÓN" : role == CityRole.Neighbor ? "VECINO" : "SIN ROL";
-            Color roleColor = role == CityRole.Robber ? HudKit.Red : role == CityRole.Neighbor ? HudKit.Blue : HudKit.Brown;
+            string roleName = role == CityRole.Robber ? "LADRÓN" : role == CityRole.Neighbor ? "VECINO" : InParador ? "◆ ZONA SEGURA" : "SIN ROL";
+            Color roleColor = role == CityRole.Robber ? HudKit.Red : role == CityRole.Neighbor ? HudKit.Blue : InParador ? HudKit.GoodBack : HudKit.Brown;
             GUIStyle chip = HudKit.Text(16, true, true, TextAnchor.MiddleCenter);
             const float h = 34f, gap = 8f;
             FameState state = fame != null ? fame.State : null;

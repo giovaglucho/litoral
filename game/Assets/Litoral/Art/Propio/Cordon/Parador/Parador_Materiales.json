@@ -1,0 +1,814 @@
+{
+  "materiales": [
+    {
+      "nombre": "Ciudad_Asfalto",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Asfalto_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Asfalto_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Asfalto_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Baldosa",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Cordon",
+      "color": [
+        1.1,
+        1.1,
+        1.05
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Hormigon",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Techo",
+      "color": [
+        0.75,
+        0.72,
+        0.7
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Revoque_Crema",
+      "color": [
+        1.0,
+        0.86,
+        0.66
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Revoque_Ocre",
+      "color": [
+        0.95,
+        0.66,
+        0.38
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Revoque_Gris",
+      "color": [
+        0.78,
+        0.78,
+        0.76
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Revoque_Rosa",
+      "color": [
+        0.95,
+        0.68,
+        0.6
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Revoque_Celeste",
+      "color": [
+        0.66,
+        0.8,
+        0.86
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Revoque_Blanco",
+      "color": [
+        1.05,
+        1.03,
+        1.0
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Revoque_Verde",
+      "color": [
+        0.7,
+        0.82,
+        0.62
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Ladrillo",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Ladrillo_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Ladrillo_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Ladrillo_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Madera_Verde",
+      "color": [
+        0.2,
+        0.42,
+        0.3
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Madera_Marron",
+      "color": [
+        0.48,
+        0.3,
+        0.17
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Madera_Blanca",
+      "color": [
+        1.0,
+        1.0,
+        0.96
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_MaderaPintada_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Persiana",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0.6,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_ChapaPersiana_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_ChapaPersiana_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_ChapaPersiana_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Celosia_Verde",
+      "color": [
+        0.22,
+        0.45,
+        0.32
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Celosia_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Celosia_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Celosia_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Celosia_Marron",
+      "color": [
+        0.5,
+        0.32,
+        0.18
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Celosia_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Celosia_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Celosia_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Corteza",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Corteza_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Corteza_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Corteza_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Follaje",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Follaje_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Follaje_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Follaje_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Vidrio",
+      "color": [
+        0.025,
+        0.03,
+        0.035
+      ],
+      "lisura": 0.93,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Vidriera",
+      "color": [
+        0.05,
+        0.06,
+        0.065
+      ],
+      "lisura": 0.95,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Interior",
+      "color": [
+        0.05,
+        0.045,
+        0.04
+      ],
+      "lisura": 0.2,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Hierro",
+      "color": [
+        0.03,
+        0.03,
+        0.03
+      ],
+      "lisura": 0.45,
+      "metal": 0.3,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Aluminio",
+      "color": [
+        0.45,
+        0.46,
+        0.46
+      ],
+      "lisura": 0.6,
+      "metal": 0.9,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Metal",
+      "color": [
+        0.32,
+        0.33,
+        0.33
+      ],
+      "lisura": 0.5,
+      "metal": 0.8,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Pintura_Blanca",
+      "color": [
+        0.62,
+        0.62,
+        0.6
+      ],
+      "lisura": 0.35,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Plastico_Negro",
+      "color": [
+        0.02,
+        0.02,
+        0.02
+      ],
+      "lisura": 0.45,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Plastico_Blanco",
+      "color": [
+        0.55,
+        0.55,
+        0.53
+      ],
+      "lisura": 0.4,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Plastico_Verde",
+      "color": [
+        0.03,
+        0.12,
+        0.05
+      ],
+      "lisura": 0.4,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Tierra",
+      "color": [
+        0.07,
+        0.05,
+        0.035
+      ],
+      "lisura": 0.05,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Luz_Roja",
+      "color": [
+        0.6,
+        0.02,
+        0.01
+      ],
+      "lisura": 0.9,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Luz_Ambar",
+      "color": [
+        0.6,
+        0.3,
+        0.02
+      ],
+      "lisura": 0.9,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Luz_Verde",
+      "color": [
+        0.02,
+        0.35,
+        0.15
+      ],
+      "lisura": 0.9,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Luminaria",
+      "color": [
+        0.8,
+        0.78,
+        0.7
+      ],
+      "lisura": 0.9,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Pasto",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Barrio/Ciudad_Pasto_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Barrio/Ciudad_Pasto_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Barrio/Ciudad_Pasto_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Baldosa_Peatonal",
+      "color": [
+        1.25,
+        1.08,
+        0.88
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Piedra",
+      "color": [
+        1.45,
+        1.38,
+        1.25
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Hormigon_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Chapa",
+      "color": [
+        0.85,
+        0.9,
+        0.95
+      ],
+      "lisura": 0.5,
+      "metal": 0.5,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_ChapaPersiana_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_ChapaPersiana_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_ChapaPersiana_Mascara.png"
+    },
+    {
+      "nombre": "Ciudad_Pintura_Amarilla",
+      "color": [
+        0.6,
+        0.45,
+        0.04
+      ],
+      "lisura": 0.35,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Ciudad_Agua",
+      "color": [
+        0.12,
+        0.08,
+        0.04
+      ],
+      "lisura": 0.85,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Invisible",
+      "color": [
+        1,
+        0,
+        1
+      ],
+      "lisura": 0.0,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Ripio",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Ciudad_Ripio_Color.png",
+      "tex_normal": "Ciudad_Ripio_Normal.png",
+      "tex_mascara": "Ciudad_Ripio_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Banquina",
+      "color": [
+        0.82,
+        0.76,
+        0.68
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Ciudad_Ripio_Color.png",
+      "tex_normal": "Ciudad_Ripio_Normal.png",
+      "tex_mascara": "Ciudad_Ripio_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Pasto_Campo",
+      "color": [
+        1.18,
+        1.1,
+        0.78
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Barrio/Ciudad_Pasto_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Barrio/Ciudad_Pasto_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Barrio/Ciudad_Pasto_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Chapa",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.5,
+      "metal": 0.6,
+      "alfa": 1.0,
+      "tex_color": "Ciudad_ChapaAcanalada_Color.png",
+      "tex_normal": "Ciudad_ChapaAcanalada_Normal.png",
+      "tex_mascara": "Ciudad_ChapaAcanalada_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Chapa_Roja",
+      "color": [
+        0.85,
+        0.42,
+        0.34
+      ],
+      "lisura": 0.5,
+      "metal": 0.4,
+      "alfa": 1.0,
+      "tex_color": "Ciudad_ChapaAcanalada_Color.png",
+      "tex_normal": "Ciudad_ChapaAcanalada_Normal.png",
+      "tex_mascara": "Ciudad_ChapaAcanalada_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Revoque_Rojo",
+      "color": [
+        0.8,
+        0.36,
+        0.25
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Revoque_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Piso",
+      "color": [
+        0.98,
+        0.62,
+        0.48
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Baldosa_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Corteza_Eucalipto",
+      "color": [
+        1.25,
+        1.2,
+        1.1
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Corteza_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Corteza_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Corteza_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Follaje_Eucalipto",
+      "color": [
+        0.8,
+        1.0,
+        0.95
+      ],
+      "lisura": 0.5,
+      "metal": 0,
+      "alfa": 1.0,
+      "tex_color": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Follaje_Color.png",
+      "tex_normal": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Follaje_Normal.png",
+      "tex_mascara": "Assets/Litoral/Art/Propio/Ciudad/Esquina/Ciudad_Follaje_Mascara.png"
+    },
+    {
+      "nombre": "Parador_Madera_Barniz",
+      "color": [
+        0.22,
+        0.11,
+        0.05
+      ],
+      "lisura": 0.55,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Madera_Poste",
+      "color": [
+        0.28,
+        0.2,
+        0.13
+      ],
+      "lisura": 0.15,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Pano",
+      "color": [
+        0.02,
+        0.2,
+        0.07
+      ],
+      "lisura": 0.08,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Rojo",
+      "color": [
+        0.45,
+        0.04,
+        0.03
+      ],
+      "lisura": 0.5,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Botella_Verde",
+      "color": [
+        0.02,
+        0.14,
+        0.04
+      ],
+      "lisura": 0.92,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Botella_Ambar",
+      "color": [
+        0.3,
+        0.12,
+        0.02
+      ],
+      "lisura": 0.92,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Botella_Clara",
+      "color": [
+        0.35,
+        0.38,
+        0.36
+      ],
+      "lisura": 0.92,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Parador_Pantalla",
+      "color": [
+        0.02,
+        0.06,
+        0.03
+      ],
+      "lisura": 0.9,
+      "metal": 0.0,
+      "alfa": 1.0
+    },
+    {
+      "nombre": "Cartel_Parador",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.35,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "tex_color": "Cartel_Parador_Color.png"
+    },
+    {
+      "nombre": "Cartel_Piezas",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.35,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "tex_color": "Cartel_Piezas_Color.png"
+    },
+    {
+      "nombre": "Cartel_Almacen_Parador",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.35,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "tex_color": "Cartel_Almacen_Parador_Color.png"
+    },
+    {
+      "nombre": "Neon_Bar",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.35,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "tex_color": "Neon_Bar_Color.png"
+    }
+  ]
+}

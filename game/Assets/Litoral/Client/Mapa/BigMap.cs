@@ -56,6 +56,7 @@ namespace Litoral.Client.Map
         [SerializeField] private PoliceSettings streets;
         [SerializeField] private TrashController trash;
         [SerializeField] private TrashSettings trashSettings;
+        [SerializeField] private Litoral.Client.Parador.ParadorController parador;
 
         // Las mismas medidas que el minimapa (Pantalla de juego)
         [SerializeField] private float avenueWest = 360f;
@@ -289,6 +290,8 @@ namespace Litoral.Client.Map
             if (Input.GetKeyDown(MapKey))
             {
                 if (open) Close();
+                else if (keyboard.Active && !ModalUi.Open && parador != null && parador.InParador)
+                    Say("EL MAPA ES DE LA CIUDAD", "Acá en el Parador: Cacho en la barra y la ruta saliendo por el arco.");
                 else if (keyboard.Active && !ModalUi.Open) Open();
             }
             else if (open && Input.GetKeyDown(KeyCode.Escape))

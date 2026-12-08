@@ -89,7 +89,9 @@ namespace Litoral.Editor.Urp
             var movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MovementDataBuilder.AssetPath);
             float radius = movement.Radius, height = movement.StandingHeight;
 
-            GameObject neighborhood = GameObject.Find("Barrio");
+            // "-lugar parador": el Parador (H3.2), que está lejos en la misma escena y se recorre aparte.
+            bool parador = Argument("-lugar") == "parador";
+            GameObject neighborhood = GameObject.Find(parador ? "Parador" : "Barrio");
             var doors = new HashSet<Collider>();
             foreach (FixtureView fixture in Object.FindObjectsByType<FixtureView>(FindObjectsSortMode.None))
             {
@@ -103,8 +105,8 @@ namespace Litoral.Editor.Urp
             int solid = ~(Physics.IgnoreRaycastLayer | 1 << characters | 1 << ProbeLayer);
             int blocking = CameraLayers.Blocking & ~(1 << ProbeLayer);
 
-            Bounds world = WorldBounds();
-            Transform entry = Mark(neighborhood, "Entrada");
+            Bounds world = parador ? ParadorBounds(neighborhood) : WorldBounds();
+            Transform entry = Mark(neighborhood, parador ? "Parador_Llegada" : "Entrada");
             var nodes = new List<Node>();
             var index = new Dictionary<(long, int), int>();
             var columns = new Dictionary<long, float[]>();
@@ -269,11 +271,12 @@ namespace Litoral.Editor.Urp
             foreach (Transform child in neighborhood.GetComponentsInChildren<Transform>())
             {
                 if (!child.name.StartsWith("Marca_")) continue;
+                if (parador && !ParadorMustReach(child.name)) continue;
                 if (!Near(child.position, grid, nodes, 1.2f, 1.6f)) unreachable.Add($"{child.name} {Format(child.position)}");
             }
 
             RemoveProbes(probes);
-            Write(folder, nodes, walkThrough, unreachable);
+            Write(folder, nodes, walkThrough, unreachable, safeSpots: !parador);
         }
 
         private static float PassageWidth(Vector3 feet, int mask, HashSet<Collider> doors, RaycastHit[] buffer)
@@ -444,7 +447,28 @@ namespace Litoral.Editor.Urp
 
         private static int Mod(int value, int by) => ((value % by) + by) % by;
 
-        private static void Write(string folder, List<Node> nodes, Dictionary<string, int> walkThrough, List<string> unreachable)
+        /// <summary>El Parador: el predio y su pedazo de ruta (marcas Parador_Zona_Min/Max), sin el campo que lo rodea.</summary>
+        private static Bounds ParadorBounds(GameObject root)
+        {
+            Vector3 a = Mark(root, "Parador_Zona_Min").position, b = Mark(root, "Parador_Zona_Max").position;
+            var bounds = new Bounds((a + b) / 2f, Vector3.zero);
+            bounds.Encapsulate(new Vector3(a.x, a.y - 5f, a.z));
+            bounds.Encapsulate(new Vector3(b.x, b.y + 10f, b.z));
+            return bounds;
+        }
+
+        /// <summary>Marcas del Parador a las que el jugador tiene que llegar (no las esquinas, las luces, los autos ni Cacho).</summary>
+        private static bool ParadorMustReach(string name)
+        {
+            foreach (string skip in new[] { "_Zona_", "_Interior_", "_Luz_", "_Neon", "_Origen", "_Salida_", "_Auto_", "_Cacho", "_Parrilla" })
+            {
+                if (name.Contains(skip)) return false;
+            }
+            return true;
+        }
+
+        private static void Write(string folder, List<Node> nodes, Dictionary<string, int> walkThrough, List<string> unreachable,
+            bool safeSpots = true)
         {
             int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
             foreach (Node node in nodes)
@@ -467,7 +491,7 @@ namespace Litoral.Editor.Urp
                 if (code > cells[at]) cells[at] = code;
             }
             File.WriteAllBytes(System.IO.Path.Combine(folder, "celdas.bin"), cells);
-            WriteSafeSpots(nodes);
+            if (safeSpots) WriteSafeSpots(nodes);
 
             var json = new StringBuilder();
             json.Append("{\n");

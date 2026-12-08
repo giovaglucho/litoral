@@ -38,7 +38,7 @@ namespace Litoral.Client.Options
                 if (page != Page.Main) page = Page.Main;
                 else CloseMenu();
             }
-            else if (!ModalUi.Windows && !ModalUi.Overlay)
+            else if (!ModalUi.Windows && !ModalUi.Overlay && !ModalUi.Panel)
             {
                 OpenMenu(false);
             }

@@ -18,6 +18,7 @@ using UnityEditor.SceneManagement;
 using Litoral.Client.Interface;
 using Litoral.Client.Map;
 using Litoral.Client.Options;
+using Litoral.Client.Parador;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -50,7 +51,9 @@ namespace Litoral.Editor.Urp
             CustodyDataBuilder.GetOrCreate();
             BankDataBuilder.GetOrCreate();
             TrashDataBuilder.GetOrCreate();
+            ParadorDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
+            OwnArtImporter.ImportParador();
             OwnArtImporter.ImportDumpster();
             GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -64,6 +67,7 @@ namespace Litoral.Editor.Urp
             var custodySettings = AssetDatabase.LoadAssetAtPath<CustodySettings>(CustodyDataBuilder.AssetPath);
             var bankSettings = AssetDatabase.LoadAssetAtPath<BankSettings>(BankDataBuilder.AssetPath);
             var trashSettings = AssetDatabase.LoadAssetAtPath<TrashSettings>(TrashDataBuilder.AssetPath);
+            var paradorSettings = AssetDatabase.LoadAssetAtPath<ParadorSettings>(ParadorDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
             characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(characterPrefab));
             if (movement == null || neighborhoodPrefab == null || heistSettings == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
@@ -166,8 +170,7 @@ namespace Litoral.Editor.Urp
                 ("fame", fame), ("heist", heist), ("settings", policeSettings), ("movementSettings", movement), ("station", stationDoor),
                 ("custody", custody), ("sirenSource", siren));
             Wire(custody, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles), ("monitor", monitor),
-                ("fame", fame), ("heist", heist), ("police", police), ("settings", custodySettings), ("playerHands", playerHands),
-                ("paradorPoint", entry));
+                ("fame", fame), ("heist", heist), ("police", police), ("settings", custodySettings), ("playerHands", playerHands));
             WireArray(police, "officers", officers);
             WireArray(police, "officerBodies", officerBodies);
             var heistHud = new GameObject("Pantalla del golpe").AddComponent<HeistHud>();
@@ -214,12 +217,31 @@ namespace Litoral.Editor.Urp
             Wire(bankDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("bank", bank),
                 ("monitor", monitor));
 
+            // H3.2: el Parador, refugio sobre la ruta del Cordón (lejos, en la misma escena): Cacho, escondite y viaje
+            ParadorSceneBuilder.Parts paradorParts = ParadorSceneBuilder.Build(neighborhood, characterPrefab, materials);
+            AudioSource paradorClick = Sound("Clic del Parador", null, false, 1f, 10f);
+            paradorClick.spatialBlend = 0f;
+            var parador = new GameObject("Parador (reglas)").AddComponent<ParadorController>();
+            Wire(parador, ("runner", runner), ("player", character), ("keyboard", keyboard), ("shoulderCamera", shoulderCamera),
+                ("monitor", monitor), ("heist", heist), ("bank", bank), ("custody", custody), ("settings", paradorSettings),
+                ("origin", paradorParts.Origin), ("arrival", paradorParts.Arrival), ("exitMin", paradorParts.ExitMin),
+                ("exitMax", paradorParts.ExitMax), ("zoneMin", paradorParts.ZoneMin), ("zoneMax", paradorParts.ZoneMax),
+                ("counter", paradorParts.Counter), ("respawn", paradorParts.Respawn), ("passPoint", paradorParts.PassPoint),
+                ("cityArrival", paradorParts.CityArrival), ("clickSource", paradorClick));
+            Wire(custody, ("parador", parador));
+            Wire(roles, ("parador", parador));
+            var paradorHud = new GameObject("Pantalla del Parador").AddComponent<ParadorHud>();
+            Wire(paradorHud, ("parador", parador));
+            var paradorDemo = new GameObject("Demo del Parador").AddComponent<ParadorDemo>();
+            Wire(paradorDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("parador", parador), ("bank", bank),
+                ("hud", paradorHud));
+
             var gameMenu = new GameObject("Menu de Esc").AddComponent<GameMenu>();
             // GDD 3.0: mapa grande (M) con lugares, capas, fichas y GPS
             var bigMap = new GameObject("Mapa grande").AddComponent<BigMap>();
             Wire(bigMap, ("player", character), ("keyboard", keyboard), ("neighborhood", neighborhood.transform), ("heist", heist),
                 ("heistSettings", heistSettings), ("fence", fence), ("bank", bank), ("police", police), ("streets", policeSettings),
-                ("trash", trash), ("trashSettings", trashSettings));
+                ("trash", trash), ("trashSettings", trashSettings), ("parador", parador));
             // MB.1: herramientas de prueba (teletransporte desde el mapa y vuelo con V)
             // MB.3: poses del jugador durante las acciones
             var actionPose = new GameObject("Poses del jugador").AddComponent<Litoral.Client.Heists.PlayerActionPose>();
@@ -243,7 +265,8 @@ namespace Litoral.Editor.Urp
             // H2.8: la pantalla de juego según la maqueta (GDD §17)
             var gameHud = new GameObject("Pantalla de juego").AddComponent<GameHud>();
             Wire(gameHud, ("screen", hud), ("monitor", monitor), ("roles", roles), ("player", character), ("heist", heist),
-                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("bank", bank), ("trash", trash), ("streets", policeSettings));
+                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("bank", bank), ("trash", trash), ("streets", policeSettings),
+                ("parador", parador));
             // GDD 3.0: códex (K) con efectos y consejos
             var codex = new GameObject("Codex").AddComponent<Litoral.Client.Codex.Codex>();
             Wire(codex, ("keyboard", keyboard), ("roles", roles), ("monitor", monitor), ("fame", fame), ("heist", heist),
@@ -267,6 +290,11 @@ namespace Litoral.Editor.Urp
 
             // MB.2: capas que la cámara atraviesa e interiores donde se acerca.
             SetCameraLayers(neighborhood);
+            SetCameraLayers(paradorParts.Root);
+            Transform paradorRoot = paradorParts.Root.transform;
+            Vector3 insideMin = paradorRoot.InverseTransformPoint(paradorParts.InteriorMin.position);
+            Vector3 insideMax = paradorRoot.InverseTransformPoint(paradorParts.InteriorMax.position);
+            AddInteriorVolume(paradorRoot, (insideMin + insideMax) / 2f, insideMax - insideMin); // salón, barra y timba
             AddInteriorVolume(kiosk.Root, new Vector3(4.9f, 1.7f, 7f), new Vector3(10f, 3.4f, 14.2f)); // salón, depósito y pasillo (2,6 m)
             float bankLength = 0f;
             foreach (Transform counter in bankParts.Counters) bankLength += counter.localPosition.x;
@@ -340,6 +368,18 @@ namespace Litoral.Editor.Urp
                 ("24-banco-ventanillas", BankPoint(17f, 6.2f, 1.75f), BankPoint(24f, 9.6f, 1.2f)),
                 ("25-banco-cajeros", BankPoint(24.5f, 5.5f, 1.75f), BankPoint(28.5f, 2.2f, 1.1f)),
                 ("26-banco-boveda", BankPoint(17.5f, 7.8f, 2.0f), BankPoint(20f, 13.6f, 1.4f)),
+                // H3.2: el Parador (X este, Z norte desde la esquina del predio; Y la altura)
+                ("27-parador-desde-la-ruta", ParadorPoint(8f, -9f, 1.7f), ParadorPoint(50f, 34f, 4f)),
+                ("28-parador-el-arco", ParadorPoint(20f, -14f, 2.2f), ParadorPoint(20f, 20f, 4f)),
+                ("29-parador-galeria", ParadorPoint(31f, 18f, 1.7f), ParadorPoint(51f, 30f, 3f)),
+                ("30-parador-salon", ParadorPoint(36f, 31.5f, 1.7f), ParadorPoint(50f, 42f, 1.6f)),
+                ("31-parador-barra", ParadorPoint(47f, 33.5f, 1.7f), ParadorPoint(42f, 43f, 1.5f)),
+                ("32-parador-timba", ParadorPoint(59.5f, 31.5f, 1.8f), ParadorPoint(65f, 41f, 1.0f)),
+                ("33-parador-piezas", ParadorPoint(60f, 12f, 1.7f), ParadorPoint(76f, 30f, 2.4f)),
+                ("34-parador-de-arriba", ParadorPoint(-40f, -60f, 70f), ParadorPoint(50f, 30f, 0f)),
+                ("35-llegada-al-puente", GameObject.Find("Llegada desde el Parador").transform.position + new Vector3(0f, 1.7f, 0f)
+                    - GameObject.Find("Llegada desde el Parador").transform.forward * 4f,
+                    GameObject.Find("Llegada desde el Parador").transform.position + GameObject.Find("Llegada desde el Parador").transform.forward * 60f),
             };
             Transform fenceRoot = GameObject.Find("Reducidor").transform;
             Transform van = fenceRoot.Find("Furgon del reducidor");
@@ -367,6 +407,9 @@ namespace Litoral.Editor.Urp
         /// <summary>Punto en los ejes del banco (X a lo largo del frente desde la esquina, Z hacia adentro).</summary>
         private static Vector3 BankPoint(float x, float z, float y) =>
             GameObject.Find("Banco Ribereño (interior)").transform.TransformPoint(new Vector3(x, y, z));
+
+        /// <summary>Punto del Parador en metros desde la esquina sudoeste del predio (x este, z norte, y altura).</summary>
+        private static Vector3 ParadorPoint(float x, float z, float y) => ParadorSceneBuilder.Offset + new Vector3(x, y, z);
 
         /// <summary>Punto en los ejes del furgón estacionado en el lugar <paramref name="spot"/> (X derecha, Z adelante).</summary>
         private static Vector3 VanPoint(int spot, float x, float z, float y) =>

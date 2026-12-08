@@ -60,6 +60,16 @@ namespace Litoral.Client.Barrio
             if (inCity != wasInCity) Raise(inCity ? PassCrossingKind.EnteredCity : PassCrossingKind.LeftCity);
         }
 
+        /// <summary>
+        /// El jugador apareció lejos del Paso (el Parador, un viaje): se dice de qué lado queda, sin avisar un cruce.
+        /// Hace falta porque la línea del Paso no sirve para lugares que no están junto a ella.
+        /// </summary>
+        public void Teleport(Vector3 position, bool inCity)
+        {
+            EnsureWatcher();
+            watcher.Teleport(position.ToSimulation(), inCity);
+        }
+
         private void Raise(PassCrossingKind kind)
         {
             LastCrossing = kind;

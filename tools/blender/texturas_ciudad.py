@@ -277,7 +277,41 @@ def pasto(a):
     a.terminar(col, 0.95, alt, 0.5)
 
 
+def ripio(a):
+    """Playa de ripio del Parador (H3.2): tierra apisonada con piedritas claras y huellas más oscuras."""
+    piedras = a.n("ShaderNodeTexVoronoi", voronoi_dimensions="4D", feature="F1")
+    esc = a.n("ShaderNodeVectorMath", operation="SCALE")
+    esc.inputs["Scale"].default_value = 55 / TAU
+    a.l(a.toro, esc.inputs[0])
+    a.l(esc.outputs[0], piedras.inputs["Vector"])
+    a.l(a.m("MULTIPLY", a.w, 55 / TAU), piedras.inputs["W"])
+    sep = a.n("ShaderNodeSeparateColor")
+    a.l(piedras.outputs["Color"], sep.inputs[0])
+    hay = a.rampa(sep.outputs[0], 0.35, 0.4)                           # no todas las celdas tienen piedra
+    piedra = a.m("MULTIPLY", a.m("SUBTRACT", 1.0, a.rampa(piedras.outputs["Distance"], 0.18, 0.34)), hay)
+    grano = a.ruido(160, 6, 0.75)
+    huellas = a.rampa(a.ruido(3, 4, semilla=7), 0.55, 0.75)
+    col = a.mezcla(grano, (0.15, 0.12, 0.09), (0.23, 0.19, 0.14))
+    col = a.mezcla(a.m("MULTIPLY", huellas, 0.6), col, (0.1, 0.08, 0.06))
+    col = a.mezcla(piedra, col, a.mezcla(sep.outputs[1], (0.3, 0.28, 0.25), (0.46, 0.43, 0.38)))
+    alt = a.m("ADD", a.m("MULTIPLY", piedra, 0.8), a.m("MULTIPLY", grano, 0.25))
+    a.terminar(col, a.valor(piedra, 0.95, 0.75), alt, 0.6)
+
+
+def chapa_acanalada(a):
+    """Chapa acanalada galvanizada (techos y cerramientos del Parador): 13 ondas por metro, verticales, con óxido."""
+    onda = a.m("SINE", a.m("MULTIPLY", a.u, 13 * TAU))
+    oxido = a.rampa(a.m("MULTIPLY", a.ruido(5, 8, semilla=4), a.m("ADD", a.m("MULTIPLY", onda, 0.3), 1.0)), 0.62, 0.78)
+    chorreado = a.rampa(a.ruido(2, 6, semilla=9), 0.5, 0.7)
+    col = a.mezcla(a.ruido(25, 4), (0.3, 0.31, 0.31), (0.4, 0.41, 0.4))
+    col = a.mezcla(a.m("MULTIPLY", chorreado, 0.4), col, (0.38, 0.37, 0.34))
+    col = a.mezcla(oxido, col, (0.36, 0.17, 0.07))
+    a.terminar(col, a.valor(oxido, 0.45, 0.9), a.m("MULTIPLY", onda, 0.5), 1.0)
+
+
 RECETAS = {
+    "Ripio": (3.0, ripio),
+    "ChapaAcanalada": (1.0, chapa_acanalada),
     "Pasto": (2.0, pasto),
     "Celosia": (1.0, celosia),
     # nombre: (metros que cubre la textura, receta)
