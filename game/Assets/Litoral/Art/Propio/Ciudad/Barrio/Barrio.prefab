@@ -180,6 +180,10 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
+    - target: {fileID: -1547273603276551610, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
     - target: {fileID: -1490390773007079680, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
@@ -229,6 +233,10 @@ PrefabInstance:
       value: 2147483647
       objectReference: {fileID: 0}
     - target: {fileID: 3051756207802900541, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 2147483647
+      objectReference: {fileID: 0}
+    - target: {fileID: 3062238764572243257, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
@@ -342,6 +350,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 30776735016924828, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7459427030151022609}
+    - targetCorrespondingSourceObject: {fileID: -1547273603276551610, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1340831620986715987}
+    - targetCorrespondingSourceObject: {fileID: 3062238764572243257, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5430403578231385310}
     - targetCorrespondingSourceObject: {fileID: -2480941954063596452, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3516088170193148194}
@@ -1032,6 +1046,33 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 2856386483590934280, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+--- !u!1 &4277361200534994351 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3062238764572243257, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+  m_PrefabInstance: {fileID: 1234967852112365718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &5430403578231385310
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4277361200534994351}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -4943797167260171476, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
 --- !u!1 &4285589208149534891 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3051756207802900541, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
@@ -1626,6 +1667,33 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -2210091978243454221, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+--- !u!1 &8909675240203977424 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -1547273603276551610, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
+  m_PrefabInstance: {fileID: 1234967852112365718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &1340831620986715987
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8909675240203977424}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 7370744952052542856, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}
 --- !u!1 &8964324058748221555 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7873648445142315237, guid: 154438836ee3e3e4e87b41f0933147f8, type: 3}

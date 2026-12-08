@@ -393,7 +393,7 @@ Aviso antes de comprar contrabando si no tenés casa. Producir lleva tiempo y lo
 
 Disposición como la del género, para que la información esté siempre en el mismo lugar; **diseño gráfico propio**. Maqueta aprobada por el supervisor (sesión 6): https://claude.ai/artifact/AbQfkHNoDFdnv4GdHTutZN (paneles oscuros translúcidos, naranja de atardecer y celeste, tipografía condensada recta).
 
-- **Cámara a pie**: tercera persona al hombro, personaje a un tercio de la altura de la pantalla.
+- **Cámara a pie**: tercera persona al hombro, como la medida en el género (MB.2, sesión 15): orbita a 2,2 m de un punto a la altura de la cabeza, corrida 0,45 m al hombro, campo de visión vertical de 58°. La cabeza queda cerca del centro y el personaje llena la mitad de abajo de la pantalla, cortado a la altura de las rodillas. Inclinación de −30° (arriba) a +60° (abajo); mirando arriba se acerca y baja hacia los pies. Atraviesa barandas, rejas, faroles, plantas y gente; adentro de un local se acerca a 1,6 m.
 - **Pantalla de juego**: minimapa arriba a la izquierda; rumbo arriba al centro; objetivo y eventos con reloj arriba a la derecha; avisos grandes al centro arriba; vida, chat y avisos de la Ciudad abajo a la izquierda; modo (solo/grupo), fama y bonificaciones abajo al centro; armas y herramientas en ranuras numeradas abajo a la derecha.
 - **Interacción**: menú chico al lado del objeto con 1–3 acciones. Las acciones largas muestran una barra y se cancelan al moverse o recibir daño (patrón Iniciar → Completar / Cancelar).
 - **Inventario en grilla**: mochila, muebles, baúl, escondite y compradores usan la misma grilla; ranuras de equipo al costado.

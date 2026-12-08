@@ -240,6 +240,17 @@ namespace Litoral.Editor.Urp
             var heistDemo = new GameObject("Demo del golpe").AddComponent<HeistDemo>();
             Wire(heistDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("heist", heist),
                 ("site", kiosk.Site), ("monitor", monitor), ("inventory", inventory), ("fence", fence), ("police", police), ("custody", custody));
+            // MB.2: demo de la cámara (calle, baranda del Puente, pasillo y salón del kiosco)
+            var cameraDemo = new GameObject("Demo de la camara").AddComponent<Litoral.Client.Pruebas.CameraDemo>();
+            Wire(cameraDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("monitor", monitor), ("site", kiosk.Site));
+
+            // MB.2: capas que la cámara atraviesa e interiores donde se acerca.
+            SetCameraLayers(neighborhood);
+            AddInteriorVolume(kiosk.Root, new Vector3(4.5f, 1.7f, 7f), new Vector3(9.2f, 3.4f, 14.2f));
+            float bankLength = 0f;
+            foreach (Transform counter in bankParts.Counters) bankLength += counter.localPosition.x;
+            bankLength = bankParts.Counters.Length > 0 ? 2f * bankLength / bankParts.Counters.Length : 30f;
+            AddInteriorVolume(bankParts.Root, new Vector3(bankLength / 2f, 2.6f, 7f), new Vector3(bankLength, 5.2f, 14f));
 
             BuildPostProcessing();
             DynamicGI.UpdateEnvironment();
@@ -404,6 +415,38 @@ namespace Litoral.Editor.Urp
             water.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             Object.DestroyImmediate(water.GetComponent<Collider>());
             water.isStatic = true;
+        }
+
+        /// <summary>
+        /// Barandas, rejas, faroles y bancos del barrio (piezas "Detalle_" y "Mobiliario" de Blender) van a la capa
+        /// Detalle y los cuerpos de toda la gente a Personajes: siguen chocando, pero la cámara los atraviesa.
+        /// </summary>
+        private static void SetCameraLayers(GameObject neighborhood)
+        {
+            int detail = LayerMask.NameToLayer(CameraLayers.Detail);
+            int characters = LayerMask.NameToLayer(CameraLayers.Characters);
+            if (detail < 0 || characters < 0) throw new System.InvalidOperationException("[Litoral] Faltan las capas de la cámara en TagManager");
+            int details = 0, bodies = 0;
+            foreach (Transform part in neighborhood.GetComponentsInChildren<Transform>(true))
+            {
+                if (!part.name.StartsWith("Detalle_") && !part.name.StartsWith("Mobiliario")) continue;
+                part.gameObject.layer = detail;
+                details++;
+            }
+            foreach (CharacterController body in Object.FindObjectsByType<CharacterController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                body.gameObject.layer = characters;
+                bodies++;
+            }
+            Debug.Log($"[Litoral] Capas de la cámara: {details} piezas de detalle, {bodies} cuerpos");
+        }
+
+        private static void AddInteriorVolume(Transform root, Vector3 center, Vector3 size)
+        {
+            var volume = new GameObject("Interior (cámara)").AddComponent<InteriorVolume>();
+            volume.transform.SetParent(root, false);
+            volume.Center = center;
+            volume.Size = size;
         }
 
         private static CharacterController NewBody(string name, MovementSettings settings)

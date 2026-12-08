@@ -9,12 +9,14 @@
 # Con -Banco, el Banco Ribereño (H3.1, GDD 3.0): abre la cuenta como vecino (E, confirma con E, paga $ 5.000) y la cuenta queda en $ 0: builds\demo-banco.mp4.
 # Con -Novedades, las novedades del GDD 3.0 (menú de Esc y opciones, contenedor de basura, mapa grande con GPS, cerco en el Paso
 # y códex): builds\demo-novedades.mp4, y las fotos fijas en builds\novedades\.
-# Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Roles | -Banco | -Novedades | -Golpe [-Arresto | -Reducidor | -Fama | -Policia | -Rendicion]] [-Semilla N] [-Salida builds\demo-movimiento.mp4]
-param([string]$Salida, [switch]$Robo, [switch]$Roles, [switch]$Banco, [switch]$Novedades, [switch]$Golpe, [switch]$Arresto, [switch]$Reducidor, [switch]$Fama, [switch]$Policia, [switch]$Rendicion, [int]$Semilla = 1)
+# Con -Camara, la cámara (MB.2): calle (arriba, abajo, vuelta, salto), baranda del Puente, pasillo y salón del kiosco:
+# builds\demo-camara.mp4, y las fotos fijas en builds\camara\.
+# Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Roles | -Banco | -Novedades | -Camara | -Golpe [-Arresto | -Reducidor | -Fama | -Policia | -Rendicion]] [-Semilla N] [-Salida builds\demo-movimiento.mp4]
+param([string]$Salida, [switch]$Robo, [switch]$Roles, [switch]$Banco, [switch]$Novedades, [switch]$Camara, [switch]$Golpe, [switch]$Arresto, [switch]$Reducidor, [switch]$Fama, [switch]$Policia, [switch]$Rendicion, [int]$Semilla = 1)
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
 
 if (-not (Test-Path $GameExe)) { throw "No hay build. Correr primero tools\build-windows.ps1" }
-if (-not $Salida) { $Salida = Join-Path $BuildsPath $(if ($Robo) { 'demo-robo.mp4' } elseif ($Novedades) { 'demo-novedades.mp4' } elseif ($Banco) { 'demo-banco.mp4' } elseif ($Roles) { 'demo-roles.mp4' } elseif ($Golpe -and $Arresto) { 'demo-arresto.mp4' } elseif ($Golpe -and $Fama) { 'demo-fama.mp4' } elseif ($Golpe -and $Policia) { 'demo-policia.mp4' } elseif ($Golpe -and $Rendicion) { 'demo-rendicion.mp4' } elseif ($Golpe -and $Reducidor) { 'demo-reducidor.mp4' } elseif ($Golpe) { 'demo-golpe.mp4' } else { 'demo-movimiento.mp4' }) }
+if (-not $Salida) { $Salida = Join-Path $BuildsPath $(if ($Robo) { 'demo-robo.mp4' } elseif ($Camara) { 'demo-camara.mp4' } elseif ($Novedades) { 'demo-novedades.mp4' } elseif ($Banco) { 'demo-banco.mp4' } elseif ($Roles) { 'demo-roles.mp4' } elseif ($Golpe -and $Arresto) { 'demo-arresto.mp4' } elseif ($Golpe -and $Fama) { 'demo-fama.mp4' } elseif ($Golpe -and $Policia) { 'demo-policia.mp4' } elseif ($Golpe -and $Rendicion) { 'demo-rendicion.mp4' } elseif ($Golpe -and $Reducidor) { 'demo-reducidor.mp4' } elseif ($Golpe) { 'demo-golpe.mp4' } else { 'demo-movimiento.mp4' }) }
 $Salida = [System.IO.Path]::GetFullPath($Salida)
 $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
 if (-not $ffmpeg) { throw 'No encontré ffmpeg (se instala con: winget install Gyan.FFmpeg).' }
@@ -25,8 +27,8 @@ New-Item -ItemType Directory -Force $frames | Out-Null
 $log = Join-Path $BuildsPath 'ultima-demo.log'
 
 Write-Host 'Grabando la demo (el juego se abre y se cierra solo)...' -ForegroundColor Cyan
-$flag = if ($Robo) { '-demo-robo' } elseif ($Novedades) { '-demo-novedades' } elseif ($Banco) { '-demo-banco' } elseif ($Roles) { '-demo-roles' } elseif ($Golpe) { '-demo-golpe' } else { '-demo' }
-$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { "-arresto -semilla-policia $Semilla" } elseif ($Fama) { '-reducidor -fama-puntos 1019 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Rendicion) { "-rendicion -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Novedades) { "-semilla-policia $Semilla -semilla $Semilla" } elseif ($Golpe -or $Banco) { '-sin-policia' } else { '-nada' }), '-registro-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$flag = if ($Robo) { '-demo-robo' } elseif ($Camara) { '-demo-camara' } elseif ($Novedades) { '-demo-novedades' } elseif ($Banco) { '-demo-banco' } elseif ($Roles) { '-demo-roles' } elseif ($Golpe) { '-demo-golpe' } else { '-demo' }
+$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { "-arresto -semilla-policia $Semilla" } elseif ($Fama) { '-reducidor -fama-puntos 1019 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Rendicion) { "-rendicion -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Novedades) { "-semilla-policia $Semilla -semilla $Semilla" } elseif ($Golpe -or $Banco -or $Camara) { '-sin-policia' } else { '-nada' }), '-registro-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
 Write-Host "  $flag $($arguments[2])" -ForegroundColor DarkGray
 $process = Start-Process -FilePath $GameExe -ArgumentList $arguments -PassThru
 if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "La demo no terminó en 5 minutos. Log: $log" }
@@ -39,7 +41,7 @@ Write-Host "$count cuadros. Armando el video..." -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw 'ffmpeg falló.' }
 $fotos = Get-ChildItem $frames -Filter 'foto-*.png'
 if ($fotos) {
-    $destinoFotos = Join-Path $BuildsPath 'novedades'
+    $destinoFotos = Join-Path $BuildsPath $(if ($Camara) { 'camara' } else { 'novedades' })
     New-Item -ItemType Directory -Force $destinoFotos | Out-Null
     $fotos | Copy-Item -Destination $destinoFotos -Force
     Write-Host "Fotos fijas: $destinoFotos ($($fotos.Count))" -ForegroundColor Green

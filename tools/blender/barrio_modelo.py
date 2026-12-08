@@ -638,7 +638,10 @@ def costanera(col, metros, rng):
     # paseo bajo junto al río, baranda y paredón
     p.prisma(rect(X_PASEO, y0, X_RIO, y1), Z_PASEO - 1.0, Z_PASEO, "Ciudad_Baldosa", "Ciudad_Hormigon")
     p.prisma(rect(X_RIO, y0, X_RIO + 0.6, y1), Z_AGUA - 2.0, Z_PASEO + 0.4, "Ciudad_Hormigon", "Ciudad_Hormigon")
-    baranda(p, X_RIO + 0.3, -16.0, X_RIO + 0.3, PUENTE_Y[0] - 1, Z_PASEO + 0.4, alto=0.9, paso=2.5)
+    # La baranda va aparte (Detalle_): la cámara la atraviesa, el personaje no.
+    d = Pieza("Detalle_Costanera")
+    baranda(d, X_RIO + 0.3, -16.0, X_RIO + 0.3, PUENTE_Y[0] - 1, Z_PASEO + 0.4, alto=0.9, paso=2.5)
+    d.objeto(col, metros)
     # Monumento: explanada a la salida de la peatonal, torre y mástil
     yc = (PEATONAL[0] + PEATONAL[1]) / 2
     p.prisma(rect(X_PARQUE, yc - 27, X_BARRANCA + 6, yc + 27), -3.0, 0.32, "Ciudad_Piedra", "Ciudad_Piedra")
@@ -701,8 +704,10 @@ def escalera(p, y0, y1):
 
 
 def puente(col, metros):
-    """El Puente: rampa desde la avenida, tablero con veredas y barandas, pilas, pilones y tensores."""
+    """El Puente: rampa desde la avenida, tablero con veredas y barandas, pilas, pilones y tensores.
+    Barandas, tensores y faroles van en otra pieza (Detalle_Puente): la cámara los atraviesa, el personaje no."""
     p = Pieza("Puente")
+    d = Pieza("Detalle_Puente")
     ya, yb = PUENTE_Y
     I = Matrix.Identity(4)
     xs = [X_AVENIDA, 400.0] + [400.0 + 10 * k for k in range(1, 15)] + [x for x in range(560, int(PUENTE_FIN) + 1, 30)]
@@ -719,7 +724,7 @@ def puente(col, metros):
             solido(p, arriba, abajo, "Ciudad_Hormigon", "Ciudad_Hormigon", "Ciudad_Hormigon")
         if x0 >= X_PARQUE:
             for yy in (ya + 0.1, yb - 0.1):
-                baranda(p, x0, yy, x1, yy, z0 + 0.2, z1 + 0.2, alto=1.1, paso=2.5)
+                baranda(d, x0, yy, x1, yy, z0 + 0.2, z1 + 0.2, alto=1.1, paso=2.5)
             for yy in (ya + 2.25, yb - 2.25):   # defensas entre calzada y vereda
                 arriba = [(x0, yy - 0.25, z0 + 0.8), (x1, yy - 0.25, z1 + 0.8), (x1, yy + 0.25, z1 + 0.8), (x0, yy + 0.25, z0 + 0.8)]
                 abajo = [(px, py, pz - 0.8) for px, py, pz in arriba]
@@ -748,7 +753,7 @@ def puente(col, metros):
                 if not (X_PASEO < xd < PUENTE_FIN):
                     continue
                 for yy, ytope in ((ya + 0.4, ya - 2.0), (yb - 0.4, yb + 2.0)):
-                    barra(p, (xp, ytope, 50.0 - k * 1.6), (xd, yy, z_puente(xd) + 1.4), 0.06, "Ciudad_Pintura_Blanca")
+                    barra(d, (xp, ytope, 50.0 - k * 1.6), (xd, yy, z_puente(xd) + 1.4), 0.06, "Ciudad_Pintura_Blanca")
     # el Paso: pórtico con carteles y línea pintada sobre la calzada
     zp = z_puente(PASO_X)
     for yy in (ya - 0.6, yb + 0.6):
@@ -761,8 +766,9 @@ def puente(col, metros):
     # faroles sobre el tablero
     for k, xl in enumerate(range(380, int(PUENTE_FIN), 26)):
         yy, hacia = (ya + 0.6, math.pi / 2) if k % 2 == 0 else (yb - 0.6, -math.pi / 2)
-        farol(p, xl, yy, z_puente(xl) + 0.2, hacia, alto=9.0)
+        farol(d, xl, yy, z_puente(xl) + 0.2, hacia, alto=9.0)
     p.objeto(col, metros)
+    d.objeto(col, metros)
 
 
 def manzanas(col, metros, rng):

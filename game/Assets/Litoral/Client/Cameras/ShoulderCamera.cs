@@ -7,9 +7,13 @@ using UnityEngine.Rendering;
 namespace Litoral.Client.Cameras
 {
     /// <summary>
-    /// Cámara en tercera persona al hombro. El mouse gira la cámara; Q cambia de hombro;
-    /// al apuntar (clic derecho) se acerca y cierra el campo de visión. Si hay una pared
-    /// entre el personaje y la cámara, la cámara se acerca para no atravesarla.
+    /// Cámara en tercera persona al hombro (MB.2, medida contra el género y adaptada). Orbita alrededor de un punto a
+    /// la altura de la cabeza, a 2,2 m, corrida al hombro: el personaje ocupa unos tres cuartos del alto de la
+    /// pantalla. El mouse la gira; Q cambia de hombro; al apuntar (clic derecho) se acerca y cierra el campo de visión.
+    /// Mirando hacia arriba se acerca y baja hacia los pies sin dejar de apuntar al personaje y sin entrar en el piso.
+    /// Solo la frenan las cosas grandes (paredes, techos, pisos, autos): barandas, rejas, plantas y gente están en
+    /// capas que atraviesa (<see cref="CameraLayers"/>). Adentro de un local (<see cref="InteriorVolume"/>) se
+    /// acerca más. Sigue los saltos con un retraso corto.
     /// </summary>
     [DefaultExecutionOrder(100)]
     public sealed class ShoulderCamera : MonoBehaviour
@@ -19,33 +23,55 @@ namespace Litoral.Client.Cameras
 
         [Header("Mouse")]
         [SerializeField] private float sensitivity = 2.2f;
-        [SerializeField] private float minPitch = -60f;
-        [SerializeField] private float maxPitch = 70f;
+        [Tooltip("Inclinación mínima (negativo = mirando hacia arriba).")]
+        [SerializeField] private float minPitch = -30f;
+        [Tooltip("Inclinación máxima (mirando hacia abajo).")]
+        [SerializeField] private float maxPitch = 60f;
 
         [Header("Encuadre normal")]
         [Tooltip("Altura del punto que sigue la cámara, sobre los pies (parado).")]
-        [SerializeField] private float pivotHeight = 1.6f;
-        [SerializeField] private float crouchPivotHeight = 1.15f;
-        [Tooltip("x: hacia el hombro, y: arriba, z: atrás (negativo).")]
-        [SerializeField] private Vector3 offset = new Vector3(0.6f, 0.35f, -4.2f);
-        [SerializeField] private float fieldOfView = 60f;
+        [SerializeField] private float pivotHeight = 1.7f;
+        [SerializeField] private float crouchPivotHeight = 1.2f;
+        [Tooltip("Distancia de la cámara al punto que sigue.")]
+        [SerializeField] private float distance = 2.2f;
+        [Tooltip("Corrimiento hacia el hombro.")]
+        [SerializeField] private float shoulder = 0.45f;
+        [Tooltip("Campo de visión vertical (grados).")]
+        [SerializeField] private float fieldOfView = 58f;
+
+        [Header("Adentro de un local")]
+        [SerializeField] private float interiorDistance = 1.6f;
+        [SerializeField] private float interiorShoulder = 0.3f;
 
         [Header("Encuadre apuntando")]
-        [SerializeField] private Vector3 aimOffset = new Vector3(0.65f, 0.1f, -1.7f);
-        [SerializeField] private float aimFieldOfView = 48f;
+        [SerializeField] private float aimDistance = 1.3f;
+        [SerializeField] private float aimShoulder = 0.55f;
+        [SerializeField] private float aimFieldOfView = 46f;
+
+        [Header("Mirando hacia arriba")]
+        [Tooltip("Qué parte de la distancia queda con la inclinación mínima (se acerca a los pies).")]
+        [SerializeField] private float lookUpDistanceFactor = 0.7f;
+        [Tooltip("Altura mínima de la cámara sobre los pies del personaje.")]
+        [SerializeField] private float minHeightAboveFeet = 0.35f;
 
         [Header("Suavizado y choques")]
         [SerializeField] private float blendSpeed = 10f;
-        [SerializeField] private float collisionRadius = 0.2f;
+        [Tooltip("Retraso de la cámara al saltar o caer (s).")]
+        [SerializeField] private float verticalLag = 0.1f;
+        [SerializeField] private float collisionRadius = 0.18f;
         [Tooltip("Si la cámara queda más cerca que esto de la cabeza, el personaje se oculta (solo se ve su sombra).")]
-        [SerializeField] private float hideCharacterDistance = 0.7f;
+        [SerializeField] private float hideCharacterDistance = 0.6f;
 
         private readonly RaycastHit[] hits = new RaycastHit[16];
         private float side = 1f;
         private float smoothedSide = 1f;
         private float aimBlend;
+        private float interiorBlend;
         private float currentPivotHeight;
+        private float followY;
+        private float followYVelocity;
         private float currentLength = -1f;
+        private int blockingMask;
         private Renderer[] characterRenderers;
         private bool characterHidden;
 
@@ -63,6 +89,8 @@ namespace Litoral.Client.Cameras
         {
             Yaw = target.transform.eulerAngles.y;
             currentPivotHeight = pivotHeight;
+            followY = target.transform.position.y;
+            blockingMask = CameraLayers.Blocking;
             characterRenderers = target.GetComponentsInChildren<Renderer>();
         }
 
@@ -75,40 +103,49 @@ namespace Litoral.Client.Cameras
                 float speed = sensitivity * GameOptions.Sensitivity;
                 float vertical = Input.GetAxisRaw("Mouse Y") * (GameOptions.InvertY ? -1f : 1f);
                 Yaw += Input.GetAxisRaw("Mouse X") * speed;
-                Pitch = Mathf.Clamp(Pitch - vertical * speed, minPitch, maxPitch);
+                Pitch -= vertical * speed;
                 if (Input.GetKeyDown(KeyCode.Q)) SwapShoulder();
             }
+            Pitch = Mathf.Clamp(Pitch, minPitch, maxPitch);
 
             float blend = 1f - Mathf.Exp(-blendSpeed * Time.deltaTime);
+            Vector3 feet = target.transform.position;
             aimBlend = Mathf.Lerp(aimBlend, state.Aiming ? 1f : 0f, blend);
+            interiorBlend = Mathf.Lerp(interiorBlend, InteriorVolume.AnyContains(feet + Vector3.up) ? 1f : 0f, blend);
             smoothedSide = Mathf.Lerp(smoothedSide, side, blend);
             float wantedHeight = state.Stance == Stance.Crouching ? crouchPivotHeight : pivotHeight;
             currentPivotHeight = Mathf.Lerp(currentPivotHeight, wantedHeight, blend);
 
+            // Al saltar o caer la cámara acompaña con un retraso corto; nunca se queda más de medio metro atrás.
+            followY = Mathf.SmoothDamp(followY, feet.y, ref followYVelocity, verticalLag);
+            followY = Mathf.Clamp(followY, feet.y - 0.5f, feet.y + 0.5f);
+            Vector3 pivot = new Vector3(feet.x, followY + currentPivotHeight, feet.z);
+
+            // Distancia y hombro: normal, adentro de un local o apuntando.
+            float length = Mathf.Lerp(distance, interiorDistance, interiorBlend);
+            float offsetSide = Mathf.Lerp(shoulder, interiorShoulder, interiorBlend);
+            length = Mathf.Lerp(length, aimDistance, aimBlend);
+            offsetSide = Mathf.Lerp(offsetSide, aimShoulder, aimBlend);
+            // Mirando hacia arriba se acerca (y por la órbita baja hacia los pies) sin dejar de apuntar al personaje.
+            if (Pitch < 0f && minPitch < 0f) length *= Mathf.Lerp(1f, lookUpDistanceFactor, Pitch / minPitch);
+
             Quaternion rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            Vector3 local = Vector3.Lerp(offset, aimOffset, aimBlend);
-            Vector3 pivot = target.transform.position + Vector3.up * currentPivotHeight;
-            Vector3 desired = pivot + rotation * new Vector3(local.x * smoothedSide, local.y, local.z);
+            Vector3 path = rotation * new Vector3(offsetSide * smoothedSide, 0f, -length);
+            float pathLength = path.magnitude;
+            Vector3 direction = pathLength > 1e-4f ? path / pathLength : -transform.forward;
 
-            // Si algo se interpone entre la cabeza del personaje y la cámara (pared, techo bajo),
-            // la cámara se acerca por esa misma línea para no perderlo de vista.
-            Vector3 path = desired - pivot;
-            Vector3 free = path * SafeDistance(pivot, path);
-
-            // Bajo un techo bajo conviene más bajar la cámara a la altura de la cabeza que pegarla.
-            if (free.sqrMagnitude < path.sqrMagnitude * 0.6f)
+            // Nunca por debajo de la altura mínima sobre los pies (mirando hacia arriba la órbita baja).
+            float allowed = pathLength;
+            if (direction.y < -1e-4f)
             {
-                Vector3 low = Quaternion.Euler(0f, Yaw, 0f) * new Vector3(local.x * smoothedSide, 0f, local.z);
-                Vector3 lowFree = low * SafeDistance(pivot, low);
-                if (lowFree.sqrMagnitude > free.sqrMagnitude) free = lowFree;
+                float drop = pivot.y - (followY + minHeightAboveFeet);
+                allowed = Mathf.Min(allowed, Mathf.Max(0f, drop / -direction.y));
             }
+            // Si algo grande se interpone (pared, techo, piso), la cámara se acerca por esa misma línea.
+            allowed = Mathf.Min(allowed, FreeDistance(pivot, direction, allowed));
 
             // Acercarse de golpe ante una pared; alejarse de a poco. El giro con el mouse es inmediato.
-            float freeLength = free.magnitude;
-            currentLength = currentLength < 0f || freeLength < currentLength
-                ? freeLength
-                : Mathf.Lerp(currentLength, freeLength, blend);
-            Vector3 direction = freeLength > 1e-4f ? free / freeLength : path.normalized;
+            currentLength = currentLength < 0f || allowed < currentLength ? allowed : Mathf.Lerp(currentLength, allowed, blend);
 
             transform.SetPositionAndRotation(pivot + direction * currentLength, rotation);
             SetCharacterHidden(currentLength < hideCharacterDistance);
@@ -125,21 +162,20 @@ namespace Litoral.Client.Cameras
             }
         }
 
-        /// <summary>Fracción (0 a 1) del recorrido que se puede hacer sin chocar.</summary>
-        private float SafeDistance(Vector3 from, Vector3 path)
+        /// <summary>Hasta dónde puede ir la cámara por esa línea sin chocar con algo que la frene.</summary>
+        private float FreeDistance(Vector3 from, Vector3 direction, float length)
         {
-            float length = path.magnitude;
-            if (length < 1e-4f) return 1f;
-
-            int count = Physics.SphereCastNonAlloc(from, collisionRadius, path / length, hits, length, ~0,
+            if (length < 1e-4f) return 0f;
+            int count = Physics.SphereCastNonAlloc(from, collisionRadius, direction, hits, length, blockingMask,
                 QueryTriggerInteraction.Ignore);
             float nearest = length;
             for (int i = 0; i < count; i++)
             {
                 if (hits[i].collider == target.Body) continue;
+                // distance 0 = la esfera ya arranca tocando algo (pegado a una pared): no se toma como choque.
                 if (hits[i].distance > 0f && hits[i].distance < nearest) nearest = hits[i].distance;
             }
-            return Mathf.Clamp01((nearest - 0.05f) / length);
+            return Mathf.Max(0f, nearest - 0.05f);
         }
     }
 }

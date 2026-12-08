@@ -119,5 +119,8 @@ Lo que ya está hecho en Litoral y quedó distinto del género, más lo chico qu
 7. **Invertir el mouse** en las opciones. *Hecho en la sesión 14: Esc abre el menú (Seguir · Opciones · Salir) sin pausar; invertir, sensibilidad, pasar con un clic y la tecla G; aprobado y en la web.*
 8. **Equilibrio de la economía** (lista de espera, sesión 15): valores del género adaptados (`docs/economia.md`). *Hecho en la sesión 15; aprobado y en la web.*
 
+## MB.2 hecho (sesión 15)
+Cámara nueva según lo medido; esperando OK. Ver `docs/ESTADO.md`.
+
 ## Orden acordado en la sesión 15
 Economía → cámara, movimiento y HUD (MB.2, MB.3, MB.4; de MB.1 solo falta teletransportarse y volar para probar) → Parador (H3.2). El kit y el arte (MB.5, MB.6) pasan a un hito propio de la hoja de ruta, después de grabar y analizar la partida del supervisor.
