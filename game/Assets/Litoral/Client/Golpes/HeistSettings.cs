@@ -23,10 +23,31 @@ namespace Litoral.Client.Heists
         }
 
         [Serializable]
+        public sealed class DrawData
+        {
+            [Tooltip("peso en el sorteo (más = sale más seguido)")] public float Weight;
+            [Tooltip("$ mínimos si la fila es plata (sin objeto)")] public int CashMin;
+            [Tooltip("$ máximos si la fila es plata")] public int CashMax;
+            [Tooltip("tilde: la fila da un objeto; sin objeto ni plata, la fila es 'nada'")] public bool HasItem;
+            public ItemData Item = new ItemData();
+
+            public LootDraw ToDraw() => new LootDraw
+            {
+                Weight = Weight,
+                CashMin = CashMin,
+                CashMax = CashMax,
+                Item = HasItem && Item != null ? Item.ToItem() : (LootItem?)null,
+            };
+        }
+
+        [Serializable]
         public sealed class FixtureLoot
         {
             [Tooltip("Id del mueble en la escena (caja, vitrina-1, gabinete, caja-fuerte...)")] public string FixtureId;
-            [Tooltip("$ en efectivo")] public int Cash;
+            [Tooltip("$ en efectivo (o el mínimo, si hay máximo)")] public int Cash;
+            [Tooltip("$ máximos (0 = la plata es fija)")] public int CashMax;
+            [Tooltip("veces que se sortea la tabla al abrirlo")] public int Draws;
+            [Tooltip("tabla de sorteo (la caja fuerte)")] public List<DrawData> Table = new List<DrawData>();
             [Tooltip("celdas de ancho de la grilla del mueble")] public int GridWidth = 4;
             [Tooltip("celdas de alto de la grilla del mueble")] public int GridHeight = 3;
             public List<ItemData> Items = new List<ItemData>();
@@ -109,6 +130,9 @@ namespace Litoral.Client.Heists
             {
                 if (entry.FixtureId != fixtureId) continue;
                 contents.Cash += entry.Cash;
+                contents.CashMax += Mathf.Max(entry.Cash, entry.CashMax);
+                contents.Draws += entry.Draws;
+                foreach (DrawData draw in entry.Table) contents.Table.Add(draw.ToDraw());
                 foreach (ItemData item in entry.Items)
                 {
                     contents.Items.Add(item.ToItem());

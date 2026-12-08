@@ -323,7 +323,7 @@ namespace Litoral.Client.Inventory
                     DrawPanel("MOCHILA", Capacity(bag.Grid), bag.Grid, left, cash);
                     int pays = FenceSystem.OfferValue(state, fence.Tuning);
                     DrawPanel("AL REDUCIDOR", state.Offer.IsEmpty ? "Arrastrá lo que querés vender" : $"Te paga {ShopHeistController.Money(pays)}",
-                        state.Offer, right, $"Paga el {Mathf.RoundToInt(fence.Tuning.PriceRate * state.PriceFactor * 100f)} % de lo que vale" + (state.PriceFactor > 1.001f ? " (por tu fama)" : "") + ". Paga sobre la mesa.");
+                        state.Offer, right, FenceTerms(fence.Tuning.PriceRate, state.PriceFactor) + " Paga sobre la mesa.");
                     float by = Mathf.Max(left.yMax, right.yMax) + 50f;
                     DrawButton("Vender", new Rect(right.x, by, 150, 34), !state.Offer.IsEmpty);
                     break;
@@ -781,6 +781,14 @@ namespace Litoral.Client.Inventory
             texture.SetPixel(0, 0, color);
             texture.Apply();
             return texture;
+        }
+
+        /// <summary>Qué paga el reducidor: el precio de la etiqueta y el bono de la fama.</summary>
+        private static string FenceTerms(float rate, float fameFactor)
+        {
+            int bonus = Mathf.RoundToInt((fameFactor - 1f) * 100f);
+            string label = Mathf.Approximately(rate, 1f) ? "Paga el precio de la etiqueta" : $"Paga el {Mathf.RoundToInt(rate * 100f)} % de la etiqueta";
+            return label + (bonus > 0 ? $" + {bonus} % por tu fama." : ".");
         }
     }
 }

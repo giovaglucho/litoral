@@ -15,7 +15,7 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Golpes/GolpesChicos.asset";
 
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         public static HeistSettings GetOrCreate()
         {
@@ -111,12 +111,74 @@ namespace Litoral.Editor
                 }
                 foreach (HeistSettings.ItemData item in settings.BonusItems) item.Rarity = RarityOf(item.Name);
             }
+            if (settings.DataVersion < 5) ApplyEconomy(settings);
             settings.DataVersion = CurrentVersion;
             if (!save) return;
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Datos de los golpes chicos actualizados a la versión " + CurrentVersion);
         }
+
+        /// <summary>
+        /// Versión 5 (sesión 15, equilibrio de la economía con valores del género adaptados): el kiosco deja
+        /// $ 1.800–5.000 fijos como un comercio chico, la caja fuerte sortea (casi siempre poco, a veces algo raro),
+        /// el reducidor paga la etiqueta y el local reabre a los 3 minutos.
+        /// </summary>
+        private static void ApplyEconomy(HeistSettings settings)
+        {
+            settings.ReopenSeconds = 180f;
+            settings.Loot = new List<HeistSettings.FixtureLoot>
+            {
+                Fixture("caja", 400, 1200, 3, 2),
+                Fixture("vitrina-1", 0, 0, 3, 2, Item("Celular usado", 450, 1, 2, ItemRarity.Uncommon),
+                    Item("Celular usado", 450, 1, 2, ItemRarity.Uncommon), Item("Auriculares inalámbricos", 150)),
+                Fixture("vitrina-2", 0, 0, 3, 2, Item("Reloj de pulsera", 600, 1, 1, ItemRarity.Uncommon),
+                    Item("Encendedor de colección", 80), Item("Encendedor de colección", 80)),
+                Fixture("gabinete", 100, 400, 4, 3, Item("Notebook", 900, 3, 2, ItemRarity.Uncommon),
+                    Item("Tarjetas de recarga", 250, 2, 1)),
+                Fixture("caja-fuerte", 200, 800, 3, 3),
+            };
+            HeistSettings.FixtureLoot safe = settings.Loot[4];
+            safe.Draws = 2;
+            safe.Table = new List<HeistSettings.DrawData>
+            {
+                Draw(40f),
+                Draw(30f, 500, 1500),
+                Draw(15f, item: Item("Cadenita de oro", 900, 1, 1, ItemRarity.Uncommon)),
+                Draw(6f, item: Item("Fajo de dólares", 4000, 1, 1, ItemRarity.Uncommon)),
+                Draw(0.75f, item: Item("Reloj de oro", 27000, 1, 1, ItemRarity.Rare)),
+                Draw(0.3f, item: Item("Lingote de oro", 60000, 1, 1, ItemRarity.Rare)),
+                Draw(0.08f, item: Item("Álbum de figuritas completo", 150000, 1, 2, ItemRarity.Legendary)),
+                Draw(0.05f, item: Item("Whisky de reserva", 200000, 1, 2, ItemRarity.Legendary)),
+            };
+            settings.BonusItems = new List<HeistSettings.ItemData>
+            {
+                Item("Cadenita de oro", 900, 1, 1, ItemRarity.Uncommon),
+                Item("Perfume importado", 600, 1, 1, ItemRarity.Uncommon),
+                Item("Parlante portátil", 500),
+                Item("Tablet", 1600, 2, 1, ItemRarity.Rare),
+            };
+        }
+
+        private static HeistSettings.FixtureLoot Fixture(string id, int cash, int cashMax, int width, int height,
+            params HeistSettings.ItemData[] items) => new HeistSettings.FixtureLoot
+        {
+            FixtureId = id, Cash = cash, CashMax = cashMax, GridWidth = width, GridHeight = height,
+            Items = new List<HeistSettings.ItemData>(items),
+        };
+
+        private static HeistSettings.ItemData Item(string name, int value, int width = 1, int height = 1,
+            ItemRarity rarity = ItemRarity.Common) => new HeistSettings.ItemData
+        {
+            Name = name, Value = value, Width = width, Height = height, Rarity = rarity,
+        };
+
+        private static HeistSettings.DrawData Draw(float weight, int cashMin = 0, int cashMax = 0,
+            HeistSettings.ItemData item = null) => new HeistSettings.DrawData
+        {
+            Weight = weight, CashMin = cashMin, CashMax = cashMax, HasItem = item != null,
+            Item = item ?? new HeistSettings.ItemData(),
+        };
 
         /// <summary>Celdas que ocupa cada objeto conocido (los nuevos se ajustan en el asset).</summary>
         private static (int width, int height) SizeOf(string name)

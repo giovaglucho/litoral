@@ -17,7 +17,7 @@ MonoBehaviour:
   CollectSeconds: 4
   RelocateSeconds: 240
   RelocateMinDistance: 70
-  PriceRate: 0.45
+  PriceRate: 1
   OfferWidth: 6
   OfferHeight: 4
   SpotNames:

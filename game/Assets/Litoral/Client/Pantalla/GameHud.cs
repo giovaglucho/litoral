@@ -654,7 +654,7 @@ namespace Litoral.Client.Interface
             float roleWidth = HudKit.Width(roleName, chip) + 26f;
             const float gap = 10f;
             float soloWidth = 0f, fameWidth = 0f, bonusWidth = 0f;
-            string mode = state != null && !state.Solo ? "GRUPO" : "SOLO";
+            string mode = state == null || state.Solo ? "SOLO" : state.GroupSize == 2 ? "PAREJA" : "GRUPO";
             if (state != null)
             {
                 soloWidth = HudKit.Width(mode, chip) + 26f;

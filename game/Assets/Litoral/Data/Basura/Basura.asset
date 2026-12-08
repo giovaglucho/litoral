@@ -35,8 +35,8 @@ MonoBehaviour:
   - Name: Efectivo
     Kind: 1
     Weight: 18
-    MinValue: 300
-    MaxValue: 1500
+    MinValue: 50
+    MaxValue: 400
     Width: 1
     Height: 1
     Rarity: 0
@@ -46,8 +46,8 @@ MonoBehaviour:
   - Name: Anillo
     Kind: 0
     Weight: 8
-    MinValue: 4000
-    MaxValue: 4000
+    MinValue: 300
+    MaxValue: 300
     Width: 1
     Height: 1
     Rarity: 1
@@ -68,8 +68,8 @@ MonoBehaviour:
   - Name: Historieta
     Kind: 0
     Weight: 5
-    MinValue: 6000
-    MaxValue: 6000
+    MinValue: 600
+    MaxValue: 600
     Width: 1
     Height: 2
     Rarity: 2
@@ -79,8 +79,8 @@ MonoBehaviour:
   - Name: Figurita dorada
     Kind: 0
     Weight: 0.4
-    MinValue: 80000
-    MaxValue: 80000
+    MinValue: 5000
+    MaxValue: 5000
     Width: 1
     Height: 1
     Rarity: 3
@@ -91,8 +91,8 @@ MonoBehaviour:
   - Name: "Auriculares inal\xE1mbricos"
     Kind: 0
     Weight: 30
-    MinValue: 9500
-    MaxValue: 9500
+    MinValue: 150
+    MaxValue: 150
     Width: 1
     Height: 1
     Rarity: 0
@@ -102,8 +102,8 @@ MonoBehaviour:
   - Name: "Parlante port\xE1til"
     Kind: 0
     Weight: 25
-    MinValue: 12000
-    MaxValue: 12000
+    MinValue: 500
+    MaxValue: 500
     Width: 1
     Height: 1
     Rarity: 0
@@ -113,8 +113,8 @@ MonoBehaviour:
   - Name: Perfume importado
     Kind: 0
     Weight: 20
-    MinValue: 15000
-    MaxValue: 15000
+    MinValue: 600
+    MaxValue: 600
     Width: 1
     Height: 1
     Rarity: 1
@@ -124,8 +124,8 @@ MonoBehaviour:
   - Name: Cadenita de oro
     Kind: 0
     Weight: 12
-    MinValue: 22000
-    MaxValue: 22000
+    MinValue: 900
+    MaxValue: 900
     Width: 1
     Height: 1
     Rarity: 1
@@ -135,8 +135,8 @@ MonoBehaviour:
   - Name: Celular usado
     Kind: 0
     Weight: 8
-    MinValue: 26000
-    MaxValue: 26000
+    MinValue: 450
+    MaxValue: 450
     Width: 1
     Height: 2
     Rarity: 1
@@ -146,8 +146,8 @@ MonoBehaviour:
   - Name: Reloj de pulsera
     Kind: 0
     Weight: 5
-    MinValue: 34000
-    MaxValue: 34000
+    MinValue: 600
+    MaxValue: 600
     Width: 1
     Height: 1
     Rarity: 2

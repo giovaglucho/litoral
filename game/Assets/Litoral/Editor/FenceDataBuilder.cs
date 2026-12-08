@@ -23,7 +23,7 @@ namespace Litoral.Editor
             settings.CollectSeconds = 4f;
             settings.RelocateSeconds = 240f;
             settings.RelocateMinDistance = 70f;
-            settings.PriceRate = 0.45f;
+            settings.PriceRate = 1f; // paga el precio de la etiqueta, como en el género (más el bono de la fama)
             settings.OfferWidth = 6;
             settings.OfferHeight = 4;
             settings.SpotNames = new List<string>

@@ -25,21 +25,21 @@ namespace Litoral.Editor
             settings.Loot = new List<TrashSettings.LootData>
             {
                 Item("Basura", TrashLootKind.Item, 60f, 10, 10, 2, 1, ItemRarity.Common, 50, 3, 15),
-                Item("Efectivo", TrashLootKind.Cash, 18f, 300, 1500, 1, 1, ItemRarity.Common),
-                Item("Anillo", TrashLootKind.Item, 8f, 4000, 4000, 1, 1, ItemRarity.Uncommon),
+                Item("Efectivo", TrashLootKind.Cash, 18f, 50, 400, 1, 1, ItemRarity.Common),
+                Item("Anillo", TrashLootKind.Item, 8f, 300, 300, 1, 1, ItemRarity.Uncommon),
                 Item("Paquete", TrashLootKind.Package, 8f, 0, 0, 1, 1, ItemRarity.Uncommon, 5),
-                Item("Historieta", TrashLootKind.Item, 5f, 6000, 6000, 1, 2, ItemRarity.Rare),
-                Item("Figurita dorada", TrashLootKind.Item, 0.4f, 80000, 80000, 1, 1, ItemRarity.Legendary),
+                Item("Historieta", TrashLootKind.Item, 5f, 600, 600, 1, 2, ItemRarity.Rare),
+                Item("Figurita dorada", TrashLootKind.Item, 0.4f, 5000, 5000, 1, 1, ItemRarity.Legendary),
             };
             // Un paquete se convierte en algo que ya existe en el barrio (los decodificadores llegan más adelante).
             settings.PackageContents = new List<TrashSettings.LootData>
             {
-                Item("Auriculares inalámbricos", TrashLootKind.Item, 30f, 9500, 9500, 1, 1, ItemRarity.Common),
-                Item("Parlante portátil", TrashLootKind.Item, 25f, 12000, 12000, 1, 1, ItemRarity.Common),
-                Item("Perfume importado", TrashLootKind.Item, 20f, 15000, 15000, 1, 1, ItemRarity.Uncommon),
-                Item("Cadenita de oro", TrashLootKind.Item, 12f, 22000, 22000, 1, 1, ItemRarity.Uncommon),
-                Item("Celular usado", TrashLootKind.Item, 8f, 26000, 26000, 1, 2, ItemRarity.Uncommon),
-                Item("Reloj de pulsera", TrashLootKind.Item, 5f, 34000, 34000, 1, 1, ItemRarity.Rare),
+                Item("Auriculares inalámbricos", TrashLootKind.Item, 30f, 150, 150, 1, 1, ItemRarity.Common),
+                Item("Parlante portátil", TrashLootKind.Item, 25f, 500, 500, 1, 1, ItemRarity.Common),
+                Item("Perfume importado", TrashLootKind.Item, 20f, 600, 600, 1, 1, ItemRarity.Uncommon),
+                Item("Cadenita de oro", TrashLootKind.Item, 12f, 900, 900, 1, 1, ItemRarity.Uncommon),
+                Item("Celular usado", TrashLootKind.Item, 8f, 450, 450, 1, 2, ItemRarity.Uncommon),
+                Item("Reloj de pulsera", TrashLootKind.Item, 5f, 600, 600, 1, 1, ItemRarity.Rare),
             };
             AssetDatabase.CreateAsset(settings, AssetPath);
             AssetDatabase.SaveAssets();

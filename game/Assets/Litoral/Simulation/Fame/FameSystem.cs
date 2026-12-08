@@ -27,7 +27,7 @@ namespace Litoral.Simulation.Fame
         /// <summary>Vuelve al nivel de arranque (dejó de ser ladrón o lo arrestaron).</summary>
         public static void Reset(FameState state, FameTuning tuning)
         {
-            int start = Clamp(state.Solo ? tuning.SoloStartLevel : tuning.GroupStartLevel);
+            int start = Clamp(StartLevel(state.GroupSize, tuning));
             bool changed = state.Level != start || state.Points != tuning.PointsForLevel[start - 1];
             state.Level = start;
             state.Points = tuning.PointsForLevel[start - 1];
@@ -52,6 +52,18 @@ namespace Litoral.Simulation.Fame
             float to = tuning.PointsForLevel[state.Level];
             return to <= from ? 1f : Math.Clamp((state.Points - from) / (to - from), 0f, 1f);
         }
+
+        /// <summary>Nivel de arranque según cuántos juegan juntos; una pareja sin dato arranca como grupo.</summary>
+        public static int StartLevel(int groupSize, FameTuning tuning)
+        {
+            if (groupSize <= 1) return tuning.SoloStartLevel;
+            if (groupSize == 2 && tuning.PairStartLevel > 0) return tuning.PairStartLevel;
+            return tuning.GroupStartLevel;
+        }
+
+        /// <summary>Lo que paga de más el contrabandista por la carga (1 si los datos no lo traen).</summary>
+        public static float CargoPriceFactor(FameState state, FameTuning tuning) =>
+            tuning.CargoPriceFactor != null && tuning.CargoPriceFactor.Length >= state.Level ? tuning.CargoPriceFactor[state.Level - 1] : 1f;
 
         public static float PriceFactor(FameState state, FameTuning tuning) => tuning.PriceFactor[state.Level - 1];
         public static float ExtraLootChance(FameState state, FameTuning tuning) => tuning.ExtraLootChance[state.Level - 1];

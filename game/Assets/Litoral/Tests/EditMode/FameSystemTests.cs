@@ -17,7 +17,9 @@ namespace Litoral.Simulation.Tests
                 PointsPerSecond = 1f,
                 EscapeBonus = 15f,
                 SoloStartLevel = 3,
+                PairStartLevel = 2,
                 GroupStartLevel = 1,
+                CargoPriceFactor = new[] { 1f, 1.05f, 1.1f, 1.15f, 1.25f },
                 PriceFactor = new[] { 1f, 1.1f, 1.2f, 1.35f, 1.5f },
                 ExtraLootChance = new[] { 0f, 0.1f, 0.2f, 0.35f, 0.5f },
                 PoliceResponseFactor = new[] { 1f, 0.95f, 0.9f, 0.8f, 0.7f },
@@ -33,6 +35,32 @@ namespace Litoral.Simulation.Tests
                 if (state.Events.Contains(FameEvent.LevelUp)) levelUp = true;
             }
             return levelUp;
+        }
+
+        [Test]
+        public void Pair_StartsInBetween()
+        {
+            var pair = new FameState(tuning, groupSize: 2);
+            Assert.AreEqual(2, pair.Level);
+            Assert.IsFalse(pair.Solo);
+            Assert.AreEqual(1, new FameState(tuning, groupSize: 3).Level);
+            Assert.AreEqual(3, new FameState(tuning, groupSize: 1).Level);
+        }
+
+        [Test]
+        public void Pair_WithoutData_StartsLikeAGroup()
+        {
+            tuning.PairStartLevel = 0;
+            Assert.AreEqual(1, new FameState(tuning, groupSize: 2).Level);
+        }
+
+        [Test]
+        public void Cargo_HasItsOwnSmallerScale()
+        {
+            var state = new FameState(tuning, groupSize: 1);
+            Assert.AreEqual(3, state.Level);
+            Assert.AreEqual(1.1f, FameSystem.CargoPriceFactor(state, tuning), 0.0001f);
+            Assert.AreEqual(1.2f, FameSystem.PriceFactor(state, tuning), 0.0001f);
         }
 
         [Test]

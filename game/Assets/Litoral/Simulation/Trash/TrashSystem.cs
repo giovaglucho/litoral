@@ -195,8 +195,9 @@ namespace Litoral.Simulation.Trash
         {
             if (loot.Kind == TrashLootKind.Cash)
             {
-                int amount = random.Next(loot.MinValue / 100, loot.MaxValue / 100 + 1) * 100;
-                return new LootItem(CashName, Math.Max(100, amount), 1, 1, loot.Rarity);
+                // Redondeado a $ 10 (los billetes sueltos de un contenedor).
+                int amount = random.Next(loot.MinValue / 10, loot.MaxValue / 10 + 1) * 10;
+                return new LootItem(CashName, Math.Max(10, amount), 1, 1, loot.Rarity);
             }
             int value = loot.MaxValue > loot.MinValue ? random.Next(loot.MinValue, loot.MaxValue + 1) : loot.MinValue;
             return new LootItem(loot.Name, value, loot.Width, loot.Height, loot.Rarity, loot.StackLimit,

@@ -84,12 +84,11 @@ namespace Litoral.Simulation.Fencing
             state.Events.Add(FenceEvent.Relocated);
         }
 
-        /// <summary>Lo que paga por un objeto (redondeado a $ 100); <paramref name="factor"/> es la fama.</summary>
+        /// <summary>Lo que paga por un objeto, al peso; <paramref name="factor"/> es la fama.</summary>
         public static int PriceOf(LootItem item, FenceTuning tuning, float factor = 1f)
         {
-            // Redondeado a $ 100; lo barato (la basura, de a $ 10), a $ 1.
-            float price = item.Value * tuning.PriceRate * factor;
-            return item.Value >= 1000 ? (int)MathF.Round(price / 100f) * 100 : (int)MathF.Round(price);
+            // Al peso, como en el género (el precio de la etiqueta más el bono, sin redondear a cientos).
+            return (int)MathF.Round(item.Value * tuning.PriceRate * factor);
         }
 
         /// <summary>Lo que paga por todo lo ofrecido.</summary>

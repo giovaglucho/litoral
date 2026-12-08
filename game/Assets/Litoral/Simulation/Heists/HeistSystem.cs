@@ -378,7 +378,7 @@ namespace Litoral.Simulation.Heists
             FixtureRuntime runtime = state.Fixtures[fixture];
             FixtureSpec spec = layout.Fixtures[fixture];
             runtime.Opened = true;
-            LootContents loot = spec.Loot;
+            LootContents loot = LootRoller.Roll(spec.Loot, state.Random);
             runtime.Contents = new GridInventory(spec.GridWidth, spec.GridHeight);
             foreach (LootItem item in loot.Items) runtime.Contents.TryAutoPlace(item);
             if (layout.BonusItems.Count > 0 && state.ExtraLootChance > 0f && state.Random.NextDouble() < state.ExtraLootChance)

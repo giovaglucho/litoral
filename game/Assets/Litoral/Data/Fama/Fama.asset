@@ -21,7 +21,14 @@ MonoBehaviour:
   PointsPerSecond: 1
   EscapeBonus: 90
   SoloStartLevel: 4
+  PairStartLevel: 2
   GroupStartLevel: 1
+  CargoPriceFactor:
+  - 1
+  - 1.05
+  - 1.1
+  - 1.15
+  - 1.25
   PriceFactor:
   - 1
   - 1.1
