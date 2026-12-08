@@ -108,7 +108,7 @@ Después se retoma **H3.2 Parador**, ya armado con el kit. El tránsito, los pea
 
 **Primero lo que más se siente al jugar.** Las herramientas para probar van primero porque cada paso siguiente se mide jugando. Después la cámara y el movimiento, que son lo que más cambia la sensación. La inversión grande (kit y ciudad como datos) entra recién cuando la prueba chica MB.5 confirme que funciona.
 
-## Ajustes del GDD 3.0 que entran en la pausa (sesión 13, borrador para aprobar)
+## Ajustes del GDD 3.0 que entran en la pausa (aprobados en la sesión 13; se hacen de a uno)
 Lo que ya está hecho en Litoral y quedó distinto del género, más lo chico que falta en la pantalla. Cada uno se pregunta al supervisor antes de hacerlo.
 1. **Cuenta del banco**: costo de apertura en efectivo en vez de depósito mínimo; la cuenta se carga solo lavando (hasta que haya lavado, nada entra a la cuenta).
 2. **Fama**: venta al reducidor +0 / 10 / 20 / 35 / 50 % según el nivel; el que juega solo arranca en 4.

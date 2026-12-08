@@ -1,6 +1,6 @@
 # Documento de diseño — Litoral (nombre provisorio)
 
-Versión 3.0 · 2026-12-08 · Estado: **borrador para aprobar** (sesión 13).
+Versión 3.0 · 2026-12-08 · Estado: **aprobado por el supervisor** (sesión 13).
 Reemplaza a la 2.0. Criterio del supervisor (sesión 13): **el contenido de Litoral es igual al del género tal como lo describe su wiki pública**; donde la 2.0 se apartaba, se corrige, manteniendo todo lo demás. Identidad propia en nombres, textos, pantallas y arte; los valores medidos del género se pueden adaptar (criterio de originalidad en `CLAUDE.md`). Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
 
 > Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. Del juego de referencia del género se adaptan ítems, cantidades y valores medidos; nunca se extraen sus assets ni su código (`CLAUDE.md`).

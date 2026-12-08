@@ -1,6 +1,6 @@
 # Hitos
 
-Hoja de ruta 3 (2026-12-07), aprobada hito por hito por el supervisor en la sesión 6, a partir del GDD 2.0. **Ajustada al GDD 3.0 (sesión 13, borrador para aprobar)**: cada tarea se hace igual a lo que describe la wiki del género; las tareas marcadas *(3.0)* son nuevas o cambiaron.
+Hoja de ruta 3 (2026-12-07), aprobada hito por hito por el supervisor en la sesión 6, a partir del GDD 2.0. **Ajustada al GDD 3.0 (aprobado en la sesión 13)**: cada tarea se hace igual a lo que describe la wiki del género; las tareas marcadas *(3.0)* son nuevas o cambiaron.
 Cada hito termina en algo **jugable en la PC (Windows)** que el supervisor prueba y aprueba. Una tarea a la vez.
 
 **Idea guía:** primero un bucle divertido para **un solo humano** contra jugadores IA; el multijugador llega cuando ese bucle ya divierte. Bases, bandas y territorio, después. **El port a navegador es la última tarea**, si se puede.
