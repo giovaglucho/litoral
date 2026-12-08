@@ -250,6 +250,20 @@ window.LITORAL = {
           ],
           videos: [{ src: "g3-economia.mp4", pie: "Un golpe al kiosco y la venta, con los precios nuevos." }],
         },
+        {
+          titulo: "Cámara nueva y el mapa revisado entero",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "La cámara se rehizo con medidas tomadas del género: va un poco más lejos y al hombro, al mirar arriba se acerca a los pies sin perder al personaje, atraviesa barandas, rejas y faroles, y adentro de los locales se acerca sola. Después se revisó todo el mapa con una herramienta que lo recorre a pie, punto por punto, y prueba la cámara mirando para todos lados: así aparecieron el pasillo del kiosco demasiado angosto (se veía solo la pared), rendijas al costado del banco y entre los silos, y árboles que se atravesaban. Todo arreglado, y quedaron reglas para que lo que se construya de acá en adelante no tenga esos problemas.",
+          fotos: [
+            { src: "g3-camara-comparacion.jpg", pie: "La cámara de antes y la nueva, en los mismos lugares." },
+            { src: "g3-auditoria.jpg", pie: "La revisión del mapa: qué había y cómo quedó." },
+            { src: "g3-camara-pasillo.jpg", pie: "El pasillo del kiosco, ahora de 2,6 m: mirando de costado se ve el personaje." },
+            { src: "g3-camara-arriba.jpg", pie: "Mirando arriba en la calle, sin perder al personaje." },
+            { src: "g3-camara-baranda.jpg", pie: "De espaldas a la baranda del Puente: la cámara la atraviesa." },
+          ],
+          videos: [{ src: "g3-camara.mp4", pie: "La cámara en la calle, el Puente, el pasillo y adentro del kiosco." }],
+        },
       ],
     },
     {

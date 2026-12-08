@@ -93,6 +93,13 @@ $lista = [ordered]@{
     'demo-economia.mp4@77.6'                  = 'g3-economia-reducidor.jpg'
     'demo-economia.mp4@87'                    = 'g3-economia-plata.jpg'
     'demo-economia.mp4'                       = 'g3-economia.mp4'
+    # Sesión 15: cámara nueva (MB.2) y auditoría del mapa
+    'camara-comparacion.jpg'                  = 'g3-camara-comparacion.jpg'
+    'auditoria/hoja.png'                      = 'g3-auditoria.jpg'
+    'camara/foto-pasillo-costado-1.png'       = 'g3-camara-pasillo.jpg'
+    'camara/foto-calle-arriba.png'            = 'g3-camara-arriba.jpg'
+    'camara/foto-baranda.png'                 = 'g3-camara-baranda.jpg'
+    'demo-camara.mp4'                         = 'g3-camara.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
