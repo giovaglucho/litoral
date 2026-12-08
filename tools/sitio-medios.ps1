@@ -107,6 +107,11 @@ $lista = [ordered]@{
     'movimiento/despues.mp4'                  = 'g3-movimiento.mp4'
     'vidrio.mp4'                              = 'g3-vidrio.mp4'
     'demo-golpe.mp4@1'                        = 'g3-golpe.mp4'
+    # Sesión 17: HUD limpio (MB.4)
+    'hud-despues/hoja-antes-despues.jpg'      = 'g3-hud-hoja.jpg'
+    'hud-despues/persecucion-te-vio.png'      = 'g3-hud-persecucion.jpg'
+    'hud-despues/rendicion-manos.png'         = 'g3-hud-rendicion.jpg'
+    'demo-hud.mp4'                            = 'g3-hud.mp4'
 }
 
 foreach ($origen in $lista.Keys) {

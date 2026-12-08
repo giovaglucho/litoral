@@ -125,8 +125,8 @@ Cámara nueva según lo medido, más la auditoría de todo el mapa (cámara, cho
 ## MB.3 hecho y aprobado (sesión 16)
 Movimiento con valores medidos, salto con aterrizaje, poses, tiempos nuevos, vidrio que estalla, revelado de a uno en todos los muebles, efectivo como objeto y sonidos (Kenney, CC0); aprobado y en la web. Ver `docs/ESTADO.md`.
 
-## MB.4 hecho (sesión 17), esperando OK
-Un cartel a la vez con cola, franja única para lo que dura, solo el objetivo arriba a la derecha, lista de botín, una sola barra, motivos debajo en el menú y fuera el andamio. Área medida en las demos: de 24 % a 10–12 % en calma. Ver `docs/ESTADO.md`.
+## MB.4 hecho y aprobado (sesión 17)
+Un cartel a la vez con cola, franja única para lo que dura, solo el objetivo arriba a la derecha, lista de botín, una sola barra, motivos debajo en el menú y fuera el andamio. Área medida en las demos: de 24 % a 10–12 % en calma; aprobado y en la web. Con esto termina lo acordado de la pausa (MB.2–MB.4); sigue H3.2. Ver `docs/ESTADO.md`.
 
 ## Orden acordado en la sesión 15
 Economía → cámara, movimiento y HUD (MB.2, MB.3, MB.4; de MB.1 solo falta teletransportarse y volar para probar) → Parador (H3.2). El kit y el arte (MB.5, MB.6) pasan a un hito propio de la hoja de ruta, después de grabar y analizar la partida del supervisor.

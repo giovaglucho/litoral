@@ -280,6 +280,18 @@ window.LITORAL = {
             { src: "g3-golpe.mp4", pie: "Un golpe al kiosco con el revelado de a uno en todos los muebles." },
           ],
         },
+        {
+          titulo: "Una pantalla limpia",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "La pantalla de juego repetía cosas: dos carteles arriba diciendo lo mismo, tarjetas que copiaban el aviso, el reducidor en cuatro lugares y una lista con la hora de la compu. Ahora cada dato tiene un solo lugar: un cartel a la vez (si llegan varios, esperan su turno y pasa primero lo más urgente), una franja debajo del rumbo para lo que dura (te persiguen, te buscan, la policía en camino), el objetivo solo arriba a la derecha y, a un costado, lo que vas juntando. Hay una sola barra para la acción en curso, y lo que no se puede hacer queda en gris con el motivo. Se fueron los restos del prototipo (los controles pasaron al menú de Esc). La pantalla tapada bajó de casi un cuarto a un décimo.",
+          fotos: [
+            { src: "g3-hud-hoja.jpg", pie: "Las mismas escenas antes y después." },
+            { src: "g3-hud-persecucion.jpg", pie: "Persecución: la franja roja dice qué pasa, el objetivo qué hacer." },
+            { src: "g3-hud-rendicion.jpg", pie: "Rendición: \"Manos arriba\" una sola vez." },
+          ],
+          videos: [{ src: "g3-hud.mp4", pie: "Persecución y rendición, antes y después, lado a lado." }],
+        },
       ],
     },
     {
