@@ -1,3 +1,5 @@
+using System.IO;
+using Litoral.Client.Parador;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,7 +20,11 @@ namespace Litoral.Editor.Urp
             public GameObject Root;
             public Transform Origin, Arrival, ExitMin, ExitMax, ZoneMin, ZoneMax, Counter, Respawn, InteriorMin, InteriorMax;
             public Transform PassPoint, CityArrival;
+            public Transform Computer, RouletteSeat;
+            public RouletteWheel Wheel;
         }
+
+        private const string ArtFolder = "Assets/Litoral/Art/Propio/Cordon/Parador";
 
         public static Parts Build(GameObject neighborhood, GameObject characterPrefab, SceneMaterials materials)
         {
@@ -40,7 +46,10 @@ namespace Litoral.Editor.Urp
                 Respawn = Mark(root, "Parador_Reaparicion"),
                 InteriorMin = Mark(root, "Parador_Interior_Min"),
                 InteriorMax = Mark(root, "Parador_Interior_Max"),
+                Computer = Mark(root, "Parador_Computadora"),
+                RouletteSeat = Mark(root, "Parador_Ruleta"),
             };
+            parts.Wheel = Wheel(root.transform, Mark(root, "Parador_Rueda").position, materials);
 
             // Cacho detrás de la barra (mira al salón) y un parroquiano acodado del otro lado.
             Person(root.transform, characterPrefab, "Cacho", Mark(root, "Parador_Cacho").position, 180f,
@@ -91,6 +100,14 @@ namespace Litoral.Editor.Urp
             neon.range = 6f;
             neon.intensity = 2.2f;
             neon.color = new Color(1f, 0.15f, 0.1f);
+            // El brillo verde del monitor de la computadora (para encontrarla en el rincón)
+            var monitorGlow = new GameObject("Brillo de la computadora").AddComponent<Light>();
+            monitorGlow.transform.SetParent(lights, false);
+            monitorGlow.transform.position = parts.Computer.position + new Vector3(0f, 1.25f, 0.9f);
+            monitorGlow.type = LightType.Point;
+            monitorGlow.range = 3f;
+            monitorGlow.intensity = 1.2f;
+            monitorGlow.color = new Color(0.45f, 1f, 0.55f);
 
             // La punta del Puente del lado del Cordón: donde se ofrece ir al Parador y donde se llega al volver.
             Vector3 a = NeighborhoodMark(neighborhood, "Paso_A").position;
@@ -110,6 +127,52 @@ namespace Litoral.Editor.Urp
 
             Debug.Log($"[Litoral] Parador en {Offset}; llegada a la Ciudad en {arrive}");
             return parts;
+        }
+
+        /// <summary>
+        /// El plato de la ruleta (gira en el juego) y la bolilla, sobre la base de madera de la mesa. La cara y el disco se
+        /// guardan como archivos para que se vean también en las capturas del editor.
+        /// </summary>
+        private static RouletteWheel Wheel(Transform root, Vector3 position, SceneMaterials materials)
+        {
+            string facePath = ArtFolder + "/Ruleta_Cara.png";
+            Texture2D drawn = RouletteWheel.DrawFace(512);
+            File.WriteAllBytes(Path.GetFullPath(facePath), drawn.EncodeToPNG());
+            Object.DestroyImmediate(drawn);
+            AssetDatabase.ImportAsset(facePath);
+            var face = AssetDatabase.LoadAssetAtPath<Texture2D>(facePath);
+
+            string meshPath = ArtFolder + "/Ruleta_Plato.asset";
+            AssetDatabase.DeleteAsset(meshPath);
+            AssetDatabase.CreateAsset(RouletteWheel.Disc(48), meshPath);
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+
+            Material plateMaterial = materials.Plain("Ruleta_Plato", Color.white, 0.6f);
+            plateMaterial.SetTexture("_BaseMap", face);
+            plateMaterial.mainTexture = face;
+            EditorUtility.SetDirty(plateMaterial);
+
+            var wheel = new GameObject("Ruleta").AddComponent<RouletteWheel>();
+            wheel.transform.SetParent(root, true);
+            wheel.transform.position = position + Vector3.up * 0.004f;
+            var plate = new GameObject("Plato");
+            plate.transform.SetParent(wheel.transform, false);
+            plate.AddComponent<MeshFilter>().sharedMesh = mesh;
+            plate.AddComponent<MeshRenderer>().sharedMaterial = plateMaterial;
+            var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ball.name = "Bolilla";
+            Object.DestroyImmediate(ball.GetComponent<Collider>());
+            ball.transform.SetParent(wheel.transform, false);
+            ball.transform.localScale = Vector3.one * 0.032f;
+            ball.transform.localPosition = new Vector3(RouletteWheel.PocketRadius * RouletteWheel.Radius, 0.022f, 0f);
+            ball.GetComponent<MeshRenderer>().sharedMaterial = materials.Plain("Ruleta_Bolilla", new Color(0.96f, 0.95f, 0.9f), 0.85f);
+
+            var serialized = new SerializedObject(wheel);
+            serialized.FindProperty("plate").objectReferenceValue = plate.transform;
+            serialized.FindProperty("ball").objectReferenceValue = ball.transform;
+            serialized.FindProperty("faceTexture").objectReferenceValue = face;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return wheel;
         }
 
         private static void Person(Transform root, GameObject prefab, string name, Vector3 position, float yaw, Material clothes)

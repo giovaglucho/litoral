@@ -40,6 +40,12 @@ namespace Litoral.Simulation.Heists
         public float SafeKeySeconds;
         public float AskKeySeconds;
 
+        /// <summary>
+        /// Cuánto tardan las ganzúas (abrir la puerta y las vitrinas sin romper): 1 sin el juego de ganzúas del mercado negro,
+        /// 0,7 con él (30 % más rápido).
+        /// </summary>
+        public float PickTimeFactor = 1f;
+
         public float Duration(HeistAction action)
         {
             switch (action)
@@ -47,16 +53,18 @@ namespace Litoral.Simulation.Heists
                 case HeistAction.TamperPanel: return PanelTamperSeconds;
                 case HeistAction.SmashPanel: return PanelSmashSeconds;
                 case HeistAction.ForceDoor: return DoorForceSeconds;
-                case HeistAction.PickDoor: return DoorPickSeconds;
+                case HeistAction.PickDoor: return DoorPickSeconds * PickFactor;
                 case HeistAction.OpenDoor: return DoorOpenSeconds;
                 case HeistAction.OpenRegister: return RegisterSeconds;
                 case HeistAction.SmashCase: return CaseSmashSeconds;
-                case HeistAction.PickCase: return CasePickSeconds;
+                case HeistAction.PickCase: return CasePickSeconds * PickFactor;
                 case HeistAction.SearchCabinet: return CabinetSeconds;
                 case HeistAction.OpenSafeWithKey: return SafeKeySeconds;
                 case HeistAction.AskForKey: return AskKeySeconds;
                 default: return 0f;
             }
         }
+
+        private float PickFactor => PickTimeFactor > 0f ? PickTimeFactor : 1f;
     }
 }

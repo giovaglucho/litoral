@@ -456,7 +456,7 @@ namespace Litoral.Client.Interface
 
         private bool InParador => parador != null && parador.InParador;
 
-        /// <summary>El minimapa en el Parador: el campo, la ruta, el predio y los edificios; Cacho y la salida.</summary>
+        /// <summary>El minimapa en el Parador: el campo, la ruta, el predio y los edificios; Cacho, la computadora (M), la ruleta (R) y la salida.</summary>
         private void DrawParadorMap(Vector3 me, float k)
         {
             HudKit.Fill(new Rect(0, 0, MapSize, MapSize), Litoral.Client.Parador.ParadorPlan.Grass);
@@ -464,6 +464,8 @@ namespace Litoral.Client.Interface
             foreach (var area in Litoral.Client.Parador.ParadorPlan.Areas)
                 World(me, k, o.x + area.Box.xMin, o.x + area.Box.xMax, o.z + area.Box.yMin, o.z + area.Box.yMax, area.Color);
             Marker(me, k, parador.CachoPosition, 22f, HudKit.Green, "C", 11);
+            if (parador.ComputerPosition is Vector3 computer) Marker(me, k, computer, 22f, HudKit.Sky, "M", 11);
+            if (parador.RoulettePosition is Vector3 table) Marker(me, k, table, 22f, HudKit.Red, "R", 11);
             Marker(me, k, parador.ExitCenter, 22f, HudKit.Orange, "→", 6);
             DrawArrow(new Vector2(MapSize / 2f, MapSize / 2f), player.State.FacingYaw, 26f);
         }
@@ -668,7 +670,7 @@ namespace Litoral.Client.Interface
         {
             if (InParador)
                 return heist != null && heist.Bag != null && heist.Bag.Cash > 0
-                    ? "Lavá o guardá la plata con Cacho (en la barra). Para volver, salí a la ruta por el arco."
+                    ? "Lavá o guardá la plata con Cacho (C). Equipo en la computadora (M); ruleta en la timba (R). Para volver, el arco."
                     : "Para volver a la Ciudad, salí a la ruta por el arco y elegí La Ciudad.";
             if (!monitor.InCity) return parador != null && parador.OfferTravel
                 ? "Cruzá el Puente para entrar a la Ciudad, o tocá 1 para ir al Parador."

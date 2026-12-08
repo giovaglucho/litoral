@@ -235,6 +235,19 @@ namespace Litoral.Editor.Urp
             var paradorDemo = new GameObject("Demo del Parador").AddComponent<ParadorDemo>();
             Wire(paradorDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("parador", parador), ("bank", bank),
                 ("hud", paradorHud));
+            // H3.2 parte B: la computadora con el mercado negro y la ruleta de la timba
+            var market = new GameObject("Mercado negro (computadora)").AddComponent<MarketController>();
+            Wire(market, ("parador", parador), ("player", character), ("keyboard", keyboard), ("heist", heist),
+                ("computer", paradorParts.Computer));
+            var roulette = new GameObject("Ruleta (reglas)").AddComponent<RouletteController>();
+            Wire(roulette, ("runner", runner), ("parador", parador), ("player", character), ("keyboard", keyboard),
+                ("seat", paradorParts.RouletteSeat), ("wheel", paradorParts.Wheel));
+            Wire(parador, ("market", market), ("roulette", roulette));
+            var marketHud = new GameObject("Pantalla del mercado negro").AddComponent<MarketHud>();
+            Wire(marketHud, ("market", market), ("parador", parador));
+            var rouletteHud = new GameObject("Pantalla de la ruleta").AddComponent<RouletteHud>();
+            Wire(rouletteHud, ("roulette", roulette), ("parador", parador), ("wheel", paradorParts.Wheel));
+            Wire(paradorDemo, ("market", market), ("roulette", roulette), ("inventory", inventory));
 
             var gameMenu = new GameObject("Menu de Esc").AddComponent<GameMenu>();
             // GDD 3.0: mapa grande (M) con lugares, capas, fichas y GPS
@@ -377,6 +390,8 @@ namespace Litoral.Editor.Urp
                 ("32-parador-timba", ParadorPoint(59.5f, 31.5f, 1.8f), ParadorPoint(65f, 41f, 1.0f)),
                 ("33-parador-piezas", ParadorPoint(60f, 12f, 1.7f), ParadorPoint(76f, 30f, 2.4f)),
                 ("34-parador-de-arriba", ParadorPoint(-40f, -60f, 70f), ParadorPoint(50f, 30f, 0f)),
+                ("36-parador-computadora", ParadorPoint(53f, 41.2f, 1.9f), ParadorPoint(55f, 44.3f, 1.0f)),
+                ("37-parador-ruleta", ParadorPoint(62.2f, 36.4f, 2.2f), ParadorPoint(64f, 38.5f, 1.0f)),
                 ("35-llegada-al-puente", GameObject.Find("Llegada desde el Parador").transform.position + new Vector3(0f, 1.7f, 0f)
                     - GameObject.Find("Llegada desde el Parador").transform.forward * 4f,
                     GameObject.Find("Llegada desde el Parador").transform.position + GameObject.Find("Llegada desde el Parador").transform.forward * 60f),

@@ -300,7 +300,7 @@ def interior(col, metros, rng):
     caja(m, rx - 1.45, ry - 0.75, PISO + 0.78, rx + 1.45, ry + 0.75, PISO + 0.86, "Parador_Madera_Barniz")
     caja(m, rx - 1.32, ry - 0.62, PISO + 0.86, rx + 0.4, ry + 0.62, PISO + 0.88, "Parador_Pano")
     m.cilindro(M0, (rx + 0.9, ry, PISO + 0.86), 0.5, 0.1, "Parador_Madera_Barniz", segs=24)
-    m.cilindro(M0, (rx + 0.9, ry, PISO + 0.96), 0.4, 0.03, "Parador_Rojo", segs=24)
+    # el plato que gira y la bolilla los pone el juego (marca Parador_Rueda), sobre esta base
     # aparador con fichas viejas y botellas en el fondo de la timba
     caja(m, 60.0, 44.2, PISO, 66.0, y1 - h, PISO + 0.9, "Parador_Madera_Barniz")
     m.objeto(col, metros)
@@ -551,6 +551,7 @@ def marcas():
         ("Parador_Barra", (CACHO[0], BARRA_Y[0] - 0.9, PISO)),
         ("Parador_Computadora", ((ESCRITORIO[0] + ESCRITORIO[2]) / 2, ESCRITORIO[1] - 1.0, PISO)),
         ("Parador_Ruleta", (RULETA[0], RULETA[1] - 1.6, PISO)),
+        ("Parador_Rueda", (RULETA[0] + 0.9, RULETA[1], PISO + 0.96)),
         ("Parador_Trueque", ((PUERTA_TRUEQUE[0] + PUERTA_TRUEQUE[1]) / 2, y1 + 1.0, 0.05)),
         ("Parador_Reaparicion", (REAPARICION[0], REAPARICION[1], PISO)),
         ("Parador_Terminal", (TERMINAL_P[0], TERMINAL_P[1] - 0.9, 0.05)),

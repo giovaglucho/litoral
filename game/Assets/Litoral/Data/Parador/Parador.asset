@@ -18,3 +18,18 @@ MonoBehaviour:
   InteractDistance: 1.8
   AmountStep: 1000
   PassOfferRadius: 45
+  MediumBagWidth: 6
+  MediumBagHeight: 4
+  MediumBagPrice: 5000
+  BigBagWidth: 7
+  BigBagHeight: 5
+  BigBagPrice: 15000
+  LockpicksPrice: 2500
+  LockpicksTimeFactor: 0.7
+  RouletteMaxBet: 10000
+  StraightPayout: 36
+  DozenPayout: 3
+  EvenMoneyPayout: 2
+  SpinSeconds: 5
+  BigWin: 100000
+  Chips: f4010000e803000088130000i

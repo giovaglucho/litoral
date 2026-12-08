@@ -12,7 +12,7 @@ namespace Litoral.Simulation.Inventory
         }
 
         public int Cash { get; private set; }
-        public GridInventory Grid { get; }
+        public GridInventory Grid { get; private set; }
 
         public int TotalValue => Cash + Grid.TotalValue;
         public bool IsEmpty => Cash == 0 && Grid.IsEmpty;
@@ -27,6 +27,19 @@ namespace Litoral.Simulation.Inventory
         {
             if (amount <= 0 || amount > Cash) return false;
             Cash -= amount;
+            return true;
+        }
+
+        /// <summary>
+        /// Cambia la mochila por una más grande (mercado negro del Parador): lo que llevaba pasa a la nueva en el mismo lugar.
+        /// Solo si es al menos igual de ancha y de alta, y más grande en algo. Devuelve si la cambió.
+        /// </summary>
+        public bool Upgrade(int width, int height)
+        {
+            if (width < Grid.Width || height < Grid.Height || (width == Grid.Width && height == Grid.Height)) return false;
+            var bigger = new GridInventory(width, height);
+            foreach (GridItem item in Grid.Items) bigger.TryPlace(item.Item, item.X, item.Y, item.Rotated, item.Count);
+            Grid = bigger;
             return true;
         }
 

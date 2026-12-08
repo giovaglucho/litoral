@@ -247,6 +247,9 @@ namespace Litoral.Client.Interface
             return texture;
         }
 
+        /// <summary>Un borde redondeado (sin relleno) para dibujar con GUI.Box. El radio tiene que ser mayor que el grosor.</summary>
+        public static GUIStyle RingStyle(Color color, int radius, int thickness) => Ring(color, Mathf.Max(radius, thickness + 1), thickness);
+
         /// <summary>Solo el borde redondeado, de <paramref name="thickness"/> píxeles.</summary>
         private static GUIStyle Ring(Color color, int radius, int thickness)
         {

@@ -54,6 +54,9 @@ namespace Litoral.Client.Parador
         [Tooltip("Dónde se llega al volver a la Ciudad (sobre el Puente, del lado del Cordón, mirando a la Ciudad)")]
         [SerializeField] private Transform cityArrival;
         [SerializeField] private AudioSource clickSource;
+        [Header("Parte B: la computadora y la ruleta (sus ventanas también sueltan el mouse)")]
+        [SerializeField] private MarketController market;
+        [SerializeField] private RouletteController roulette;
 
         private ParadorTuning tuning;
         private bool passOfferSuppressed;
@@ -88,13 +91,30 @@ namespace Litoral.Client.Parador
         /// <summary>Parado sobre la ruta, frente al arco: puede irse.</summary>
         public bool OnExit => Inside(player.transform.position, exitMin.position, exitMax.position);
         /// <summary>Se ofrece viajar ("¿A dónde vas?"): en la ruta del Parador o en la punta del Puente después de salir de la Ciudad.</summary>
-        public bool OfferTravel => !Travel.Active && Open == Window.None && Free && (InParador ? OnExit : PassOffer);
+        public bool OfferTravel => !Travel.Active && !AnyWindow && Free && (InParador ? OnExit : PassOffer);
         public TravelDestination OfferDestination => InParador ? TravelDestination.Ciudad : TravelDestination.Parador;
 
         public string MessageTitle { get; private set; }
         public string MessageText { get; private set; }
         public bool MessageGood { get; private set; }
         public float MessageTime { get; private set; } = -100f;
+
+        /// <summary>La computadora o la ruleta tienen su ventana abierta.</summary>
+        private bool OtherWindow => (market != null && market.IsOpen) || (roulette != null && roulette.IsOpen);
+
+        /// <summary>Hay alguna ventana del Parador abierta (Cacho, la computadora o la ruleta).</summary>
+        public bool AnyWindow => Open != Window.None || OtherWindow;
+
+        /// <summary>Puede usar algo del Parador: no está preso ni viajando.</summary>
+        public bool CanUse => Free && !Travel.Active;
+
+        public ParadorSettings Settings => settings;
+
+        /// <summary>Dónde están la computadora y la mesa de ruleta (para el minimapa).</summary>
+        public Vector3? ComputerPosition => market != null ? market.ComputerPosition : (Vector3?)null;
+        public Vector3? RoulettePosition => roulette != null ? roulette.SeatPosition : (Vector3?)null;
+
+        public void Click() => clickSource?.Play();
 
         private bool Free => custody == null || custody.State == null || custody.State.Status == CustodyStatus.Free;
 
@@ -103,7 +123,7 @@ namespace Litoral.Client.Parador
 
         /// <summary>
         /// El juego arranca en el Parador (GDD, hasta que exista el Penal en H3.3), salvo las demos viejas, que arrancan en el
-        /// Puente ("-demo…", menos "-demo-parador") o con "-inicio-puente".
+        /// Puente ("-demo…", menos "-demo-parador" y "-demo-mercado") o con "-inicio-puente".
         /// </summary>
         public static bool StartsHere
         {
@@ -112,7 +132,7 @@ namespace Litoral.Client.Parador
                 if (CommandLine.Has("-inicio-puente")) return false;
                 foreach (string arg in Environment.GetCommandLineArgs())
                 {
-                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador") return false;
+                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador" && arg != "-demo-mercado") return false;
                 }
                 return true;
             }
@@ -142,7 +162,7 @@ namespace Litoral.Client.Parador
         {
             if (!StartsHere) return;
             MoveTo(arrival.position, Heading(arrival.position, counter.position));
-            Say("EL PARADOR", "Zona segura: acá no hay roles ni policía. Cacho, en la barra, lava y guarda plata.", true);
+            Say("EL PARADOR", "Zona segura: sin roles ni policía. Cacho lava y guarda plata; en la computadora, equipo; al fondo, la timba.", true);
         }
 
         private void OnCrossed(PassCrossingKind kind, string pass)
@@ -164,7 +184,7 @@ namespace Litoral.Client.Parador
                 else if (OfferTravel && (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))) StartTravel(OfferDestination);
             }
             if (Open != Window.None && (!NearCacho || !Free)) CloseWindow();
-            ModalUi.Panel = Open != Window.None || Travel.Active;
+            ModalUi.Panel = Open != Window.None || Travel.Active || OtherWindow;
             WatchMask();
         }
 
@@ -302,9 +322,9 @@ namespace Litoral.Client.Parador
                     }
                     break;
                 case TravelEvent.Arrived:
-                    ModalUi.Panel = Open != Window.None;
+                    ModalUi.Panel = Open != Window.None || OtherWindow;
                     if (Travel.Destination == TravelDestination.Parador)
-                        Say("LLEGASTE AL PARADOR", "Zona segura. Cacho está en la barra: lava la plata y la guarda.", true);
+                        Say("LLEGASTE AL PARADOR", "Zona segura. Cacho en la barra; la computadora y la timba al fondo del bar.", true);
                     else
                         Say("VOLVISTE AL PUENTE", "Cruzalo para entrar a la Ciudad: a cara descubierta, como vecino; con el pasamontañas, como ladrón.", true);
                     break;
@@ -341,7 +361,7 @@ namespace Litoral.Client.Parador
 
         // ------------------------------------------------------------------ ayudas
 
-        private void Say(string title, string text, bool good)
+        public void Say(string title, string text, bool good)
         {
             MessageTitle = title;
             MessageText = text;

@@ -144,7 +144,7 @@ namespace Litoral.Client.Parador
         }
 
         /// <summary>Un botón con su tecla: se aprieta con el mouse (la tecla la lee el controlador).</summary>
-        private static bool Button(Rect rect, string label, string key, string id, bool main = false)
+        internal static bool Button(Rect rect, string label, string key, string id, bool main = false)
         {
             bool hover = rect.Contains(Event.current.mousePosition) || Highlight == id;
             Color back = main ? new Color(HudKit.Orange.r, HudKit.Orange.g, HudKit.Orange.b, hover ? 0.55f : 0.32f)
