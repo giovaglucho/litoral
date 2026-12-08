@@ -1,5 +1,7 @@
 # Dirección de arte de Litoral
 
+> **Rechazada por el supervisor el 2026-12-08** ("no se parece"): se rehace después del catálogo completo del juego del género y del análisis de las partidas grabadas (ver `docs/ESTADO.md`). Lo de abajo queda como borrador.
+>
 > Versión 1 (sesión 12, 2026-12-07). Propuesta para el supervisor, sujeta a su OK.
 > Son reglas **medibles**: cada número se puede comprobar en una captura o en la escena.
 > Maqueta: `tools/blender/maqueta_cuadra.py` → `builds/arte/maqueta-cuadra/` (01 jugando, 02 la esquina, 03 vista alta).

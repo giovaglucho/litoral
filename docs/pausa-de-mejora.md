@@ -1,6 +1,8 @@
 # Pausa de mejora (después de H3.1) — diagnóstico y plan nuevo
 
 > Propuesta para que el supervisor apruebe. Mientras no se apruebe, el Parador (H3.2) queda en pausa.
+>
+> **2026-12-08:** el supervisor rechazó la maqueta y la dirección de arte de la sesión 12 porque no toman en cuenta el juego completo. La hoja de ruta MB.1–MB.6 de abajo se revisa después del catálogo completo y del análisis de las partidas grabadas (ver `docs/ESTADO.md`).
 
 ## Qué vio el supervisor al jugar la build 0.13.0
 
