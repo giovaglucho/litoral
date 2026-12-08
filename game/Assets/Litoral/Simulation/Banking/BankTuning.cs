@@ -5,12 +5,12 @@ namespace Litoral.Simulation.Banking
     {
         /// <summary>Distancia a la ventanilla o al cajero para usarlos (m).</summary>
         public float InteractDistance;
-        /// <summary>Moverse más rápido que esto cancela el trámite o la extracción (m/s).</summary>
+        /// <summary>Moverse más rápido que esto cancela la extracción (m/s).</summary>
         public float CancelSpeed;
-        /// <summary>Plata en efectivo que hay que depositar para abrir la cuenta (pasa a la cuenta).</summary>
-        public int OpeningMinimum;
-        /// <summary>Segundos que dura el trámite de abrir la cuenta.</summary>
-        public float OpenSeconds;
+        /// <summary>Costo de abrir la cuenta, en efectivo. Se gasta: no pasa a la cuenta.</summary>
+        public int OpeningCost;
+        /// <summary>Segundos que el empleado espera la confirmación.</summary>
+        public float ConfirmSeconds;
         /// <summary>Cuánto entrega el cajero por extracción (o lo que quede, si hay menos).</summary>
         public int WithdrawAmount;
         /// <summary>Segundos que tarda el cajero en dar la plata.</summary>

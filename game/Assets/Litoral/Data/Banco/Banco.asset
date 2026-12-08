@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Banking.BankSettings
   InteractDistance: 1.4
   CancelSpeed: 0.6
-  OpeningMinimum: 10000
-  OpenSeconds: 5
+  OpeningCost: 5000
+  ConfirmSeconds: 8
   WithdrawAmount: 5000
   WithdrawSeconds: 3

@@ -110,7 +110,7 @@ Después se retoma **H3.2 Parador**, ya armado con el kit. El tránsito, los pea
 
 ## Ajustes del GDD 3.0 que entran en la pausa (aprobados en la sesión 13; se hacen de a uno)
 Lo que ya está hecho en Litoral y quedó distinto del género, más lo chico que falta en la pantalla. Cada uno se pregunta al supervisor antes de hacerlo.
-1. **Cuenta del banco**: costo de apertura en efectivo en vez de depósito mínimo; la cuenta se carga solo lavando (hasta que haya lavado, nada entra a la cuenta).
+1. **Cuenta del banco**: costo de apertura en efectivo en vez de depósito mínimo; la cuenta se carga solo lavando (hasta que haya lavado, nada entra a la cuenta). *Hecho en la sesión 14 (E + confirmar con E, $ 5.000); espera OK.*
 2. **Fama**: venta al reducidor +0 / 10 / 20 / 35 / 50 % según el nivel; el que juega solo arranca en 4.
 3. **Mapa grande (M)** con capas y ficha por edificio.
 4. **Círculo de búsqueda** en el mapa tras un robo denunciado.

@@ -7,11 +7,12 @@ using Litoral.Simulation.Robbery;
 namespace Litoral.Simulation.Banking
 {
     /// <summary>
-    /// El Banco Ribereño (GDD §4 y §10, H3.1):
-    /// - La cuenta se abre en la ventanilla, solo como vecino, depositando un mínimo en efectivo
-    ///   (trámite de mantener una tecla, quieto). Ese mínimo pasa a ser plata limpia.
+    /// El Banco Ribereño (GDD §4 y §10):
+    /// - La cuenta se abre en la ventanilla, solo como vecino, pagando un costo en efectivo que se gasta:
+    ///   se toca la tecla, el empleado pregunta si estás seguro y se toca de nuevo para confirmar.
+    ///   La cuenta abre en cero; en el banco no se deposita efectivo: se carga solo lavando.
     /// - El cajero da plata de la cuenta en efectivo: sale sucia (se pierde si te agarran).
-    /// Ambas cosas siguen el patrón Iniciar → Completar / Cancelar.
+    /// La extracción sigue el patrón Iniciar → Completar / Cancelar.
     /// </summary>
     public static class BankSystem
     {
@@ -25,10 +26,10 @@ namespace Litoral.Simulation.Banking
 
             state.NearCounter = (player.Position - counter).HorizontalLength <= tuning.InteractDistance;
             state.NearAtm = (player.Position - atm).HorizontalLength <= tuning.InteractDistance;
-            if (!input.HoldOpen && !input.HoldWithdraw) state.WaitRelease = false;
+            if (!input.HoldWithdraw) state.WaitRelease = false;
             bool still = player.HorizontalSpeed <= tuning.CancelSpeed;
 
-            UpdateOpening(state, isNeighbor, input.HoldOpen && state.NearCounter, still, bag, tuning, deltaTime);
+            UpdateCounter(state, isNeighbor, input.PressCounter && state.NearCounter, bag, tuning, deltaTime);
             UpdateWithdraw(state, input.HoldWithdraw && state.NearAtm, still, bag, tuning, deltaTime);
         }
 
@@ -37,7 +38,7 @@ namespace Litoral.Simulation.Banking
         {
             if (!isNeighbor) return BankRefusal.NotNeighbor;
             if (state.Account.IsOpen) return BankRefusal.AlreadyOpen;
-            if (bag.Cash < tuning.OpeningMinimum) return BankRefusal.NotEnoughCash;
+            if (bag.Cash < tuning.OpeningCost) return BankRefusal.NotEnoughCash;
             return BankRefusal.None;
         }
 
@@ -49,36 +50,49 @@ namespace Litoral.Simulation.Banking
             return BankRefusal.None;
         }
 
-        private static void UpdateOpening(BankState state, bool isNeighbor, bool holding, bool still, Backpack bag,
-            BankTuning tuning, float deltaTime)
+        /// <summary>Plata lavada que entra a la cuenta (escritorio de lavado o dueño del Parador). Sin cuenta no entra.</summary>
+        public static bool Launder(BankState state, int amount)
+        {
+            if (!state.Account.IsOpen || amount <= 0) return false;
+            state.Account.AddLaundered(amount);
+            return true;
+        }
+
+        private static void UpdateCounter(BankState state, bool isNeighbor, bool pressed, Backpack bag, BankTuning tuning,
+            float deltaTime)
         {
             BankRefusal refusal = CanOpen(state, isNeighbor, bag, tuning);
-            if (state.Opening == null)
+            if (state.AwaitingConfirm)
             {
-                if (!holding || state.WaitRelease) return;
+                state.ConfirmLeft -= deltaTime;
+                if (!state.NearCounter || state.ConfirmLeft <= 0f || (refusal != BankRefusal.None && !pressed))
+                {
+                    state.AwaitingConfirm = false;
+                    state.Events.Add(BankEvent.ConfirmCancelled);
+                    return;
+                }
+                if (!pressed) return;
+                state.AwaitingConfirm = false;
                 if (refusal != BankRefusal.None)
                 {
                     Refuse(state, refusal);
                     return;
                 }
-                state.Opening = new HoldAction(tuning.OpenSeconds);
-                state.Events.Add(BankEvent.OpenStarted);
+                bag.TakeCash(tuning.OpeningCost);
+                state.Account.Open();
+                state.Events.Add(BankEvent.AccountOpened);
+                return;
             }
 
-            switch (state.Opening.Tick(holding, still && refusal == BankRefusal.None, deltaTime))
+            if (!pressed) return;
+            if (refusal != BankRefusal.None)
             {
-                case HoldResult.Cancelled:
-                    state.Opening = null;
-                    state.Events.Add(BankEvent.OpenCancelled);
-                    break;
-                case HoldResult.Completed:
-                    state.Opening = null;
-                    state.WaitRelease = true;
-                    bag.TakeCash(tuning.OpeningMinimum);
-                    state.Account.Open(tuning.OpeningMinimum);
-                    state.Events.Add(BankEvent.AccountOpened);
-                    break;
+                Refuse(state, refusal);
+                return;
             }
+            state.AwaitingConfirm = true;
+            state.ConfirmLeft = tuning.ConfirmSeconds;
+            state.Events.Add(BankEvent.ConfirmAsked);
         }
 
         private static void UpdateWithdraw(BankState state, bool holding, bool still, Backpack bag, BankTuning tuning,
@@ -90,7 +104,7 @@ namespace Litoral.Simulation.Banking
                 if (!holding || state.WaitRelease) return;
                 if (refusal != BankRefusal.None)
                 {
-                    Refuse(state, refusal);
+                    Refuse(state, refusal, fromAtm: true);
                     return;
                 }
                 state.Withdrawing = new HoldAction(tuning.WithdrawSeconds);
@@ -113,10 +127,10 @@ namespace Litoral.Simulation.Banking
             }
         }
 
-        private static void Refuse(BankState state, BankRefusal refusal)
+        private static void Refuse(BankState state, BankRefusal refusal, bool fromAtm = false)
         {
             state.Refusal = refusal;
-            state.WaitRelease = true;
+            if (fromAtm) state.WaitRelease = true;
             state.Events.Add(BankEvent.Refused);
         }
     }

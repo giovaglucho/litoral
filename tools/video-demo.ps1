@@ -6,7 +6,7 @@
 # con -Fama, el mismo golpe subiendo a fama 4, con un objeto extra y mejor precio: builds\demo-fama.mp4;
 # con -Policia, la policía IA atiende el aviso, lo persigue y lo pierde: builds\demo-policia.mp4;
 # con -Rendicion, se rinde, lo esposan, ve el parte en blanco y negro y reaparece: builds\demo-rendicion.mp4).
-# Con -Banco, el Banco Ribereño (H3.1): abre la cuenta como vecino y saca plata del cajero: builds\demo-banco.mp4.
+# Con -Banco, el Banco Ribereño (H3.1, GDD 3.0): abre la cuenta como vecino (E, confirma con E, paga $ 5.000) y la cuenta queda en $ 0: builds\demo-banco.mp4.
 # Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Roles | -Banco | -Golpe [-Arresto | -Reducidor | -Fama | -Policia | -Rendicion]] [-Semilla N] [-Salida builds\demo-movimiento.mp4]
 param([string]$Salida, [switch]$Robo, [switch]$Roles, [switch]$Banco, [switch]$Golpe, [switch]$Arresto, [switch]$Reducidor, [switch]$Fama, [switch]$Policia, [switch]$Rendicion, [int]$Semilla = 1)
 . (Join-Path $PSScriptRoot 'unity-common.ps1')

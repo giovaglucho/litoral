@@ -11,9 +11,12 @@ namespace Litoral.Simulation.Banking
         public bool NearCounter;
         /// <summary>Está frente al cajero.</summary>
         public bool NearAtm;
-        public HoldAction Opening;
+        /// <summary>El empleado preguntó "¿seguro?" y espera que vuelva a tocar la tecla.</summary>
+        public bool AwaitingConfirm;
+        /// <summary>Segundos que quedan para confirmar.</summary>
+        public float ConfirmLeft;
         public HoldAction Withdrawing;
-        /// <summary>Terminó una acción: hasta soltar la tecla no empieza otra.</summary>
+        /// <summary>Terminó una extracción: hasta soltar la tecla no empieza otra.</summary>
         public bool WaitRelease;
         /// <summary>Motivo del último <see cref="BankEvent.Refused"/>.</summary>
         public BankRefusal Refusal;

@@ -6,12 +6,12 @@ namespace Litoral.Simulation.Banking
         None,
         /// <summary>La cuenta se abre solo como vecino (a cara descubierta).</summary>
         NotNeighbor,
-        /// <summary>No lleva encima el mínimo en efectivo.</summary>
+        /// <summary>No lleva encima el costo de apertura en efectivo.</summary>
         NotEnoughCash,
         AlreadyOpen,
         /// <summary>El cajero necesita una cuenta.</summary>
         NoAccount,
-        /// <summary>La cuenta está en cero.</summary>
+        /// <summary>La cuenta está en cero (se carga lavando).</summary>
         NoBalance,
     }
 }

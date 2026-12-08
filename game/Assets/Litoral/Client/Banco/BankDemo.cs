@@ -13,9 +13,11 @@ using UnityEngine;
 namespace Litoral.Client.Banking
 {
     /// <summary>
-    /// Demo grabada del banco (H3.1). Con "-demo-banco &lt;carpeta&gt;" el jugador llega al Banco Ribereño como vecino con
-    /// plata en efectivo, prueba el cajero sin cuenta (no puede), abre la cuenta en la ventanilla, saca plata del cajero,
-    /// se pone el pasamontañas y vuelve a la ventanilla (como ladrón no lo atienden). Cada frame se guarda como JPG.
+    /// Demo grabada del banco (H3.1, ajustada al GDD 3.0). Con "-demo-banco &lt;carpeta&gt;" el jugador llega al Banco
+    /// Ribereño como vecino con plata en efectivo, prueba el cajero sin cuenta (no puede), toca E en la ventanilla,
+    /// el empleado pregunta si está seguro, confirma con E y paga el costo; la cuenta queda en $ 0 y el cajero no da
+    /// nada (se carga lavando). Después se pone el pasamontañas y vuelve a la ventanilla: como ladrón no lo atienden.
+    /// Cada frame se guarda como JPG.
     /// </summary>
     public sealed class BankDemo : MonoBehaviour, ICharacterInputSource
     {
@@ -97,15 +99,18 @@ namespace Litoral.Client.Banking
             Walk("cruzar el salón", P(22.5f, 6.2f));
             Walk("ir a la ventanilla 3", counter);
             Add("mirar al empleado", t => t >= 1.5f, (s, t) => Face(counterLook));
-            Add("abrir la cuenta (E mantenida)", t => S().Account.IsOpen || t > 9f, (s, t) => Face(counterLook), holdUse: true);
-            Add("ver la cuenta", t => t >= 3.0f, (s, t) => Face(counterLook));
+            Add("tocar E: pide la cuenta", t => t >= 0.1f, (s, t) => Face(counterLook), begin: bank.Press);
+            Add("leer la pregunta", t => t >= 3.0f, (s, t) => Face(counterLook));
+            Add("tocar E: confirma", t => S().Account.IsOpen || t > 2f, (s, t) => Face(counterLook), begin: bank.Press);
+            Add("ver la cuenta en cero", t => t >= 3.5f, (s, t) => Face(counterLook));
             Walk("volver al vestíbulo", P(24.5f, 4.6f));
             Walk("ponerse frente al cajero", atm);
-            Add("extraer (E mantenida)", t => S().LastWithdrawn > 0 || t > 6f, (s, t) => Face(atmLook), holdUse: true);
-            Add("ver la plata", t => t >= 3.0f, (s, t) => Face(atmLook));
+            Add("el cajero no da nada (cuenta en cero)", t => t >= 1.2f, (s, t) => Face(atmLook), holdUse: true);
+            Add("leer", t => t >= 3.0f, (s, t) => Face(atmLook));
             Add("ponerse el pasamontañas", t => roles.Role.IsRobber || t > 5f, (s, t) => Face(atmLook), holdMask: true);
             Walk("volver al salón", P(23f, 6.2f));
             Walk("frente a la ventanilla", counter);
+            Add("tocar E como ladrón", t => t >= 0.1f, (s, t) => Face(counterLook), begin: bank.Press);
             Add("como ladrón no lo atienden", t => t >= 3.5f, (s, t) => Face(counterLook));
             Add("final", t => t >= 1.5f, (s, t) => Face(counterLook));
         }
@@ -114,8 +119,8 @@ namespace Litoral.Client.Banking
             Add(name, t => Reached(character.State, target) || t > 20f, (s, t) => GoTo(s, target));
 
         private void Add(string name, Func<float, bool> done, Func<CharacterState, float, CharacterInput> input,
-            bool holdMask = false, bool holdUse = false) =>
-            steps.Add(new Step { Name = name, Done = done, Input = input, HoldMask = holdMask, HoldUse = holdUse });
+            bool holdMask = false, bool holdUse = false, Action begin = null) =>
+            steps.Add(new Step { Name = name, Done = done, Input = input, HoldMask = holdMask, HoldUse = holdUse, Begin = begin });
 
         public CharacterInput NextTick(CharacterState state, float lookYaw, float lookPitch)
         {

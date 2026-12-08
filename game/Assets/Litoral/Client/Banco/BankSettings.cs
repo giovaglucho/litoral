@@ -8,9 +8,9 @@ namespace Litoral.Client.Banking
     public sealed class BankSettings : ScriptableObject
     {
         [Tooltip("m de la ventanilla o del cajero para usarlos")] public float InteractDistance;
-        [Tooltip("m/s: más rápido que esto cancela el trámite o la extracción")] public float CancelSpeed;
-        [Tooltip("$ en efectivo que hay que depositar para abrir la cuenta")] public int OpeningMinimum;
-        [Tooltip("s que dura el trámite de abrir la cuenta")] public float OpenSeconds;
+        [Tooltip("m/s: más rápido que esto cancela la extracción")] public float CancelSpeed;
+        [Tooltip("$ en efectivo que cuesta abrir la cuenta (se gasta, no pasa a la cuenta)")] public int OpeningCost;
+        [Tooltip("s que el empleado espera la confirmación")] public float ConfirmSeconds;
         [Tooltip("$ que da el cajero por extracción")] public int WithdrawAmount;
         [Tooltip("s que tarda el cajero")] public float WithdrawSeconds;
 
@@ -18,8 +18,8 @@ namespace Litoral.Client.Banking
         {
             InteractDistance = InteractDistance,
             CancelSpeed = CancelSpeed,
-            OpeningMinimum = OpeningMinimum,
-            OpenSeconds = OpenSeconds,
+            OpeningCost = OpeningCost,
+            ConfirmSeconds = ConfirmSeconds,
             WithdrawAmount = WithdrawAmount,
             WithdrawSeconds = WithdrawSeconds,
         };

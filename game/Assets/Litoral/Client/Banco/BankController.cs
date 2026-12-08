@@ -11,7 +11,8 @@ namespace Litoral.Client.Banking
 {
     /// <summary>
     /// H3.1: el Banco Ribereño. Corre <see cref="BankSystem"/> en cada tick y lee el teclado
-    /// (E mantenida: en la ventanilla, abrir la cuenta; en el cajero, extraer). Las reglas las decide la simulación.
+    /// (en la ventanilla, E una vez pide la cuenta y E otra vez confirma; en el cajero, E mantenida extrae).
+    /// Las reglas las decide la simulación.
     /// </summary>
     [DefaultExecutionOrder(10)]
     public sealed class BankController : MonoBehaviour
@@ -57,9 +58,17 @@ namespace Litoral.Client.Banking
         public string MessageText { get; private set; }
         public bool MessageGood { get; private set; }
         public float MessageTime { get; private set; } = -100f;
+        /// <summary>El aviso es una pregunta (fondo neutro, ni verde ni rojo).</summary>
+        public bool MessageAsk { get; private set; }
 
         /// <summary>Demo grabada: mantiene la tecla.</summary>
         public bool HoldOverride { get; set; }
+
+        /// <summary>Toque de E guardado hasta el próximo tick (el teclado se lee en cada cuadro, la simulación a 30 Hz).</summary>
+        private bool pressLatched;
+
+        /// <summary>Demo grabada: un toque de la tecla.</summary>
+        public void Press() => pressLatched = true;
 
         private void Awake()
         {
@@ -71,10 +80,16 @@ namespace Litoral.Client.Banking
         private void OnEnable() => runner.Ticked += OnTick;
         private void OnDisable() => runner.Ticked -= OnTick;
 
+        private void Update()
+        {
+            if (keyboard.Active && Input.GetKeyDown(UseKey)) pressLatched = true;
+        }
+
         private void OnTick(float deltaTime)
         {
             bool hold = HoldOverride || (keyboard.Active && Input.GetKey(UseKey));
-            var input = new BankInput { HoldOpen = hold, HoldWithdraw = hold };
+            var input = new BankInput { PressCounter = pressLatched, HoldWithdraw = hold };
+            pressLatched = false;
             BankSystem.Tick(State, player.State, IsNeighbor, input, heist.Bag, tuning,
                 CounterPosition.ToSimulation(), AtmPosition.ToSimulation(), deltaTime);
             foreach (BankEvent e in State.Events) OnEvent(e);
@@ -84,12 +99,16 @@ namespace Litoral.Client.Banking
         {
             switch (e)
             {
+                case BankEvent.ConfirmAsked:
+                    clickSource.Play();
+                    Say("¿ABRIR LA CUENTA?", $"Cuesta {Money(tuning.OpeningCost)} en efectivo y no se devuelve. Tocá {UseKey} de nuevo para confirmar.", true, ask: true);
+                    break;
                 case BankEvent.AccountOpened:
                     clickSource.Play();
-                    Say("CUENTA ABIERTA", $"Depositaste {Money(tuning.OpeningMinimum)} en el Banco Ribereño: es plata limpia, nadie te la saca.", true);
+                    Say("CUENTA ABIERTA", $"Pagaste {Money(tuning.OpeningCost)}. La cuenta arranca en $ 0 y se carga lavando: en el banco no se deposita efectivo.", true);
                     break;
-                case BankEvent.OpenCancelled:
-                    Say("TRÁMITE CANCELADO", "Hay que quedarse en la ventanilla hasta que termine.", false);
+                case BankEvent.ConfirmCancelled:
+                    Say("NO ABRISTE LA CUENTA", "No confirmaste: no se cobró nada.", false);
                     break;
                 case BankEvent.Withdrawn:
                     clickSource.Play();
@@ -127,16 +146,17 @@ namespace Litoral.Client.Banking
             switch (refusal)
             {
                 case BankRefusal.NotNeighbor: return "La cuenta se abre solo como vecino, a cara descubierta.";
-                case BankRefusal.NotEnoughCash: return $"Para abrir la cuenta hay que depositar {Money(tuning.OpeningMinimum)} en efectivo.";
+                case BankRefusal.NotEnoughCash: return $"Abrir la cuenta cuesta {Money(tuning.OpeningCost)} en efectivo.";
                 case BankRefusal.AlreadyOpen: return "Ya tenés cuenta en el Banco Ribereño.";
                 case BankRefusal.NoAccount: return "El cajero necesita una cuenta: se abre en la ventanilla, como vecino.";
-                case BankRefusal.NoBalance: return "La cuenta está en cero.";
+                case BankRefusal.NoBalance: return "La cuenta está en cero: se carga lavando la plata sucia.";
                 default: return "";
             }
         }
 
-        private void Say(string title, string text, bool good)
+        private void Say(string title, string text, bool good, bool ask = false)
         {
+            MessageAsk = ask;
             MessageTitle = title;
             MessageText = text;
             MessageGood = good;

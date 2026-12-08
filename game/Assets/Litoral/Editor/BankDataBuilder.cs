@@ -16,11 +16,11 @@ namespace Litoral.Editor
 
             EditorFolders.Ensure("Assets/Litoral/Data/Banco");
             settings = ScriptableObject.CreateInstance<BankSettings>();
-            // Valores iniciales propios de Litoral (GDD §10): abrir la cuenta es barato: el mínimo es más o menos media caja registradora del kiosco.
+            // Valores iniciales (GDD 3.0 §10): abrir la cuenta cuesta $ 5.000 en efectivo, como en el género; la cuenta abre en cero.
             settings.InteractDistance = 1.4f;
             settings.CancelSpeed = 0.6f;
-            settings.OpeningMinimum = 10000;
-            settings.OpenSeconds = 5f;
+            settings.OpeningCost = 5000;
+            settings.ConfirmSeconds = 8f;
             settings.WithdrawAmount = 5000;
             settings.WithdrawSeconds = 3f;
             AssetDatabase.CreateAsset(settings, AssetPath);

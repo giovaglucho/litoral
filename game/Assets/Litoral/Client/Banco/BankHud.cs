@@ -32,14 +32,21 @@ namespace Litoral.Client.Banking
             BankState state = bank.State;
             Vector3 screen = view.WorldToScreenPoint(bank.CounterPosition + Vector3.up * 1.3f);
             if (screen.z <= 0f) return;
-            bool busy = state.Opening != null && state.Opening.Active;
-            Rect rect = ObjectMenu.Open(screen, "Ventanilla · Banco Ribereño", 1, busy);
+            Rect rect = ObjectMenu.Open(screen, "Ventanilla · Banco Ribereño", 1, state.AwaitingConfirm);
+            string key = BankController.UseKey.ToString();
+            if (state.AwaitingConfirm)
+            {
+                // El empleado preguntó si estás seguro: la barra muestra el tiempo que queda para confirmar.
+                ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), key, true, "¿Seguro? Confirmar",
+                    $"pagás {BankController.Money(bank.Tuning.OpeningCost)}, no se devuelve", true,
+                    Mathf.Clamp01(state.ConfirmLeft / Mathf.Max(bank.Tuning.ConfirmSeconds, 0.01f)));
+                return;
+            }
             BankRefusal why = BankSystem.CanOpen(state, bank.IsNeighbor, bank.Bag, bank.Tuning);
             string detail = why == BankRefusal.None
-                ? $"mantener, quieto · depositás {BankController.Money(bank.Tuning.OpeningMinimum)}"
+                ? $"cuesta {BankController.Money(bank.Tuning.OpeningCost)} en efectivo"
                 : Short(why);
-            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), BankController.UseKey.ToString(), false, "Abrir la cuenta",
-                detail, why == BankRefusal.None, busy ? state.Opening.Progress : -1f);
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), key, false, "Abrir la cuenta", detail, why == BankRefusal.None);
         }
 
         private void DrawAtm()
@@ -63,10 +70,10 @@ namespace Litoral.Client.Banking
             switch (why)
             {
                 case BankRefusal.NotNeighbor: return "solo como vecino";
-                case BankRefusal.NotEnoughCash: return $"hacen falta {BankController.Money(bank.Tuning.OpeningMinimum)} en efectivo";
+                case BankRefusal.NotEnoughCash: return $"cuesta {BankController.Money(bank.Tuning.OpeningCost)} en efectivo";
                 case BankRefusal.AlreadyOpen: return "ya tenés cuenta";
                 case BankRefusal.NoAccount: return "sin cuenta (se abre en la ventanilla)";
-                case BankRefusal.NoBalance: return "la cuenta está en cero";
+                case BankRefusal.NoBalance: return "en $ 0: se carga lavando";
                 default: return "";
             }
         }
