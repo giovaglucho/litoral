@@ -7,8 +7,8 @@
 - **Etapa:** implementación, hoja de ruta 3. **H0 y H1 cerrados** (H1.1, H1.2 y H1.3 aprobados). Se sigue con el estilo de H1.
 - **Documentos aprobados (sesión 6):** GDD 2.0, hoja de ruta 3 (`docs/HITOS.md`) y `docs/MUNDO.md` 2.0.
 - **H2 cerrado (2026-12-07):** H2.1 a H2.8 aprobados y cargados en la web de historial (https://giovaglucho.github.io/litoral/; plano: https://claude.ai/artifact/9e3Hmbe89QumVAuDNKFUtt).
-- **Tarea en curso:** H3.1, Banco Ribereño. **Interior hecho, esperando la aprobación del supervisor.** Video `builds/demo-banco.mp4`, capturas `builds/barrio/21` a `26` (hoja `builds/banco-interior.jpg`), build `builds/Litoral-0.13.0-h3.1-2026-12-07.zip`.
-- **Próxima tarea:** cuando el supervisor apruebe H3.1, cargarlo en la web de historial y seguir con **H3.2, el Parador**.
+- **Tarea en curso:** **PAUSA DE MEJORA (sesión 10).** H3.1 aprobado parcialmente y cargado en la web. El supervisor probó el juego en vivo por primera vez y pidió frenar los hitos para dar un salto de calidad (ver "Pausa de mejora" abajo). H3.2 (Parador) **no** se arranca.
+- **Próxima tarea:** comparación con subagentes (nuestro juego contra el del género: cámara, mapa, movilidad, pantalla, armado del mundo) → diagnóstico → nueva hoja de ruta que el supervisor aprueba → recién ahí se sigue.
 - **Efectos de cámara:** prendidos en el barrio (tonemapping y bloom), elegidos por el supervisor en la sesión 10 (ADR 0004).
 - **Qué se reutiliza de H1:** movimiento y cámara (`PlayerCharacter`, `ShoulderCamera`), arte propio (esquina, auto, personaje; scripts en `tools/blender/`), simulación del golpe (`Litoral.Simulation/Robbery`: acción de mantener, alarma, empleado, policía) y la pantalla del robo como punto de partida de la de juego. Las escenas de prueba (PruebaRobo, PruebaArte, PruebaMovimiento) son descartables.
 - **Build para probar:** `builds/Litoral-0.12.0-h2.8-2026-12-07.zip` en la PC del supervisor (descomprimir y abrir `Litoral.exe`; abre en el barrio, arriba del Puente; P mantener = pasamontañas; E / F mantener = acciones del menú junto al objeto; Tab = mochila; junto al furgón: E vender, F mantener = juntar la plata; la fama se ve abajo al centro; F1 robo, F2 esquina, F3 pista, F4 barrio), o `tools/run-windows.ps1`. El kiosco da a la peatonal (manzana 2,1); el furgón arranca en la esquina de abajo a la izquierda del kiosco (cartel naranja "REDUCIDOR" con la distancia) y cada 4 minutos se muda (también atiende en el borde oeste y en el paseo del río). Capturas: `builds/barrio/` (Unity, 11 a 15 = kiosco, 16 a 20 = reducidor), `builds/arte/barrio/` y `builds/arte/furgon/` (Blender). Videos: `builds/demo-rendicion.mp4` (rendición y parte), `builds/demo-policia.mp4` (policía IA), `builds/demo-fama.mp4`, `builds/demo-reducidor.mp4`, `builds/demo-golpe.mp4`, `builds/demo-arresto.mp4`, `builds/demo-roles.mp4`, `builds/demo-robo.mp4`, `builds/demo-movimiento.mp4`.
@@ -36,10 +36,20 @@
 
 - H2.7 (sesión 9): **sin daño todavía**. La policía IA no lastima: en H2.7 van la rendición (manos arriba), el esposado, el parte en blanco y negro y la reaparición; el derribo queda armado y con tests en la simulación, y se prueba en juego cuando lleguen las armas (H5).
 
+## Pausa de mejora (sesión 10, pedida por el supervisor)
+Observaciones del supervisor al probar la build 0.13.0 en vivo (prioridad alta, antes de seguir con los hitos):
+1. **Mapa:** apretar M y ver un mapa (aunque sea uno de prueba).
+2. **Movilidad para probar:** algo para no correr todo el tiempo (teletransporte, volar o un auto de prueba).
+3. **Cámara y criterio visual:** la cámara hace cosas raras (en el pasillo del kiosco parece subirse a algo; mirando hacia arriba el personaje desaparece y se ve solo cielo; en un juego decente la cámara baja y mira desde los pies). Más criterio para revisar cómo se ve. Y armar el mundo de forma **modular/editable** (piezas que se posicionan), no a mano: errores como la pared que tapaba la puerta del banco no deberían pasar.
+4. **Pantalla sin repetir información:** p. ej. "¡MANOS ARRIBA!" arriba en rojo y abajo otro cartel azul con lo mismo. Mostrar solo lo importante, una vez.
+Pedido de método: comparar con subagentes ambos juegos (cómo lo resuelve el del género, adaptado y sin copiar literal), con más énfasis en lo visual; después rehacer el plan como en el paso de web a escritorio. El supervisor quiere revisar los criterios de originalidad (adaptar ítems y mecánicas) en el replanteo.
+
 ## Ideas y pedidos en espera (no se tocan hasta terminar el hito actual)
 - **Equilibrio de la economía (sesión 10):** al supervisor le parece que se hace plata muy rápido. Pidió copiar los valores de los ítems del juego de referencia; no se puede (línea roja de `CLAUDE.md`: nada de números de balance de ese juego). Propuesta: una pasada de equilibrio con números propios a partir de metas de ritmo que fije el supervisor (cuántos golpes para abrir la cuenta, para el primer auto, etc.) y una planilla de economía en `docs/`. Falta que el supervisor fije las metas y decida en qué hito entra.
 
 ## Bitácora
+### 2026-12-07 (sesión 10, H3.1 aprobado parcialmente; pausa)
+- H3.1 aprobado parcialmente y cargado en la web (fotos de entrada, salón, cajeros y ventanilla; video del banco). El supervisor pidió una pausa de mejora antes de seguir (ver arriba).
 ### 2026-12-07 (sesión 10, H3.1 — interior del banco)
 - El supervisor aprobó el funcionamiento del banco y pidió bajar el mínimo: ahora **$ 10.000** (media caja registradora del kiosco) y el cajero da **$ 5.000** por vez. Pidió también copiar los valores de los ítems del juego de referencia: no se puede (línea roja); quedó en espera una pasada de equilibrio con números propios.
 - Banco modelado con interior (`banco_con_interior` en `tools/blender/barrio_modelo.py`): portal abierto, vestíbulo con 3 cajeros detrás de un tabique, sala de espera con bancos, columnas y macetas, mostrador con 4 ventanillas y la oficina, y la puerta redonda de la bóveda (cerrada, para los golpes grandes). El zócalo de la fachada se corta en el portal.

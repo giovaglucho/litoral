@@ -33,7 +33,7 @@ Resultado: decisión de seguir o ajustar estilo. ✅ **H1 cerrado (2026-12-07): 
 Criterio de éxito: el supervisor quiere robar "una vez más". ✅ **H2 cerrado (2026-12-07):** el supervisor aprobó las ocho tareas y dio por cerrada la etapa.
 
 ## H3 — Plata sucia y plata limpia
-1. Banco Ribereño: cuenta solo como vecino, con mínimo. *Hecho, esperando aprobación: interior modelado con 4 ventanillas, 3 cajeros y la bóveda cerrada; mínimo $ 10.000.*
+1. Banco Ribereño: cuenta solo como vecino, con mínimo. ✅ aprobado parcialmente (2026-12-07); quedan observaciones generales para la pausa de mejora.
 2. **El Parador** (refugio en el Cordón): cama, escondite con tope, mercado negro, el dueño lava por comisión, timba con fichas, **trueque** de piezas.
 3. **El Penal**: cárcel jugable de inicio (armar personaje, elegir ciudad).
 4. **Coima** desde la cuenta.

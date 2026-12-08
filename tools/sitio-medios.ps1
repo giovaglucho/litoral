@@ -1,4 +1,4 @@
-# Prepara las capturas y los videos de la web de historial (sitio/medios) a partir de builds\ (necesita ffmpeg).
+﻿# Prepara las capturas y los videos de la web de historial (sitio/medios) a partir de builds\ (necesita ffmpeg).
 # Las imágenes salen en JPG de 1280 de ancho; los videos, comprimidos a 960 x 540 para que la web cargue rápido.
 # Para sumar un hito: agregar sus archivos a la lista de abajo, correr este script y cargar el hito en sitio/datos.js.
 # Uso: powershell -ExecutionPolicy Bypass -File tools\sitio-medios.ps1 [-Todo]   (sin -Todo, solo lo que falta)
@@ -58,6 +58,11 @@ $lista = [ordered]@{
     'demo-policia.mp4@40'                     = 'h2-8-persecucion.jpg'
     'demo-reducidor.mp4@84'                   = 'h2-8-reducidor.jpg'
     'demo-policia.mp4@0'                      = 'h2-8-pantalla.mp4'  # @0: la misma fuente que h2-6, regrabada con la pantalla nueva
+    'barrio/22-banco-entrando.png'            = 'h3-1-entrada.jpg'
+    'barrio/23-banco-salon.png'               = 'h3-1-salon.jpg'
+    'barrio/25-banco-cajeros.png'             = 'h3-1-cajeros.jpg'
+    'demo-banco.mp4@18'                       = 'h3-1-ventanilla.jpg'
+    'demo-banco.mp4'                          = 'h3-1-banco.mp4'
 }
 
 foreach ($origen in $lista.Keys) {

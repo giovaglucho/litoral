@@ -2,10 +2,10 @@
 // estado: "hecho" (aprobado), "en-curso" o "pendiente". El porcentaje se calcula solo, contando tareas.
 window.LITORAL = {
   actualizado: "2026-12-07",
-  version: "0.12.0",
+  version: "0.13.0",
   ahora: {
-    titulo: "Terminó la etapa H2: el primer golpe",
-    texto: "Ya se puede entrar a la Ciudad, ponerse el pasamontañas, robar el kiosco, escapar de la policía (o rendirse) y venderle lo robado al reducidor. Lo próximo es repasar las ideas que quedaron en espera y arrancar H3: qué hacer con la plata robada.",
+    titulo: "El banco abrió, y hacemos una pausa para mejorar",
+    texto: "Ya se puede abrir una cuenta en el Banco Ribereño y guardar plata limpia. Antes de seguir con el refugio del otro lado del río, frenamos para pulir lo básico: un mapa, una forma de moverse rápido para probar, la cámara y una pantalla con menos carteles repetidos. Después se vuelve a trazar el plan.",
   },
   hitos: [
     {
@@ -178,7 +178,19 @@ window.LITORAL = {
       titulo: "Plata sucia y plata limpia",
       resumen: "Qué hacer con lo robado: el banco, el refugio del otro lado del río, la cárcel y las coimas.",
       tareas: [
-        { titulo: "El banco (solo como vecino)", estado: "pendiente" },
+        {
+          titulo: "El banco (solo como vecino)",
+          estado: "hecho",
+          fecha: "2026-12-07",
+          texto: "El Banco Ribereño por dentro: cajeros automáticos en la entrada, sala de espera y cuatro ventanillas con sus empleados. La cuenta se abre solo a cara descubierta, depositando un mínimo, y esa plata ya no te la saca nadie. El cajero te la devuelve en efectivo, que vuelve a ser plata sucia. Al fondo, la puerta de la bóveda, cerrada por ahora.",
+          fotos: [
+            { src: "h3-1-entrada.jpg", pie: "Entrando al banco por el portal." },
+            { src: "h3-1-salon.jpg", pie: "El salón: sala de espera, columnas y las ventanillas al fondo." },
+            { src: "h3-1-cajeros.jpg", pie: "Los cajeros automáticos de la entrada." },
+            { src: "h3-1-ventanilla.jpg", pie: "Abriendo la cuenta en la ventanilla." },
+          ],
+          videos: [{ src: "h3-1-banco.mp4", pie: "Abrir la cuenta y sacar plata del cajero (demo grabada)." }],
+        },
         { titulo: "El Parador: refugio, mercado negro, lavado y timba", estado: "pendiente" },
         { titulo: "El Penal: donde empieza todo", estado: "pendiente" },
         { titulo: "La coima", estado: "pendiente" },
