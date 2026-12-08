@@ -1,103 +1,134 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
 namespace Litoral.Editor.Urp
 {
     /// <summary>
-    /// H3.1 (prueba chica, descartable): una ventanilla y un cajero provisorios, hechos con cajas, contra la fachada
-    /// del Banco Ribereño (marca Banco del barrio). Sirven para probar el flujo de la cuenta antes de modelar el
-    /// interior del banco en Blender. Ejes del armado: origen en la marca (vereda), +Z hacia la fachada.
+    /// H3.1: el interior del Banco Ribereño. Las paredes, el mostrador, los cajeros y la bóveda vienen modelados en
+    /// Blender (tools/blender/barrio_modelo.py, banco_con_interior); acá se ponen los empleados, los vidrios de las
+    /// ventanillas, las pantallas de los cajeros y las luces, a partir de las marcas Banco_* del barrio.
+    /// Ejes del banco: X a lo largo del frente, Z hacia adentro (igual que el kiosco).
     /// </summary>
     public static class BankSceneBuilder
     {
+        private const string MarkName = "Banco";
+        private const float CeilingHeight = 5.2f;
+
         public sealed class Parts
         {
-            public Transform Counter;
-            public Transform Atm;
+            public Transform Root;
+            public Transform[] Counters;
+            public Transform[] Atms;
             public Transform Entrance;
         }
 
         public static Parts Build(GameObject neighborhood, GameObject characterPrefab, SceneMaterials materials)
         {
-            Transform mark = Mark(neighborhood, "Banco");
-            var root = new GameObject("Banco (provisorio)").transform;
-            root.SetPositionAndRotation(mark.position, Quaternion.Euler(0f, TowardsBlock(neighborhood, mark.position), 0f));
-
-            Material desk = materials.Plain("Banco_Mostrador", new Color(0.32f, 0.22f, 0.15f), 0.45f);
-            Material top = materials.Plain("Banco_Tapa", new Color(0.85f, 0.83f, 0.78f), 0.6f);
-            Material steel = materials.Plain("Banco_Acero", new Color(0.55f, 0.58f, 0.6f), 0.7f);
-            Material green = materials.Plain("Banco_Verde", new Color(0.12f, 0.36f, 0.26f), 0.5f);
-            Material screen = materials.Emissive("Banco_Pantalla", new Color(0.45f, 0.8f, 1f), 1.6f);
-            Material keys = materials.Plain("Banco_Teclado", new Color(0.12f, 0.12f, 0.14f), 0.3f);
-
-            // Ventanilla: escritorio con tapa, separador de vidrio y una pantallita; el empleado detrás.
-            var counter = new GameObject("Ventanilla").transform;
-            counter.SetParent(root, false);
-            counter.localPosition = new Vector3(-4f, 0f, 0f);
-            Box(counter, "Escritorio", new Vector3(0f, 0.5f, 0.75f), new Vector3(1.8f, 1.0f, 0.6f), desk, true);
-            Box(counter, "Tapa", new Vector3(0f, 1.02f, 0.72f), new Vector3(1.9f, 0.04f, 0.72f), top, false);
-            Box(counter, "Separador", new Vector3(0f, 1.35f, 0.62f), new Vector3(1.6f, 0.62f, 0.02f),
-                materials.Glass("Banco_Vidrio", new Color(0.8f, 0.9f, 0.95f, 0.25f)), false);
-            Box(counter, "Franja", new Vector3(0f, 0.75f, 0.445f), new Vector3(1.8f, 0.12f, 0.01f), green, false);
-            Box(counter, "Monitor", new Vector3(0.45f, 1.22f, 0.9f), new Vector3(0.4f, 0.28f, 0.03f), keys, false);
-            var employee = (GameObject)PrefabUtility.InstantiatePrefab(characterPrefab);
-            employee.name = "Empleado del banco";
-            employee.transform.SetParent(counter, false);
-            employee.transform.localPosition = new Vector3(0f, 0f, 1.35f);
-            employee.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            Material clothes = materials.Tinted("Ropa_Bancario", new Color(0.35f, 0.4f, 0.55f));
-            foreach (SkinnedMeshRenderer skinned in employee.GetComponentsInChildren<SkinnedMeshRenderer>())
+            Vector3 origin = Mark(neighborhood, MarkName + "_O").position;
+            Vector3 alongFront = (Mark(neighborhood, MarkName + "_X").position - origin).normalized;
+            Vector3 inward = (Mark(neighborhood, MarkName + "_Y").position - origin).normalized;
+            var root = new GameObject("Banco Ribereño (interior)").transform;
+            root.SetPositionAndRotation(origin, Quaternion.LookRotation(inward, Vector3.up));
+            if (Vector3.Dot(root.right, alongFront) < 0.99f)
             {
-                if (skinned.name.StartsWith("Ropa")) skinned.sharedMaterial = clothes;
+                throw new System.InvalidOperationException("[Litoral] Los ejes del banco no coinciden con los de Blender");
             }
-            var counterStand = new GameObject("Ventanilla (donde se para el cliente)").transform;
-            counterStand.SetParent(counter, false);
-            counterStand.localPosition = new Vector3(0f, 0f, -0.15f);
 
-            // Cajero automático: gabinete con pantalla y teclado, contra la fachada.
-            var atm = new GameObject("Cajero automatico").transform;
-            atm.SetParent(root, false);
-            atm.localPosition = new Vector3(4f, 0f, 0f);
-            Box(atm, "Gabinete", new Vector3(0f, 0.85f, 1.25f), new Vector3(0.85f, 1.7f, 0.6f), steel, true);
-            Box(atm, "Frente", new Vector3(0f, 1.55f, 0.945f), new Vector3(0.85f, 0.3f, 0.01f), green, false);
-            Box(atm, "Pantalla", new Vector3(0f, 1.2f, 0.94f), new Vector3(0.42f, 0.3f, 0.01f), screen, false);
-            Box(atm, "Teclado", new Vector3(0f, 0.95f, 0.88f), new Vector3(0.36f, 0.05f, 0.16f), keys, false);
-            Box(atm, "Ranura", new Vector3(0f, 0.8f, 0.945f), new Vector3(0.3f, 0.03f, 0.01f), keys, false);
-            var atmStand = new GameObject("Cajero (donde se para el cliente)").transform;
-            atmStand.SetParent(atm, false);
-            atmStand.localPosition = new Vector3(0f, 0f, 0.35f);
+            Material glass = materials.Glass("Banco_Vidrio", new Color(0.8f, 0.9f, 0.95f, 0.18f));
+            Material screen = materials.Emissive("Banco_Pantalla", new Color(0.35f, 0.7f, 1f), 1.8f);
+            Material tube = materials.Emissive("Banco_Tubo", new Color(1f, 0.98f, 0.92f), 3f);
+            Material clothes = materials.Tinted("Ropa_Bancario", new Color(0.35f, 0.4f, 0.55f));
 
-            return new Parts { Counter = counterStand, Atm = atmStand, Entrance = root };
-        }
-
-        /// <summary>Hacia dónde queda la manzana del banco desde la marca (grados, redondeado a 90).</summary>
-        private static float TowardsBlock(GameObject neighborhood, Vector3 from)
-        {
-            Vector3 center = from;
-            foreach (Renderer renderer in neighborhood.GetComponentsInChildren<Renderer>(true))
+            // Ventanillas: dónde se para el cliente, el vidrio y el empleado detrás.
+            var counters = new List<Transform>();
+            float sumX = 0f;
+            for (int i = 1; HasMark(neighborhood, $"{MarkName}_Ventanilla_{i}"); i++)
             {
-                if (renderer.name.StartsWith("Manzana_1_2"))
+                Transform stand = Point(root, $"Ventanilla {i} (donde se para el cliente)", Mark(neighborhood, $"{MarkName}_Ventanilla_{i}").position);
+                counters.Add(stand);
+                sumX += stand.localPosition.x;
+                Box(root, $"Vidrio de la ventanilla {i}", Mark(neighborhood, $"{MarkName}_Vidrio_{i}").position,
+                    new Vector3(2.34f, 1.44f, 0.012f), glass);
+                var employee = (GameObject)PrefabUtility.InstantiatePrefab(characterPrefab);
+                employee.name = $"Empleado de la ventanilla {i}";
+                employee.transform.SetParent(root, false);
+                employee.transform.position = Mark(neighborhood, $"{MarkName}_Empleado_{i}").position;
+                employee.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                foreach (SkinnedMeshRenderer skinned in employee.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
-                    center = renderer.bounds.center;
-                    break;
+                    if (skinned.name.StartsWith("Ropa")) skinned.sharedMaterial = clothes;
                 }
             }
-            Vector3 d = center - from;
-            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            float snapped = Mathf.Round(yaw / 90f) * 90f;
-            Debug.Log($"[Litoral] Banco: la manzana queda a {yaw:0} grados de la marca; el armado mira a {snapped:0}");
-            return snapped;
+            if (counters.Count == 0) throw new System.InvalidOperationException("[Litoral] El banco no tiene ventanillas");
+
+            // Cajeros automáticos del vestíbulo: dónde se para el cliente y la pantalla prendida.
+            var atms = new List<Transform>();
+            for (int i = 1; HasMark(neighborhood, $"{MarkName}_Cajero_{i}"); i++)
+            {
+                atms.Add(Point(root, $"Cajero {i} (donde se para el cliente)", Mark(neighborhood, $"{MarkName}_Cajero_{i}").position));
+                Box(root, $"Pantalla del cajero {i}", Mark(neighborhood, $"{MarkName}_Pantalla_{i}").position - root.right * 0.004f,
+                    new Vector3(0.012f, 0.3f, 0.4f), screen);
+            }
+
+            // Luces del salón: tubos en el cielorraso y luces puntuales (solo dos con sombra).
+            float center = sumX / counters.Count;
+            (float x, float z, bool shadow)[] lamps =
+            {
+                (center - 11f, 4f, false), (center, 3.5f, true), (center + 11f, 4f, false),
+                (center - 6f, 10.5f, false), (center + 6f, 10.5f, true),
+            };
+            foreach ((float x, float z, bool shadow) in lamps)
+            {
+                Vector3 at = root.TransformPoint(new Vector3(x, CeilingHeight - 0.05f, z));
+                Box(root, "Tubo", at, new Vector3(2.2f, 0.05f, 0.3f), tube);
+                var lamp = new GameObject("Luz del salón").AddComponent<Light>();
+                lamp.transform.SetParent(root, false);
+                lamp.transform.localPosition = new Vector3(x, CeilingHeight - 0.5f, z);
+                lamp.type = LightType.Point;
+                lamp.range = 12f;
+                lamp.intensity = 2.2f;
+                lamp.color = new Color(1f, 0.97f, 0.9f);
+                lamp.shadows = shadow ? LightShadows.Soft : LightShadows.None;
+            }
+
+            Debug.Log($"[Litoral] Banco: {counters.Count} ventanillas y {atms.Count} cajeros");
+            return new Parts
+            {
+                Root = root,
+                Counters = counters.ToArray(),
+                Atms = atms.ToArray(),
+                Entrance = Mark(neighborhood, MarkName),
+            };
         }
 
-        private static void Box(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid)
+        private static Transform Point(Transform root, string name, Vector3 position)
+        {
+            var point = new GameObject(name).transform;
+            point.SetParent(root, false);
+            point.position = position;
+            return point;
+        }
+
+        private static void Box(Transform root, string name, Vector3 position, Vector3 size, Material material)
         {
             GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = name;
-            if (!solid) Object.DestroyImmediate(box.GetComponent<Collider>());
-            box.transform.SetParent(parent, false);
-            box.transform.localPosition = position;
+            Object.DestroyImmediate(box.GetComponent<Collider>());
+            box.transform.SetParent(root, false);
+            box.transform.position = position;
+            box.transform.localRotation = Quaternion.identity;
             box.transform.localScale = size;
             box.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static bool HasMark(GameObject root, string name)
+        {
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == "Marca_" + name) return true;
+            }
+            return false;
         }
 
         private static Transform Mark(GameObject root, string name)

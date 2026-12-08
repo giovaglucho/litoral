@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Litoral.Client.Barrio;
 using Litoral.Client.Characters;
 using Litoral.Client.Heists;
@@ -23,12 +24,14 @@ namespace Litoral.Client.Banking
         [SerializeField] private PlayerRoleController roles;
         [SerializeField] private ShopHeistController heist;
         [SerializeField] private BankSettings settings;
-        [Tooltip("Dónde se para el cliente frente a la ventanilla")]
-        [SerializeField] private Transform counter;
-        [Tooltip("Dónde se para el cliente frente al cajero")]
-        [SerializeField] private Transform atm;
-        [Tooltip("La puerta del banco (para el mapa y el rumbo)")]
+        [Tooltip("Dónde se para el cliente frente a cada ventanilla")]
+        [SerializeField] private Transform[] counters;
+        [Tooltip("Dónde se para el cliente frente a cada cajero automático")]
+        [SerializeField] private Transform[] atms;
+        [Tooltip("La vereda frente a la puerta del banco (para el mapa)")]
         [SerializeField] private Transform entrance;
+        [Tooltip("Ejes del banco: X a lo largo del frente, Z hacia adentro")]
+        [SerializeField] private Transform frame;
         [SerializeField] private AudioSource clickSource;
 
         private BankTuning tuning;
@@ -37,11 +40,15 @@ namespace Litoral.Client.Banking
         public BankTuning Tuning => tuning;
         /// <summary>Lo que lleva encima (el efectivo para abrir la cuenta y el que da el cajero).</summary>
         public Litoral.Simulation.Inventory.Backpack Bag => heist.Bag;
-        public Vector3 CounterPosition => counter.position;
-        public Vector3 AtmPosition => atm.position;
+        /// <summary>La ventanilla más cercana al jugador.</summary>
+        public Vector3 CounterPosition => Nearest(counters).position;
+        /// <summary>El cajero más cercano al jugador.</summary>
+        public Vector3 AtmPosition => Nearest(atms).position;
+        public IReadOnlyList<Transform> Counters => counters;
+        public IReadOnlyList<Transform> Atms => atms;
         public Vector3 EntrancePosition => entrance.position;
-        /// <summary>Ejes del banco: X a lo largo de la fachada, Z hacia adentro (para la demo).</summary>
-        public Transform Frame => entrance;
+        /// <summary>Ejes del banco: X a lo largo del frente, Z hacia adentro (para la demo).</summary>
+        public Transform Frame => frame;
 
         /// <summary>Es vecino (a cara descubierta, en la Ciudad): el único que puede abrir la cuenta.</summary>
         public bool IsNeighbor => roles.Role != null && roles.Role.CanOpenBankAccount;
@@ -69,7 +76,7 @@ namespace Litoral.Client.Banking
             bool hold = HoldOverride || (keyboard.Active && Input.GetKey(UseKey));
             var input = new BankInput { HoldOpen = hold, HoldWithdraw = hold };
             BankSystem.Tick(State, player.State, IsNeighbor, input, heist.Bag, tuning,
-                counter.position.ToSimulation(), atm.position.ToSimulation(), deltaTime);
+                CounterPosition.ToSimulation(), AtmPosition.ToSimulation(), deltaTime);
             foreach (BankEvent e in State.Events) OnEvent(e);
         }
 
@@ -96,6 +103,23 @@ namespace Litoral.Client.Banking
                     Say("NO SE PUEDE", RefusalText(State.Refusal), false);
                     break;
             }
+        }
+
+        private Transform Nearest(Transform[] points)
+        {
+            Transform best = points[0];
+            float distance = float.PositiveInfinity;
+            Vector3 me = player.transform.position;
+            foreach (Transform point in points)
+            {
+                float d = (point.position - me).sqrMagnitude;
+                if (d < distance)
+                {
+                    distance = d;
+                    best = point;
+                }
+            }
+            return best;
         }
 
         public string RefusalText(BankRefusal refusal)

@@ -23,7 +23,7 @@ namespace Litoral.Client.Banking
         private const int WarmupFrames = 20;
         private const int MaxFrames = FramesPerSecond * 90;
         private const float Arrive = 0.3f;
-        private const int StartingCash = 65000;
+        private const int StartingCash = 14000;
 
         [SerializeField] private PlayerCharacter character;
         [SerializeField] private ShoulderCamera shoulderCamera;
@@ -66,8 +66,8 @@ namespace Litoral.Client.Banking
 
         private void Start()
         {
-            Vector3 start = P(-16f, -1.0f);
-            yaw = Heading(start, P(0f, 0f));
+            Vector3 start = P(9f, -2.0f);
+            yaw = Heading(start, P(20f, 3f));
             character.Teleport(start, yaw);
             monitor.Teleport(start);
             character.SetInputSource(this);
@@ -76,33 +76,36 @@ namespace Litoral.Client.Banking
             StartCoroutine(Record());
         }
 
-        /// <summary>Punto en los ejes del banco (X a lo largo de la fachada, Z hacia adentro).</summary>
+        /// <summary>Punto en los ejes del banco (X a lo largo del frente desde la esquina, Z hacia adentro).</summary>
         private Vector3 P(float x, float z) => bank.Frame.TransformPoint(new Vector3(x, 0f, z));
 
         private void BuildSteps()
         {
             BankState S() => bank.State;
-            Vector3 counterLook = P(-4f, 1.2f);
-            Vector3 atmLook = P(4f, 1.3f);
+            Vector3 counter = bank.Counters[2].position;
+            Vector3 atm = bank.Atms[1].position;
+            Vector3 counterLook = counter + bank.Frame.forward * 2f;
+            Vector3 atmLook = atm + bank.Frame.right * 1.2f;
 
-            Add("mirar el banco", t => t >= 2.0f, (s, t) => Face(P(0f, 2f)));
-            Walk("ir por la vereda", P(-6f, -1.0f));
-            Walk("pasar la ventanilla", P(2f, -0.6f));
-            Walk("ir al cajero", bank.AtmPosition);
+            Add("mirar el banco", t => t >= 2.0f, (s, t) => Face(P(20f, 3f)));
+            Walk("ir a la puerta", P(20f, -1.8f));
+            Walk("entrar", P(20f, 1.6f));
+            Walk("ir al vestíbulo de cajeros", P(24.5f, 2.4f));
+            Walk("ponerse frente al cajero", atm);
             Add("probar el cajero sin cuenta", t => t >= 1.2f, (s, t) => Face(atmLook), holdUse: true);
             Add("leer", t => t >= 2.6f, (s, t) => Face(atmLook));
-            Walk("volver", P(-1f, -0.6f));
-            Walk("ir a la ventanilla", bank.CounterPosition);
+            Walk("cruzar el salón", P(22.5f, 6.2f));
+            Walk("ir a la ventanilla 3", counter);
             Add("mirar al empleado", t => t >= 1.5f, (s, t) => Face(counterLook));
             Add("abrir la cuenta (E mantenida)", t => S().Account.IsOpen || t > 9f, (s, t) => Face(counterLook), holdUse: true);
             Add("ver la cuenta", t => t >= 3.0f, (s, t) => Face(counterLook));
-            Walk("ir al cajero", P(1f, -0.6f));
-            Walk("ponerse frente al cajero", bank.AtmPosition);
+            Walk("volver al vestíbulo", P(24.5f, 4.6f));
+            Walk("ponerse frente al cajero", atm);
             Add("extraer (E mantenida)", t => S().LastWithdrawn > 0 || t > 6f, (s, t) => Face(atmLook), holdUse: true);
             Add("ver la plata", t => t >= 3.0f, (s, t) => Face(atmLook));
             Add("ponerse el pasamontañas", t => roles.Role.IsRobber || t > 5f, (s, t) => Face(atmLook), holdMask: true);
-            Walk("volver a la ventanilla", P(-1f, -0.6f));
-            Walk("frente a la ventanilla", bank.CounterPosition);
+            Walk("volver al salón", P(23f, 6.2f));
+            Walk("frente a la ventanilla", counter);
             Add("como ladrón no lo atienden", t => t >= 3.5f, (s, t) => Face(counterLook));
             Add("final", t => t >= 1.5f, (s, t) => Face(counterLook));
         }

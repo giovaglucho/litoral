@@ -275,6 +275,8 @@ def construir_especial(p, huella, frentes, alto, estilo, rng, marca):
     tipo = estilo["tipo"]
     if tipo == "local":
         return local_con_interior(p, frentes, alto, estilo, marca)
+    if tipo == "banco":
+        return banco_con_interior(p, frentes, alto, estilo, marca)
     if tipo in ("banco", "institucion"):
         muro = estilo["muro"]
         p.prisma(huella, ALTO_VEREDA, ALTO_VEREDA + alto, "Ciudad_Techo", "Ciudad_Revoque_Gris")
@@ -378,9 +380,14 @@ def local_con_interior(p, frentes, alto, estilo, marca):
     return [(marca + "_O", tuple(o)), (marca + "_X", tuple(ex)), (marca + "_Y", tuple(ey))]
 
 
-def fachada_institucion(p, M, largo, alto, muro, cartel, columnas):
+def fachada_institucion(p, M, largo, alto, muro, cartel, columnas, puerta_abierta=False):
     """Frente de banco o comisaría: zócalo de piedra, ventanas altas, portal al medio y cartel grande."""
-    p.caja(M, (largo / 2, -0.05, 0.5), (largo, 0.1, 1.0), "Ciudad_Piedra")
+    if puerta_abierta:     # el zócalo se corta en el portal, para poder entrar
+        resto = (largo - BANCO_PUERTA) / 2
+        for x in (resto / 2, largo - resto / 2):
+            p.caja(M, (x, -0.05, 0.5), (resto, 0.1, 1.0), "Ciudad_Piedra")
+    else:
+        p.caja(M, (largo / 2, -0.05, 0.5), (largo, 0.1, 1.0), "Ciudad_Piedra")
     p.caja(M, (largo / 2, -0.18, alto - 0.6), (largo + 0.3, 0.36, 0.5), muro)
     p.caja(M, (largo / 2, -0.1, alto + 0.25), (largo + 0.1, 0.2, 0.5), muro)
     portal = 4.0
@@ -402,8 +409,9 @@ def fachada_institucion(p, M, largo, alto, muro, cartel, columnas):
                 p.caja(M, (x - 0.7 + k * 0.233, -0.12, z0 + h / 2), (0.02, 0.02, h), "Ciudad_Hierro")
         if columnas:
             p.caja(M, (x - paso / 2, -0.25, alto / 2), (0.7, 0.5, alto - 0.4), "Ciudad_Piedra")
-    # portal: puerta de dos hojas con escalones
-    p.caja(M, (largo / 2, -0.02, 1.6), (portal - 1.0, 0.04, 3.2), "Ciudad_Madera_Marron")
+    # portal: puerta de dos hojas con escalones (si el edificio tiene interior, las hojas las pone él, abiertas)
+    if not puerta_abierta:
+        p.caja(M, (largo / 2, -0.02, 1.6), (portal - 1.0, 0.04, 3.2), "Ciudad_Madera_Marron")
     p.caja(M, (largo / 2, -0.03, 3.5), (portal - 1.0, 0.03, 0.5), "Ciudad_Vidrio")
     for dx in (-(portal - 0.5) / 2, (portal - 0.5) / 2):   # marco del portal
         p.caja(M, (largo / 2 + dx, -0.14, 1.95), (0.5, 0.28, 3.9), muro)
@@ -411,6 +419,133 @@ def fachada_institucion(p, M, largo, alto, muro, cartel, columnas):
     for k in range(2):
         p.caja(M, (largo / 2, -0.5 - k * 0.35, 0.08 - k * 0.08), (portal + 1.5, 0.35 + k * 0.35, 0.16), "Ciudad_Piedra")
     p.caja(M, (largo / 2, -0.3, 4.2 + alto_cartel / 2), (ancho, 0.1, alto_cartel), cartel)
+
+
+# ---------------------------------------------------------------- banco con interior (H3.1)
+BANCO_FONDO = 14.0
+BANCO_SALON = 5.2          # alto del salón (arriba, los pisos de oficinas, macizos)
+BANCO_PARED = 0.3
+BANCO_PUERTA = 3.0         # ancho del paso del portal (alto 3.2)
+BANCO_MOSTRADOR_Y = (8.6, 9.3)
+BANCO_VENTANILLAS = (-10.0, -4.0, 4.0, 10.0)   # respecto del centro del frente
+BANCO_TABIQUE_X = 8.8      # tabique del vestíbulo de cajeros (a la derecha de la puerta)
+BANCO_CAJEROS_Y = (1.5, 2.7, 3.9)
+
+
+def banco_con_interior(p, frentes, alto, estilo, marca):
+    """Banco con el salón hueco: portal abierto, vestíbulo con cajeros automáticos a la derecha, sala de espera
+    a la izquierda, mostrador con ventanillas al fondo y, detrás, oficina y la puerta de la bóveda (cerrada).
+    Devuelve las marcas: ejes (<marca>_O/X/Y, igual que el kiosco) y dónde se para el cliente en cada ventanilla y
+    cajero, y dónde va cada empleado (Unity pone las personas, los vidrios, las pantallas y las luces)."""
+    M, largo = frente(*frentes[0])
+    D, H, t = BANCO_FONDO, BANCO_SALON, BANCO_PARED
+    muro, interior, piso = estilo["muro"], "Ciudad_Revoque_Blanco", "Ciudad_Piedra"
+    c = largo / 2
+
+    def caja(x0, y0, z0, x1, y1, z1, mat):
+        p.caja(M, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), mat)
+
+    # pisos de arriba (macizos), techo y cielorraso del salón
+    caja(0, 0, H, largo, D, alto, muro)
+    caja(-0.02, -0.02, alto - 0.01, largo + 0.02, D + 0.02, alto + 0.03, "Ciudad_Techo")
+    caja(t, t, H - 0.03, largo - t, D - t, H, interior)
+    caja(0, 0, -0.12, largo, D, 0.0, piso)
+    caja(t, t, 0.0, largo - t, D - t, 0.01, "Ciudad_Baldosa")
+    # paredes: costados y fondo
+    caja(0, 0, 0, t, D, H, interior)
+    caja(largo - t, 0, 0, largo, D, H, interior)
+    caja(0, D - t, 0, largo, D, H, interior)
+    # frente con el portal y las ventanas de la fachada (mismo reparto que fachada_institucion)
+    ancho_cartel = min(largo - 2, 9.0)
+    n = max(2, int(largo / 3.6))
+    paso = largo / n
+    ventanas = [paso * (i + 0.5) for i in range(n) if abs(paso * (i + 0.5) - c) >= ancho_cartel / 2 + 0.4]
+    huecos = [(c - BANCO_PUERTA / 2, c + BANCO_PUERTA / 2, 0.0, 3.2)] + [(x - 0.75, x + 0.75, 1.4, 4.0) for x in ventanas]
+    huecos.sort()
+    for y0, y1, mat in ((0.0, t, interior), (-0.04, 0.0, muro)):
+        x = 0.0
+        for h0, h1, z0, z1 in huecos:
+            caja(x, y0, 0, h0, y1, H, mat)
+            if z0 > 0:
+                caja(h0, y0, 0, h1, y1, z0, mat)
+            caja(h0, y0, z1, h1, y1, H, mat)
+            x = h1
+        caja(x, y0, 0, largo, y1, H, mat)
+    for x in ventanas:                                   # alféizar de adentro
+        caja(x - 0.85, t, 1.32, x + 0.85, t + 0.12, 1.4, "Ciudad_Piedra")
+    fachada_institucion(p, M, largo, alto, muro, estilo["cartel"], columnas=True, puerta_abierta=True)
+    # hojas del portal abiertas hacia adentro, contra la pared
+    for lado in (-1, 1):
+        xh = c + lado * (BANCO_PUERTA / 2 - 0.03)
+        caja(xh - 0.03, t, 0.02, xh + 0.03, t + 1.45, 3.15, "Ciudad_Madera_Marron")
+        caja(xh - 0.05, t + 1.3, 1.0, xh + 0.05, t + 1.36, 1.3, "Ciudad_Aluminio")   # tirador
+    caja(c - 2.2, t, 0.0, c + 2.2, t + 1.6, 0.02, "Ciudad_Plastico_Negro")          # felpudo
+
+    # vestíbulo de cajeros: tabique de madera a la derecha y los cajeros mirando hacia la puerta
+    xt = c + BANCO_TABIQUE_X
+    caja(xt, t, 0, xt + 0.2, 5.4, 2.7, "Ciudad_Madera_Marron")
+    caja(xt - 0.02, t, 2.7, xt + 0.22, 5.4, 2.8, "Ciudad_Aluminio")
+    marcas = []
+    for k, y in enumerate(BANCO_CAJEROS_Y):
+        caja(xt - 0.6, y - 0.42, 0, xt, y + 0.42, 1.75, "Ciudad_Metal")            # gabinete
+        caja(xt - 0.62, y - 0.42, 1.45, xt - 0.6, y + 0.42, 1.75, "Ciudad_Plastico_Verde")
+        caja(xt - 0.62, y - 0.22, 1.05, xt - 0.6, y + 0.22, 1.38, "Ciudad_Plastico_Negro")   # marco de la pantalla
+        caja(xt - 0.78, y - 0.2, 0.92, xt - 0.6, y + 0.2, 0.97, "Ciudad_Plastico_Negro")     # teclado
+        caja(xt - 0.62, y - 0.16, 0.8, xt - 0.6, y + 0.16, 0.83, "Ciudad_Hierro")             # ranura
+        marcas.append((f"{marca}_Cajero_{k + 1}", (xt - 1.25, y, 0.0)))
+        marcas.append((f"{marca}_Pantalla_{k + 1}", (xt - 0.625, y, 1.215)))
+    caja(xt - 2.6, 5.2, 0, xt - 2.45, 5.35, 1.0, "Ciudad_Aluminio")                    # cesto
+    # sala de espera: bancos de madera, columnas y macetas
+    for y in (3.6, 5.4):
+        for x0 in (3.0, 10.0):
+            caja(x0, y, 0.42, x0 + 5.0, y + 0.45, 0.48, "Ciudad_Madera_Marron")
+            caja(x0, y + 0.42, 0.48, x0 + 5.0, y + 0.47, 0.95, "Ciudad_Madera_Marron")
+            for xl in (x0 + 0.2, x0 + 4.8):
+                caja(xl - 0.03, y + 0.05, 0, xl + 0.03, y + 0.4, 0.42, "Ciudad_Metal")
+    for x in (c - 8.0, c + 8.0):
+        p.cilindro(M, (x, 7.0, 0.0), 0.35, H, "Ciudad_Piedra", segs=16)
+    for x, y in ((t + 0.5, t + 0.5), (c - 3.0, t + 0.5), (largo - t - 0.5, 6.5), (t + 0.5, 7.5)):
+        p.cilindro(M, (x, y, 0.0), 0.28, 0.55, "Ciudad_Hormigon", segs=12, radio_arriba=0.34)
+        p.bola(M, (x, y, 1.05), 0.5, "Ciudad_Follaje", ruido=0.25, achatar=1.2)
+    caja(c - 3.4, 1.6, 0, c - 3.1, 1.9, 1.25, "Ciudad_Plastico_Blanco")                # expendedor de números
+
+    # mostrador con las ventanillas, y detrás la oficina
+    y0, y1 = BANCO_MOSTRADOR_Y
+    caja(t, y0, 0, largo - t, y1, 1.05, "Ciudad_Madera_Marron")
+    caja(t, y0 - 0.06, 1.05, largo - t, y1, 1.1, "Ciudad_Piedra")
+    caja(t, y0 - 0.02, 0.0, largo - t, y0, 0.12, "Ciudad_Hierro")                     # zócalo
+    for k, dx in enumerate(BANCO_VENTANILLAS):
+        x = c + dx
+        caja(x - 1.2, y1 - 0.05, 2.55, x + 1.2, y1, 2.6, "Ciudad_Aluminio")            # marco de arriba del vidrio
+        for xm in (x - 1.2, x + 1.2):
+            caja(xm - 0.03, y1 - 0.05, 1.1, xm + 0.03, y1, 2.6, "Ciudad_Aluminio")
+        caja(x - 0.3, y0 + 0.1, 2.7, x + 0.3, y0 + 0.14, 3.0, "Ciudad_Pintura_Blanca")  # cartelito del número
+        caja(x + 0.3, y1 + 0.3, 0.72, x + 1.1, y1 + 0.9, 0.76, "Ciudad_Madera_Marron")  # escritorio del cajero
+        caja(x + 0.5, y1 + 0.65, 0.76, x + 0.95, y1 + 0.7, 1.1, "Ciudad_Plastico_Negro")  # monitor
+        marcas.append((f"{marca}_Ventanilla_{k + 1}", (x, y0 - 0.55, 0.0)))
+        marcas.append((f"{marca}_Empleado_{k + 1}", (x, y1 + 0.55, 0.0)))
+        marcas.append((f"{marca}_Vidrio_{k + 1}", (x, y1 - 0.025, 1.85)))
+    for x in (3.0, largo - 5.0):                                                      # archivos
+        caja(x, D - t - 0.6, 0, x + 2.0, D - t, 1.9, "Ciudad_Metal")
+    # la bóveda: puerta de acero redonda, cerrada (los golpes grandes llegan más adelante)
+    caja(c - 1.6, D - t - 0.1, 0, c + 1.6, D - t, 3.0, "Ciudad_Hormigon")
+    p.cilindro(M, (c, D - t - 0.1, 1.4), 1.15, 0.25, "Ciudad_Metal", segs=28,
+               eje=Matrix.Rotation(math.pi / 2, 4, "X"))
+    p.cilindro(M, (c, D - t - 0.35, 1.4), 0.08, 0.35, "Ciudad_Aluminio", segs=10,
+               eje=Matrix.Rotation(math.pi / 2, 4, "X"))
+    for ang in range(0, 360, 60):
+        a = math.radians(ang)
+        caja(c + 0.25 * math.cos(a) - 0.2, D - t - 0.62, 1.4 + 0.25 * math.sin(a) - 0.025,
+             c + 0.25 * math.cos(a) + 0.2, D - t - 0.58, 1.4 + 0.25 * math.sin(a) + 0.025, "Ciudad_Aluminio")
+    marcas.append((f"{marca}_Boveda", (c, D - t - 1.0, 0.0)))
+
+    o = M @ Vector((0, 0, 0))
+    ex = M @ Vector((1, 0, 0))
+    ey = M @ Vector((0, 1, 0))
+    resultado = [(marca + "_O", tuple(o)), (marca + "_X", tuple(ex)), (marca + "_Y", tuple(ey))]
+    for nombre, (x, y, z) in marcas:
+        resultado.append((nombre, tuple(M @ Vector((x, y, z)))))
+    return resultado
 
 
 # ---------------------------------------------------------------- suelo

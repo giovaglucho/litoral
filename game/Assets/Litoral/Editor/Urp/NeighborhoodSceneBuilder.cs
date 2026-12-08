@@ -179,14 +179,15 @@ namespace Litoral.Editor.Urp
             var inventory = new GameObject("Ventanas de inventario").AddComponent<InventoryUi>();
             Wire(inventory, ("heist", heist), ("fence", fence), ("keyboard", keyboard));
 
-            // H3.1: el Banco Ribereño (prueba chica: ventanilla y cajero provisorios contra la fachada)
+            // H3.1: el Banco Ribereño (interior modelado: ventanillas con empleados y cajeros en el vestíbulo)
             BankSceneBuilder.Parts bankParts = BankSceneBuilder.Build(neighborhood, characterPrefab, materials);
             AudioSource bankClick = Sound("Clic del banco", null, false, 1f, 10f);
             bankClick.spatialBlend = 0f;
             var bank = new GameObject("Banco (reglas)").AddComponent<BankController>();
             Wire(bank, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles), ("heist", heist),
-                ("settings", bankSettings), ("counter", bankParts.Counter), ("atm", bankParts.Atm), ("entrance", bankParts.Entrance),
-                ("clickSource", bankClick));
+                ("settings", bankSettings), ("entrance", bankParts.Entrance), ("frame", bankParts.Root), ("clickSource", bankClick));
+            WireArray(bank, "counters", bankParts.Counters);
+            WireArray(bank, "atms", bankParts.Atms);
             var bankHud = new GameObject("Pantalla del banco").AddComponent<BankHud>();
             Wire(bankHud, ("bank", bank));
             var bankDemo = new GameObject("Demo del banco").AddComponent<BankDemo>();
@@ -270,9 +271,12 @@ namespace Litoral.Editor.Urp
                 ("18-reducidor-2", VanPoint(1, 2.6f, -9.5f, 1.7f), VanPoint(1, 0f, -2.5f, 1.0f)),
                 ("19-reducidor-3", VanPoint(2, -2.6f, -9.5f, 1.7f), VanPoint(2, 0f, -2.5f, 1.0f)),
                 ("20-reducidor-mesa", VanPoint(0, 0.8f, -5.6f, 1.65f), VanPoint(0, 0f, -3.0f, 0.8f)),
-                ("21-banco-frente", BankPoint(0f, -11f, 2.2f), BankPoint(0f, 2f, 3.0f)),
-                ("22-banco-ventanilla", BankPoint(-2.6f, -2.8f, 1.7f), BankPoint(-4f, 1.0f, 1.1f)),
-                ("23-banco-cajero", BankPoint(2.8f, -1.8f, 1.7f), BankPoint(4f, 1.2f, 1.2f)),
+                ("21-banco-frente", BankPoint(20f, -13f, 2.2f), BankPoint(20f, 2f, 4.5f)),
+                ("22-banco-entrando", BankPoint(20f, -1.5f, 1.75f), BankPoint(20f, 9f, 1.4f)),
+                ("23-banco-salon", BankPoint(3f, 1.2f, 2.4f), BankPoint(26f, 9f, 0.8f)),
+                ("24-banco-ventanillas", BankPoint(17f, 6.2f, 1.75f), BankPoint(24f, 9.6f, 1.2f)),
+                ("25-banco-cajeros", BankPoint(24.5f, 5.5f, 1.75f), BankPoint(28.5f, 2.2f, 1.1f)),
+                ("26-banco-boveda", BankPoint(17.5f, 7.8f, 2.0f), BankPoint(20f, 13.6f, 1.4f)),
             };
             Transform fenceRoot = GameObject.Find("Reducidor").transform;
             Transform van = fenceRoot.Find("Furgon del reducidor");
@@ -297,9 +301,9 @@ namespace Litoral.Editor.Urp
             Debug.Log("[Litoral] Capturas del barrio en " + Path.GetFullPath(folder));
         }
 
-        /// <summary>Punto en los ejes del banco provisorio (X a lo largo de la fachada, Z hacia el banco).</summary>
+        /// <summary>Punto en los ejes del banco (X a lo largo del frente desde la esquina, Z hacia adentro).</summary>
         private static Vector3 BankPoint(float x, float z, float y) =>
-            GameObject.Find("Banco (provisorio)").transform.TransformPoint(new Vector3(x, y, z));
+            GameObject.Find("Banco Ribereño (interior)").transform.TransformPoint(new Vector3(x, y, z));
 
         /// <summary>Punto en los ejes del furgón estacionado en el lugar <paramref name="spot"/> (X derecha, Z adelante).</summary>
         private static Vector3 VanPoint(int spot, float x, float z, float y) =>
