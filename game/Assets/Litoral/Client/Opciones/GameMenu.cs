@@ -12,7 +12,7 @@ namespace Litoral.Client.Options
     [DefaultExecutionOrder(-50)] // antes que la mochila: el Esc que cierra una ventana no abre el menú
     public sealed class GameMenu : MonoBehaviour
     {
-        private enum Page { Main, Options }
+        private enum Page { Main, Options, Controls }
 
         private Page page;
         private bool dragging;
@@ -35,7 +35,7 @@ namespace Litoral.Client.Options
             if (Hidden || !Input.GetKeyDown(KeyCode.Escape)) return;
             if (IsOpen)
             {
-                if (page == Page.Options) page = Page.Main;
+                if (page != Page.Main) page = Page.Main;
                 else CloseMenu();
             }
             else if (!ModalUi.Windows && !ModalUi.Overlay)
@@ -68,6 +68,7 @@ namespace Litoral.Client.Options
             HudKit.Begin();
             HudKit.Fill(new Rect(0, 0, HudKit.W, HudKit.H), new Color(0.04f, 0.04f, 0.06f, 0.55f));
             if (page == Page.Main) DrawMain();
+            else if (page == Page.Controls) DrawControls();
             else DrawOptions();
             HudKit.Shadowed(new Rect(0, HudKit.H - 46f, HudKit.W, 20f), "Esc seguir jugando · el juego no se pausa",
                 HudKit.Text(13, false, true, TextAnchor.MiddleCenter), HudKit.CreamDim);
@@ -75,14 +76,42 @@ namespace Litoral.Client.Options
 
         private void DrawMain()
         {
-            var rect = new Rect((HudKit.W - 340f) / 2f, HudKit.H / 2f - 150f, 340f, 270f);
+            var rect = new Rect((HudKit.W - 340f) / 2f, HudKit.H / 2f - 175f, 340f, 324f);
             HudKit.Panel(rect, HudKit.InkSolid, 14);
             HudKit.Label(new Rect(rect.x, rect.y + 22f, rect.width, 30f), "LITORAL", HudKit.Text(26, true, false, TextAnchor.MiddleCenter), HudKit.Cream);
             HudKit.Label(new Rect(rect.x, rect.y + 54f, rect.width, 18f), "MENÚ", HudKit.Text(12, true, true, TextAnchor.MiddleCenter), HudKit.Orange);
             float y = rect.y + 92f;
             if (Button(new Rect(rect.x + 30f, y, rect.width - 60f, 44f), "Seguir", true)) CloseMenu();
             if (Button(new Rect(rect.x + 30f, y + 54f, rect.width - 60f, 44f), "Opciones", false)) page = Page.Options;
-            if (Button(new Rect(rect.x + 30f, y + 108f, rect.width - 60f, 44f), "Salir del juego", false)) CommandLine.Quit();
+            if (Button(new Rect(rect.x + 30f, y + 108f, rect.width - 60f, 44f), "Controles", false)) page = Page.Controls;
+            if (Button(new Rect(rect.x + 30f, y + 162f, rect.width - 60f, 44f), "Salir del juego", false)) CommandLine.Quit();
+        }
+
+        /// <summary>Los controles (antes, un panel fijo en la pantalla de juego: ahora viven acá, §9.9).</summary>
+        private void DrawControls()
+        {
+            string[,] keys =
+            {
+                { "W A S D", "Moverse" }, { "Shift", "Correr (solo hacia adelante)" }, { "Alt", "Caminar" }, { "Espacio", "Saltar" },
+                { "C", "Agacharse" }, { "Clic derecho", "Apuntar" }, { "Q", "Cambiar de hombro" },
+                { "P (mantener)", "Pasamontañas, quieto" }, { "E / F", "Acciones junto al objeto" }, { "X (mantener)", "Rendirse / bajar las manos" },
+                { "Tab", "Mochila" }, { "M", "Mapa" }, { "K", "Códex" }, { "Esc", "Menú" },
+            };
+            int rows = keys.GetLength(0);
+            var rect = new Rect((HudKit.W - 560f) / 2f, HudKit.H / 2f - 300f, 560f, 92f + rows * 32f + 20f);
+            HudKit.Panel(rect, HudKit.InkSolid, 14);
+            HudKit.Label(new Rect(rect.x + 30f, rect.y + 24f, 400f, 30f), "CONTROLES", HudKit.Text(24, true), HudKit.Cream);
+            HudKit.Label(new Rect(rect.x + 30f, rect.y + 56f, 480f, 18f), "Pruebas: F1 robo · F4 volver al barrio", HudKit.Text(16, false, true), HudKit.CreamDim);
+            float y = rect.y + 92f;
+            GUIStyle key = HudKit.Text(16, true, true, TextAnchor.MiddleRight);
+            GUIStyle what = HudKit.Text(18, false, false, TextAnchor.MiddleLeft);
+            for (int i = 0; i < rows; i++)
+            {
+                HudKit.Label(new Rect(rect.x + 30f, y, 160f, 28f), keys[i, 0], key, HudKit.Orange);
+                HudKit.Label(new Rect(rect.x + 210f, y, 320f, 28f), keys[i, 1], what, HudKit.Cream);
+                y += 32f;
+            }
+            if (Button(new Rect(rect.x + rect.width - 170f, rect.yMax + 14f, 170f, 40f), "Volver", true)) page = Page.Main;
         }
 
         private void DrawOptions()

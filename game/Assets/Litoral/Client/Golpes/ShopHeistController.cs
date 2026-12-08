@@ -245,7 +245,8 @@ namespace Litoral.Client.Heists
                 case HeistEvent.LootTaken:
                     clickSource.Play();
                     LootContents loot = state.LastLoot;
-                    string opened = HeistHud.SpotName(layout.Fixtures[state.LastLootFixture].Kind).ToUpperInvariant() + " ABIERTA";
+                    HeistSpotKind kind = layout.Fixtures[state.LastLootFixture].Kind;
+                    string opened = HeistHud.SpotName(kind).ToUpperInvariant() + (kind == HeistSpotKind.Cabinet ? " ABIERTO" : " ABIERTA");
                     if (bonusThisTick)
                     {
                         Say("¡ALGO MÁS! (POR TU FAMA)", $"Además encontraste: {state.LastBonus.ToLowerInvariant()}. Pasalo a la mochila.", true);
@@ -253,7 +254,7 @@ namespace Litoral.Client.Heists
                     }
                     Say(opened, loot.Items.Count == 0 && loot.Cash == 0
                         ? DescribeLoot(loot)
-                        : "Se revisa de a uno: pasá a la mochila lo que te sirva (doble clic, arrastrá o clic derecho).", true);
+                        : null, true); // cómo se pasan las cosas ya lo dice la ventana del mueble
                     break;
                 case HeistEvent.CashTaken:
                     clickSource.Play();
@@ -274,7 +275,7 @@ namespace Litoral.Client.Heists
                     EscapePending = !Bag.IsEmpty;
                     Say("TE ALEJASTE DEL LOCAL", Bag.IsEmpty
                         ? "Te fuiste sin nada."
-                        : $"Llevás encima {Money(Bag.TotalValue)}. El golpe cuenta cuando cruces el Paso o le vendas al reducidor.", true);
+                        : $"Llevás encima {Money(Bag.TotalValue)}.", true); // qué hacer ahora lo dice el objetivo
                     break;
             }
         }

@@ -49,7 +49,7 @@ namespace Litoral.Client.Roles
             {
                 case RoleEvent.BecameRobber:
                     balaclava.SetWorn(true);
-                    Say("AHORA SOS LADRÓN", "Sacarte el pasamontañas no alcanza: dejás de serlo solo saliendo de la Ciudad.");
+                    Say("AHORA SOS LADRÓN", "Lo dejás de ser solo saliendo de la Ciudad.");
                     break;
                 case RoleEvent.MaskOn:
                     balaclava.SetWorn(true);

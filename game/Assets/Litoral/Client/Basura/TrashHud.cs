@@ -24,7 +24,7 @@ namespace Litoral.Client.Trash
             Vector3 world = new Vector3(bin.Position.X, bin.Position.Y + 1.6f, bin.Position.Z);
             Vector3 screen = view.WorldToScreenPoint(world);
             if (screen.z <= 0f) return;
-            Rect rect = ObjectMenu.Open(screen, "Contenedor de basura", 1, false);
+            Rect rect = ObjectMenu.Open(screen, "Contenedor de basura", 1);
             string detail = bin.HasLoot
                 ? (bin.Touched ? "le queda algo adentro" : "lleno · cualquiera lo puede revisar")
                 : "vacío · se llena en " + TrashController.Clock(trash.SecondsToRefill(bin));

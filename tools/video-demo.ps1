@@ -12,8 +12,9 @@
 # Con -Camara, la cámara (MB.2): calle (arriba, abajo, vuelta, salto), baranda del Puente, pasillo y salón del kiosco:
 # builds\demo-camara.mp4, y las fotos fijas en builds\camara\.
 # Con -Pruebas, las herramientas de prueba (MB.1): doble clic en el mapa para teletransportarse y vuelo con V: builds\demo-pruebas.mp4.
+# Con -Mascaras <carpeta> guarda cada 4 s qué parte de la pantalla tapa el HUD (blanco); al final anota el área en reposo y en acción.
 # Uso: powershell -ExecutionPolicy Bypass -File tools\video-demo.ps1 [-Robo | -Pruebas | -Roles | -Banco | -Novedades | -Camara | -Golpe [-Arresto | -Reducidor | -Fama | -Policia | -Rendicion]] [-Semilla N] [-Salida builds\demo-movimiento.mp4]
-param([string]$Salida, [switch]$Robo, [switch]$Pruebas, [switch]$Roles, [switch]$Banco, [switch]$Novedades, [switch]$Camara, [switch]$Golpe, [switch]$Arresto, [switch]$Reducidor, [switch]$Fama, [switch]$Policia, [switch]$Rendicion, [int]$Semilla = 1)
+param([string]$Salida, [switch]$Robo, [switch]$Pruebas, [switch]$Roles, [switch]$Banco, [switch]$Novedades, [switch]$Camara, [switch]$Golpe, [switch]$Arresto, [switch]$Reducidor, [switch]$Fama, [switch]$Policia, [switch]$Rendicion, [int]$Semilla = 1, [string]$Mascaras)
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
 
 if (-not (Test-Path $GameExe)) { throw "No hay build. Correr primero tools\build-windows.ps1" }
@@ -29,7 +30,8 @@ $log = Join-Path $BuildsPath 'ultima-demo.log'
 
 Write-Host 'Grabando la demo (el juego se abre y se cierra solo)...' -ForegroundColor Cyan
 $flag = if ($Robo) { '-demo-robo' } elseif ($Pruebas) { '-demo-pruebas' } elseif ($Camara) { '-demo-camara' } elseif ($Novedades) { '-demo-novedades' } elseif ($Banco) { '-demo-banco' } elseif ($Roles) { '-demo-roles' } elseif ($Golpe) { '-demo-golpe' } else { '-demo' }
-$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { "-arresto -semilla-policia $Semilla" } elseif ($Fama) { '-reducidor -fama-puntos 1019 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Rendicion) { "-rendicion -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Novedades) { "-semilla-policia $Semilla -semilla $Semilla" } elseif ($Pruebas) { '-modo-prueba -sin-policia' } elseif ($Golpe -or $Banco -or $Camara) { '-sin-policia' } else { '-nada' }), '-registro-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$arguments = @($flag, "`"$frames`"", $(if ($Arresto) { "-arresto -semilla-policia $Semilla" } elseif ($Fama) { '-reducidor -fama-puntos 1019 -semilla 1 -sin-policia' } elseif ($Policia) { "-policia -semilla-policia $Semilla" } elseif ($Rendicion) { "-rendicion -semilla-policia $Semilla" } elseif ($Reducidor) { '-reducidor -sin-policia' } elseif ($Novedades) { "-semilla-policia $Semilla -semilla $Semilla" } elseif ($Pruebas) { '-modo-prueba -sin-policia' } elseif ($Golpe -or $Banco -or $Camara) { '-sin-policia' } else { '-nada' }), '-registro-policia', $(if ($Mascaras) { "-mascaras-area `"$([System.IO.Path]::GetFullPath($Mascaras))`"" } else { '' }), '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$arguments = @($arguments | Where-Object { $_ -ne '' })
 Write-Host "  $flag $($arguments[2])" -ForegroundColor DarkGray
 $process = Start-Process -FilePath $GameExe -ArgumentList $arguments -PassThru
 if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "La demo no terminó en 5 minutos. Log: $log" }
@@ -48,5 +50,7 @@ if ($fotos) {
     Write-Host "Fotos fijas: $destinoFotos ($($fotos.Count))" -ForegroundColor Green
 }
 Remove-Item -Recurse -Force $frames
+# Cuánto tapa la pantalla de juego (docs/direccion-de-arte.md §9.2)
+Select-String -Path $log -Pattern '\[HUD\] Área' | ForEach-Object { Write-Host $_.Line.Trim() -ForegroundColor Yellow }
 $mb = [math]::Round((Get-Item $Salida).Length / 1MB, 1)
 Write-Host "Video listo: $Salida ($mb MB, $([math]::Round($count / 30, 1)) s)" -ForegroundColor Green

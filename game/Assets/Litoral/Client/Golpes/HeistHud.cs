@@ -28,7 +28,9 @@ namespace Litoral.Client.Heists
             Vector3 screen = view.WorldToScreenPoint(heist.MenuAnchor(menu));
             if (screen.z <= 0f) return;
             HudKit.Begin();
-            Rect rect = ObjectMenu.Open(screen, SpotName(menu.Kind), menu.Options.Count, state.Active != null);
+            int blocked = 0;
+            foreach (HeistOption option in menu.Options) if (!option.Enabled) blocked++;
+            Rect rect = ObjectMenu.Open(screen, SpotName(menu.Kind), menu.Options.Count, blocked);
             float row = ObjectMenu.FirstRow(rect);
             for (int i = 0; i < menu.Options.Count; i++)
             {

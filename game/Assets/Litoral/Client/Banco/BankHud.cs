@@ -32,8 +32,9 @@ namespace Litoral.Client.Banking
             BankState state = bank.State;
             Vector3 screen = view.WorldToScreenPoint(bank.CounterPosition + Vector3.up * 1.3f);
             if (screen.z <= 0f) return;
-            Rect rect = ObjectMenu.Open(screen, "Ventanilla · Banco Ribereño", 1, state.AwaitingConfirm);
             string key = BankController.UseKey.ToString();
+            BankRefusal why = state.AwaitingConfirm ? BankRefusal.None : BankSystem.CanOpen(state, bank.IsNeighbor, bank.Bag, bank.Tuning);
+            Rect rect = ObjectMenu.Open(screen, "Ventanilla · Banco Ribereño", 1, why == BankRefusal.None ? 0 : 1);
             if (state.AwaitingConfirm)
             {
                 // El empleado preguntó si estás seguro: la barra muestra el tiempo que queda para confirmar.
@@ -42,7 +43,6 @@ namespace Litoral.Client.Banking
                     Mathf.Clamp01(state.ConfirmLeft / Mathf.Max(bank.Tuning.ConfirmSeconds, 0.01f)));
                 return;
             }
-            BankRefusal why = BankSystem.CanOpen(state, bank.IsNeighbor, bank.Bag, bank.Tuning);
             string detail = why == BankRefusal.None
                 ? $"cuesta {BankController.Money(bank.Tuning.OpeningCost)} en efectivo"
                 : Short(why);
@@ -55,8 +55,8 @@ namespace Litoral.Client.Banking
             Vector3 screen = view.WorldToScreenPoint(bank.AtmPosition + Vector3.up * 1.3f);
             if (screen.z <= 0f) return;
             bool busy = state.Withdrawing != null && state.Withdrawing.Active;
-            Rect rect = ObjectMenu.Open(screen, "Cajero automático", 1, busy);
             BankRefusal why = BankSystem.CanWithdraw(state);
+            Rect rect = ObjectMenu.Open(screen, "Cajero automático", 1, why == BankRefusal.None ? 0 : 1);
             string detail = why == BankRefusal.None
                 ? $"mantener · en la cuenta: {BankController.Money(state.Account.Balance)}"
                 : Short(why);

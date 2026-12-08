@@ -151,7 +151,7 @@ namespace Litoral.Client.Codex
                 "Atiende en un furgón y se muda cada tanto: buscalo en el mapa. Compra lo robado solo a ladrones y paga más " +
                 "con más fama. La plata la deja sobre la mesa: juntala con F.");
             Tip("fama", "La fama", "famatip",
-                "Va del 1 al 5. Sube andando de ladrón y con cada golpe que sale bien. Mejora la venta y el botín extra, " +
+                "Va del 1 al 5 y se gana solo siendo ladrón. Sube andando de ladrón y con cada golpe que sale bien. Mejora la venta y el botín extra, " +
                 "pero también salen más patrullas.");
             Tip("policia", "La policía", "policia",
                 "Las patrullas caminan las calles. Si te ven con el pasamontañas, te persiguen y piden refuerzos. Agachado " +
@@ -366,10 +366,12 @@ namespace Litoral.Client.Codex
         {
             if (ModalUi.Open || Cursor.lockState != CursorLockMode.Locked) return;
             HudKit.Begin();
-            var rect = new Rect(HudKit.W / 2f + 150f, HudKit.H - 34f, 90f, 20f);
-            HudKit.Key(new Rect(rect.x, rect.y, 20f, 20f), "K", true);
-            HudKit.Shadowed(new Rect(rect.x + 26f, rect.y + 1f, 70f, 18f), "códex", HudKit.Text(13, true, true), HudKit.CreamDim);
-            if (Unread > 0) HudKit.Panel(new Rect(rect.x + 14f, rect.y - 5f, 10f, 10f), HudKit.Red, 5);
+            // Al lado de la fila de rol y fama (la dibuja la pantalla de juego).
+            Rect row = Litoral.Client.Interface.GameHud.StatusRow;
+            var rect = row.width > 0f ? new Rect(row.xMax + 12f, row.y + 6f, 90f, 22f) : new Rect(HudKit.W / 2f + 150f, HudKit.H - 50f, 90f, 22f);
+            HudKit.Key(new Rect(rect.x, rect.y, 22f, 22f), "K", true);
+            HudKit.Shadowed(new Rect(rect.x + 28f, rect.y + 1f, 70f, 20f), "códex", HudKit.Text(16, true, true), HudKit.CreamDim);
+            if (Unread > 0) HudKit.Panel(new Rect(rect.x + 16f, rect.y - 5f, 10f, 10f), HudKit.Red, 5);
         }
     }
 }

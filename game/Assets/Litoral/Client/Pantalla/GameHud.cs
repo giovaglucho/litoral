@@ -20,21 +20,44 @@ using UnityEngine;
 namespace Litoral.Client.Interface
 {
     /// <summary>
-    /// H2.8: la pantalla de juego según la maqueta aprobada (GDD §17).
-    /// Arriba: minimapa (izquierda), rumbo y avisos grandes (centro), objetivo y datos del golpe (derecha).
-    /// Abajo: avisos recientes, vida y ayuda (izquierda); rol, modo, fama y bonificaciones (centro);
-    /// lo que llevás encima y las ranuras (derecha). Las acciones largas muestran su barra abajo al centro.
-    /// El menú junto al objeto lo dibujan <see cref="HeistHud"/> y <see cref="FenceHud"/>; el parte, <see cref="CustodyHud"/>.
+    /// La pantalla de juego (GDD §17), limpia según docs/direccion-de-arte.md §9 (MB.4): cada dato en un solo lugar.
+    /// Arriba: minimapa y zona (izquierda); rumbo, la franja de estado que dura y un solo cartel a la vez con cola (centro);
+    /// el objetivo (derecha). A media altura a la derecha, lo que vas juntando ("+ $ 878", "+ Notebook").
+    /// Abajo: vida (izquierda); rol, modo, fama y bonos, y la única barra de acción (centro); la plata, la cuenta y las ranuras (derecha).
+    /// El menú junto al objeto lo dibujan <see cref="HeistHud"/>, <see cref="FenceHud"/> y compañía; el parte, <see cref="CustodyHud"/>.
     /// </summary>
     public sealed class GameHud : MonoBehaviour
     {
+        // Carteles (§9.3): uno a la vez, de 2,5 a 5 s, con cola por prioridad.
+        private const float BannerMinSeconds = 2.5f;
         private const float BannerSeconds = 4.5f;
-        private const float LogSeconds = 45f;
-        private const int LogLines = 4;
-        private const float HelpOnStartSeconds = 12f;
-        private const float MapSize = 220f;
-        private const float MapMeters = 180f;
+        private const float BannerArrestSeconds = 5f;
+        private const float QueueStaleSeconds = 8f;
+        private const float StatusPulseSeconds = 2.5f;
+        private const float FeedSeconds = 4f;
+        private const int FeedLines = 3;
+        private const float MapSize = 200f;
+        private const float MapMeters = 170f;
         private const float Margin = 28f;
+        private const float CompassWidth = 560f;
+        private const float CompassTop = 24f;
+        private const float CompassHeight = 34f;
+
+        /// <summary>Prioridad de un cartel: arresto > persecución > alarma > logro > información.</summary>
+        private enum Priority { Info = 1, Achievement = 2, Alarm = 3, Chase = 4, Arrest = 5 }
+
+        /// <summary>Lo que dura y tiene un solo lugar: la franja debajo del rumbo.</summary>
+        private enum Status { None, Surrender, Chase, Hunting, Denounced, OnScene, Blockade, Alarm }
+
+        /// <summary>
+        /// Avisos que anuncian un estado que ya muestra la franja: no salen como cartel (la franja aparece grande al empezar).
+        /// Y el "¿Abrir la cuenta?" del banco, que ya pregunta el menú de la ventanilla.
+        /// </summary>
+        private static readonly HashSet<string> ShownByStatus = new HashSet<string>
+        {
+            "¡TE VIO LA POLICÍA!", "TE PERDIERON DE VISTA", "¡MANOS ARRIBA!", "GOLPE DENUNCIADO", "¡LLEGÓ LA POLICÍA!",
+            "CERCO EN EL PASO", "¡SALTÓ LA ALARMA!", "¿ABRIR LA CUENTA?",
+        };
 
         [SerializeField] private NeighborhoodHud screen;
         [SerializeField] private PassMonitor monitor;
@@ -59,75 +82,272 @@ namespace Litoral.Client.Interface
         [SerializeField] private Vector2 walkwayZ = new Vector2(180f, 195f);
         [SerializeField] private float cityNorth = 375f;
 
-        private readonly struct Message
+        private sealed class Banner
         {
-            public readonly string Title;
-            public readonly string Text;
-            public readonly Color Back;
-            public readonly float Time;
-            public readonly string Clock;
+            public string Title;
+            public string Text;
+            public Color Accent;
+            public Priority Priority;
+            public float Arrived;
+            public float Shown = -1f;
+        }
 
-            public Message(string title, string text, Color back, float time)
+        private readonly struct FeedLine
+        {
+            public readonly string Text;
+            public readonly Color Color;
+            public readonly float Time;
+
+            public FeedLine(string text, Color color, float time)
             {
-                Title = title;
                 Text = text;
-                Back = back;
+                Color = color;
                 Time = time;
-                Clock = System.DateTime.Now.ToString("HH:mm");
             }
         }
 
-        private readonly List<Message> log = new List<Message>();
-        private Message current;
-        private bool hasCurrent;
+        private readonly List<Banner> queue = new List<Banner>();
+        private readonly List<FeedLine> feed = new List<FeedLine>();
+        private readonly Dictionary<string, int> bagCounts = new Dictionary<string, int>();
+        private Banner banner;
         private float lastSeen = -100f;
-        private bool showHelp = true;
-        private float helpUntil;
+        private Status status;
+        private float statusSince;
         private float firstEta = -1f;
+        private int lastCash;
+        private Backpack watchedBag;
         private Texture2D arrow;
         private Camera view;
+        private bool showFps;
+
+        /// <summary>Dónde quedó la fila de rol y fama (el códex pone su "K" al lado).</summary>
+        public static Rect StatusRow { get; private set; }
 
         private void Start()
         {
-            helpUntil = Time.time + HelpOnStartSeconds;
+            showFps = CommandLine.Has("-fps");
         }
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.H))
-            {
-                bool open = showHelp && Time.time < helpUntil;
-                showHelp = !open;
-                helpUntil = showHelp ? float.PositiveInfinity : 0f;
-            }
             CollectMessages();
+            UpdateBanner();
+            UpdateStatus();
+            WatchBag();
+            MeasureArea();
         }
 
-        // ------------------------------------------------------------------ avisos
+        // ------------------------------------------------------------------ medición del área (§9.2: 12 % en reposo, 18 % en acción)
 
-        /// <summary>Junta el aviso más nuevo de cada sistema (cruzar el Paso, rol, golpe, reducidor, policía, fama, custodia).</summary>
+        private float nextSample;
+        private float nextMask;
+        private readonly List<float>[] areas = { new List<float>(), new List<float>() };
+
+        /// <summary>Cada 0,25 s anota cuánto tapa la pantalla de juego (sin ventanas abiertas ni el parte), en reposo o en acción.</summary>
+        private void MeasureArea()
+        {
+            if (Time.time < nextSample || Time.time < 3f) return;
+            nextSample = Time.time + 0.25f;
+            if (ModalUi.Open || (screen != null && screen.Hidden) || (custody != null && custody.State != null && custody.State.InReport)) return;
+            int k = InAction() ? 1 : 0;
+            areas[k].Add(HudKit.LastArea);
+            // Para revisar a ojo: "-mascaras-area <carpeta>" guarda lo que tapa el HUD cada 4 s.
+            string folder = CommandLine.Get("-mascaras-area");
+            if (folder != null && Time.time >= nextMask)
+            {
+                nextMask = Time.time + 4f;
+                System.IO.Directory.CreateDirectory(folder);
+                HudKit.MaskRequest = System.IO.Path.Combine(folder, $"mascara-{Time.time:000.0}-{HudKit.LastArea * 100f:00}.png");
+            }
+        }
+
+        /// <summary>
+        /// En acción: golpe en curso, policía avisada o persiguiendo, rendido, con una acción larga, o con algo en pantalla
+        /// que no está en calma (un cartel, la franja o un menú junto a un objeto). En calma, solo lo fijo.
+        /// </summary>
+        private bool InAction()
+        {
+            if (banner != null || status != Status.None || Time.frameCount - ObjectMenu.LastFrame <= 2) return true;
+            HeistState state = heist != null ? heist.State : null;
+            PoliceForce force = police != null ? police.Force : null;
+            if (state != null && state.Outcome == HeistOutcome.InProgress && (state.Started || state.Police != PoliceState.None || state.Alarm != AlarmState.Armed)) return true;
+            if (force != null && (force.AnyChasing || force.Hunting)) return true;
+            if (custody != null && custody.State != null && custody.State.Status != CustodyStatus.Free) return true;
+            return heist != null && heist.State != null && heist.State.Active != null;
+        }
+
+        private void OnApplicationQuit()
+        {
+            string Line(int k)
+            {
+                List<float> list = areas[k];
+                if (list.Count == 0) return "sin datos";
+                list.Sort();
+                float sum = 0f;
+                foreach (float a in list) sum += a;
+                float p95 = list[Mathf.Min(list.Count - 1, Mathf.FloorToInt(list.Count * 0.95f))];
+                return $"pico (95 %) {p95 * 100f:0.0} %, promedio {sum / list.Count * 100f:0.0} % ({list.Count} muestras)";
+            }
+            Debug.Log($"[HUD] Área en calma: {Line(0)}. En acción: {Line(1)}.");
+        }
+
+        // ------------------------------------------------------------------ carteles con cola
+
+        /// <summary>Junta el aviso más nuevo de cada sistema y lo manda al cartel, a la franja o a la lista de botín.</summary>
         private void CollectMessages()
         {
-            Consider(roles.MessageTitle, roles.MessageText, HudKit.InkSolid, roles.MessageTime);
-            if (heist != null) Consider(heist.MessageTitle, heist.MessageText, heist.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, heist.MessageTime);
-            if (fence != null) Consider(fence.MessageTitle, fence.MessageText, fence.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, fence.MessageTime);
-            if (police != null) Consider(police.MessageTitle, police.MessageText, police.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, police.MessageTime);
-            if (fame != null) Consider(fame.MessageTitle, fame.MessageText, HudKit.FameBack, fame.MessageTime);
-            if (bank != null) Consider(bank.MessageTitle, bank.MessageText, bank.MessageAsk ? HudKit.InkSolid : bank.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, bank.MessageTime);
+            Consider(roles.MessageTitle, roles.MessageText, true, roles.MessageTime, Priority.Info, HudKit.Cream);
+            if (heist != null) Consider(heist.MessageTitle, heist.MessageText, heist.MessageGood, heist.MessageTime, heist.MessageGood ? Priority.Achievement : Priority.Alarm, HudKit.Orange);
+            if (fence != null) Consider(fence.MessageTitle, fence.MessageText, fence.MessageGood, fence.MessageTime, fence.MessageGood ? Priority.Info : Priority.Alarm, HudKit.Orange);
+            if (police != null) Consider(police.MessageTitle, police.MessageText, police.MessageGood, police.MessageTime, police.MessageGood ? Priority.Achievement : Priority.Chase, HudKit.Red);
+            if (fame != null) Consider(fame.MessageTitle, fame.MessageText, true, fame.MessageTime, Priority.Achievement, HudKit.Orange);
+            if (bank != null) Consider(bank.MessageTitle, bank.MessageText, bank.MessageGood || bank.MessageAsk, bank.MessageTime, Priority.Info, HudKit.Cream);
             var map = Litoral.Client.Map.BigMap.Instance;
-            if (map != null) Consider(map.MessageTitle, map.MessageText, new Color32(70, 46, 112, 235), map.MessageTime);
-            if (trash != null) Consider(trash.MessageTitle, trash.MessageText, HudKit.GoodBack, trash.MessageTime);
-            if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, custody.MessageTime);
+            if (map != null) Consider(map.MessageTitle, map.MessageText, true, map.MessageTime, Priority.Info, HudKit.Sky);
+            if (trash != null) Consider(trash.MessageTitle, trash.MessageText, true, trash.MessageTime, Priority.Info, HudKit.Cream);
+            if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood, custody.MessageTime, custody.MessageGood ? Priority.Info : Priority.Arrest, HudKit.Red);
         }
 
-        private void Consider(string title, string text, Color back, float time)
+        private void Consider(string title, string text, bool good, float time, Priority priority, Color accent)
         {
             if (string.IsNullOrEmpty(title) || time <= lastSeen) return;
             lastSeen = time;
-            current = new Message(title, text, back, time);
-            hasCurrent = true;
-            log.Add(current);
-            if (log.Count > 12) log.RemoveAt(0);
+            // La plata que entra va a la lista de botín, no a un cartel (la de la mochila la anota WatchBag).
+            if (title.StartsWith("+ "))
+            {
+                AddFeed(title.Replace(" EN EFECTIVO", "").Replace(" DEL CAJERO", ""), HudKit.Orange);
+                return;
+            }
+            if (ShownByStatus.Contains(title)) return;
+            // Con una ventana abierta (mochila, mueble) solo pasa lo urgente; lo demás ya lo dice la ventana.
+            if (ModalUi.Open && priority < Priority.Alarm) return;
+            Color color = good ? (accent == HudKit.Red ? HudKit.Cream : accent) : HudKit.Red;
+            queue.Add(new Banner { Title = title, Text = text, Accent = color, Priority = priority, Arrived = Time.time });
+        }
+
+        /// <summary>Un cartel a la vez: el que está se queda 2,5 s si hay cola (hasta 4,5 s si no), uno más urgente lo corta.</summary>
+        private void UpdateBanner()
+        {
+            float now = Time.time;
+            queue.RemoveAll(b => now - b.Arrived > QueueStaleSeconds && b.Priority < Priority.Chase);
+            Banner best = null;
+            foreach (Banner b in queue)
+                if (best == null || b.Priority > best.Priority) best = b; // a igual prioridad, el más viejo
+            if (banner != null)
+            {
+                float shown = now - banner.Shown;
+                float limit = banner.Priority == Priority.Arrest ? BannerArrestSeconds : BannerSeconds;
+                bool urgent = best != null && best.Priority > banner.Priority && shown > 0.6f;
+                bool next = best != null && shown >= BannerMinSeconds;
+                if (shown >= limit || urgent || next) banner = null;
+            }
+            if (banner == null && best != null)
+            {
+                queue.Remove(best);
+                best.Shown = now;
+                banner = best;
+            }
+        }
+
+        /// <summary>Cartel grande, debajo de la franja (o del rumbo). Con una ventana abierta, abajo.</summary>
+        private void DrawBanner(float top)
+        {
+            if (banner == null) return;
+            float since = Time.time - banner.Shown;
+            float limit = banner.Priority == Priority.Arrest ? BannerArrestSeconds : BannerSeconds;
+            float alpha = Mathf.Clamp01(since / 0.15f) * Mathf.Clamp01((limit - since) / 0.5f);
+            GUIStyle titleStyle = HudKit.Text(40, true, false, TextAnchor.UpperCenter);
+            GUIStyle textStyle = HudKit.Text(18, false, false, TextAnchor.UpperCenter, true);
+            // El ancho lo manda el título; el texto se acomoda en hasta dos o tres líneas.
+            float width = Mathf.Clamp(Mathf.Max(HudKit.Width(banner.Title.ToUpperInvariant(), titleStyle) + 64f,
+                Mathf.Min(HudKit.Width(banner.Text ?? "", textStyle) + 48f, 520f)), 400f, 680f);
+            float textHeight = string.IsNullOrEmpty(banner.Text) ? 0f : HudKit.Height(banner.Text, textStyle, width - 48f);
+            float height = 18f + 46f + (textHeight > 0f ? textHeight + 4f : 0f) + 16f;
+            var rect = new Rect((HudKit.W - width) / 2f, top, width, height);
+            Color previous = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            HudKit.Frame(rect, banner.Accent, 10);
+            HudKit.Label(new Rect(rect.x + 24f, rect.y + 16f, width - 48f, 46f), banner.Title.ToUpperInvariant(), titleStyle, HudKit.Cream);
+            if (textHeight > 0f)
+                HudKit.Label(new Rect(rect.x + 24f, rect.y + 64f, width - 48f, textHeight), banner.Text, textStyle, HudKit.Cream);
+            GUI.color = previous;
+        }
+
+        // ------------------------------------------------------------------ franja de estado (lo que dura)
+
+        private Status CurrentStatus(out string text, out Color back, out float progress)
+        {
+            text = null;
+            back = HudKit.Card;
+            progress = -1f;
+            PoliceForce force = police != null ? police.Force : null;
+            HeistState state = heist != null ? heist.State : null;
+            if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
+            {
+                text = "MANOS ARRIBA";
+                return Status.Surrender;
+            }
+            if (force != null && force.AnyChasing)
+            {
+                text = "¡TE PERSIGUE LA POLICÍA!";
+                back = HudKit.AlarmRed;
+                return Status.Chase;
+            }
+            if (force != null && force.Hunting)
+            {
+                text = "TE ESTÁN BUSCANDO";
+                return Status.Hunting;
+            }
+            if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.Dispatched)
+            {
+                if (firstEta < 0f) firstEta = Mathf.Max(state.PoliceEta, 1f);
+                text = state.PoliceEta < 1f ? "DENUNCIADO · LA POLICÍA ESTÁ LLEGANDO" : $"DENUNCIADO · LA POLICÍA LLEGA EN {Clock(state.PoliceEta)}";
+                progress = 1f - Mathf.Clamp01(state.PoliceEta / firstEta);
+                return Status.Denounced;
+            }
+            if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.OnScene)
+            {
+                text = "LA POLICÍA ESTÁ EN EL LOCAL";
+                return Status.OnScene;
+            }
+            if (force != null && force.BlockadeActive && monitor.InCity && (heist.EscapePending || (roles.Role != null && roles.Role.IsRobber)))
+            {
+                text = $"CERCO EN EL PASO · {Clock(force.BlockadeTimer)}";
+                return Status.Blockade;
+            }
+            if (state != null && state.Outcome == HeistOutcome.InProgress && state.Alarm == AlarmState.Countdown)
+            {
+                text = $"LA ALARMA SUENA EN {Clock(state.AlarmCountdown)}";
+                return Status.Alarm;
+            }
+            return Status.None;
+        }
+
+        private void UpdateStatus()
+        {
+            Status now = CurrentStatus(out _, out _, out _);
+            HeistState state = heist != null ? heist.State : null;
+            if (state == null || state.Police != PoliceState.Dispatched) firstEta = -1f;
+            if (now == status) return;
+            status = now;
+            statusSince = Time.time;
+        }
+
+        /// <summary>La franja: un solo lugar para lo que dura. Al empezar un estado se ve más grande. Devuelve dónde sigue lo de abajo.</summary>
+        private float DrawStatus(float top)
+        {
+            if (CurrentStatus(out string text, out Color back, out float progress) == Status.None) return top;
+            float pulse = Mathf.Clamp01(1f - (Time.time - statusSince) / StatusPulseSeconds);
+            GUIStyle style = HudKit.Text(pulse > 0f ? 30 : 24, true, false, TextAnchor.MiddleCenter);
+            float width = Mathf.Max(420f, HudKit.Width(text, style) + 64f);
+            float line = pulse > 0f ? 52f : 44f;
+            float height = line + (progress >= 0f ? 12f : 0f);
+            var rect = new Rect((HudKit.W - width) / 2f, top, width, height);
+            HudKit.Frame(rect, back == HudKit.AlarmRed ? Color.clear : HudKit.Red, 8, back);
+            HudKit.Label(new Rect(rect.x, rect.y + 2f, width, line), text, style, HudKit.Cream);
+            if (progress >= 0f)
+                HudKit.Bar(new Rect(rect.x + 24f, rect.y + line - 2f, width - 48f, 6f), progress, HudKit.Red, new Color(1f, 1f, 1f, 0.2f));
+            return rect.yMax + 10f;
         }
 
         // ------------------------------------------------------------------ dibujo
@@ -141,103 +361,24 @@ namespace Litoral.Client.Interface
 
             if (ModalUi.Open)
             {
-                // Con una ventana abierta (mochila, mueble, reducidor) solo el aviso, abajo.
-                DrawMessage(HudKit.H - 120f, true);
+                // Con una ventana abierta (mochila, mueble, reducidor) solo lo urgente, abajo.
+                DrawBanner(HudKit.H - 150f);
                 return;
             }
 
             DrawMap();
             DrawCompass();
-            float y = 84f;
-            y = DrawMessage(y, false);
-            DrawStatus(y);
+            float y = DrawStatus(CompassTop + CompassHeight + 10f);
+            DrawBanner(y);
             DrawObjective();
-            DrawLog();
+            DrawFeed();
             DrawHealth();
-            DrawHelp();
             DrawRoleAndFame();
             DrawSlots();
             DrawLongAction();
-            HudKit.Label(new Rect(HudKit.W - 70f, 6f, 60f, 16f), $"{1f / Mathf.Max(Time.smoothDeltaTime, 1e-4f):0} FPS",
-                HudKit.Text(11, false, true, TextAnchor.UpperRight), HudKit.CreamDim);
-        }
-
-        /// <summary>Aviso grande, arriba al centro. Devuelve dónde sigue lo de abajo.</summary>
-        private float DrawMessage(float top, bool bottom)
-        {
-            if (!hasCurrent) return top;
-            float since = Time.time - current.Time;
-            if (since >= BannerSeconds) return top;
-            float alpha = Mathf.Clamp01((BannerSeconds - since) / 0.6f);
-            GUIStyle titleStyle = HudKit.Text(26, true, false, TextAnchor.UpperCenter);
-            GUIStyle textStyle = HudKit.Text(15, false, false, TextAnchor.UpperCenter, true);
-            float width = Mathf.Clamp(Mathf.Max(HudKit.Width(current.Title, titleStyle) + 60f, 480f), 480f, 680f);
-            float textHeight = string.IsNullOrEmpty(current.Text) ? 0f : HudKit.Height(current.Text, textStyle, width - 40f);
-            float height = 16f + 32f + (textHeight > 0f ? textHeight + 6f : 0f) + 12f;
-            var rect = new Rect((HudKit.W - width) / 2f, top, width, height);
-            Color previous = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            HudKit.Panel(rect, current.Back);
-            HudKit.Label(new Rect(rect.x + 20f, rect.y + 14f, width - 40f, 32f), current.Title.ToUpperInvariant(), titleStyle, HudKit.Cream);
-            if (textHeight > 0f)
-                HudKit.Label(new Rect(rect.x + 20f, rect.y + 50f, width - 40f, textHeight), current.Text, textStyle, HudKit.Cream);
-            GUI.color = previous;
-            return bottom ? top : rect.yMax + 8f;
-        }
-
-        /// <summary>Estado que dura: te persiguen, te buscan, la alarma o la policía en camino, manos arriba.</summary>
-        private void DrawStatus(float top)
-        {
-            string text = null;
-            Color back = HudKit.AlarmRed;
-            float progress = -1f;
-            PoliceForce force = police != null ? police.Force : null;
-            HeistState state = heist != null ? heist.State : null;
-            if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
-            {
-                text = "MANOS ARRIBA · MANTENÉ X PARA BAJARLAS";
-                back = new Color32(30, 70, 130, 230);
-            }
-            else if (force != null && force.AnyChasing)
-            {
-                text = "¡TE PERSIGUE LA POLICÍA!";
-            }
-            else if (force != null && force.Hunting)
-            {
-                text = "TE ESTÁN BUSCANDO";
-                back = new Color32(170, 92, 20, 230);
-            }
-            else if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.Dispatched)
-            {
-                if (firstEta < 0f) firstEta = Mathf.Max(state.PoliceEta, 1f);
-                text = state.PoliceEta < 1f ? "DENUNCIADO · LA POLICÍA ESTÁ LLEGANDO" : $"DENUNCIADO · LA POLICÍA LLEGA EN {Clock(state.PoliceEta)}";
-                progress = 1f - Mathf.Clamp01(state.PoliceEta / firstEta);
-            }
-            else if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.OnScene)
-            {
-                text = "LA POLICÍA ESTÁ EN EL LOCAL";
-            }
-            else if (force != null && force.BlockadeActive && monitor.InCity && (heist.EscapePending || (roles.Role != null && roles.Role.IsRobber)))
-            {
-                text = $"CERCO · UN POLICÍA CORTA EL PASO · {Clock(force.BlockadeTimer)}";
-                back = new Color32(170, 92, 20, 230);
-            }
-            else if (state != null && state.Outcome == HeistOutcome.InProgress && state.Alarm == AlarmState.Countdown)
-            {
-                text = $"LA ALARMA SUENA EN {Clock(state.AlarmCountdown)}";
-                back = new Color32(170, 92, 20, 230);
-            }
-            if (state == null || state.Police != PoliceState.Dispatched) firstEta = -1f;
-            if (text == null) return;
-
-            GUIStyle style = HudKit.Text(20, true, false, TextAnchor.MiddleCenter);
-            float width = Mathf.Max(480f, HudKit.Width(text, style) + 60f);
-            float height = progress >= 0f ? 56f : 42f;
-            var rect = new Rect((HudKit.W - width) / 2f, top, width, height);
-            HudKit.Panel(rect, back);
-            HudKit.Label(new Rect(rect.x, rect.y + 6f, width, 30f), text, style, HudKit.Cream);
-            if (progress >= 0f)
-                HudKit.Bar(new Rect(rect.x + 20f, rect.y + 40f, width - 40f, 6f), progress, HudKit.Cream, new Color(1f, 1f, 1f, 0.25f));
+            if (showFps)
+                HudKit.Label(new Rect(HudKit.W - 70f, 6f, 60f, 16f), $"{1f / Mathf.Max(Time.smoothDeltaTime, 1e-4f):0} FPS",
+                    HudKit.Text(16, false, true, TextAnchor.UpperRight), HudKit.CreamDim);
         }
 
         // ------------------------------------------------------------------ minimapa
@@ -300,9 +441,8 @@ namespace Litoral.Client.Interface
             DrawArrow(new Vector2(MapSize / 2f, MapSize / 2f), player.State.FacingYaw, 26f);
             GUI.EndGroup();
 
-            string zone = monitor.InCity ? "la Ciudad" : "el Cordón";
-            HudKit.Shadowed(new Rect(frame.x, frame.yMax + 8f, 300f, 18f), $"BARRIO DE PRUEBA · {zone}",
-                HudKit.Text(13, true, true), HudKit.Cream);
+            HudKit.Shadowed(new Rect(frame.x, frame.yMax + 8f, 300f, 20f), monitor.InCity ? "LA CIUDAD" : "EL CORDÓN",
+                HudKit.Text(16, true, true), HudKit.Cream);
         }
 
         private static Vector3 ToUnity(Litoral.Simulation.Mathematics.Vec3 v) => new Vector3(v.X, v.Y, v.Z);
@@ -408,12 +548,12 @@ namespace Litoral.Client.Interface
         private void DrawCompass()
         {
             if (view == null) return;
-            const float width = 600f;
-            var rect = new Rect((HudKit.W - width) / 2f, 26f, width, 36f);
+            const float width = CompassWidth;
+            var rect = new Rect((HudKit.W - width) / 2f, CompassTop, width, CompassHeight);
             HudKit.Panel(rect, new Color32(20, 18, 24, 140), 18);
             float yaw = view.transform.eulerAngles.y;
             string[] names = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
-            GUIStyle style = HudKit.Text(15, true, true, TextAnchor.MiddleCenter);
+            GUIStyle style = HudKit.Text(16, true, true, TextAnchor.MiddleCenter);
             const float range = 80f;
             for (int i = 0; i < names.Length; i++)
             {
@@ -434,19 +574,20 @@ namespace Litoral.Client.Interface
                 float heading = Mathf.Atan2(toward.x - me.x, toward.z - me.z) * Mathf.Rad2Deg;
                 float delta = Mathf.Clamp(Mathf.DeltaAngle(yaw, heading), -range, range);
                 float x = rect.center.x + delta / range * (width / 2f - 30f);
-                CompassMark(rect, x, $"▼ GPS {route.Length:0} m", 120f, style, Litoral.Client.Map.BigMap.Violet);
+                CompassMark(rect, x, $"▼ GPS {route.Length:0} m", 130f, style, Litoral.Client.Map.BigMap.Violet);
                 return;
             }
             // El objetivo: dónde queda y a cuántos metros
-            if (Target(out Vector3 target, out _))
+            if (Target(out Vector3 target, out string targetName))
             {
                 Vector3 me = player.transform.position;
                 float heading = Mathf.Atan2(target.x - me.x, target.z - me.z) * Mathf.Rad2Deg;
                 float delta = Mathf.Clamp(Mathf.DeltaAngle(yaw, heading), -range, range);
                 float x = rect.center.x + delta / range * (width / 2f - 30f);
                 float meters = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(target.x, target.z));
-                string label = $"▼ {meters:0} m";
-                CompassMark(rect, x, label, 90f, style, HudKit.Orange);
+                // El reducidor vive acá (y en el minimapa): con su nombre y la distancia.
+                string label = $"▼ {targetName.ToUpperInvariant()} {meters:0} m";
+                CompassMark(rect, x, label, HudKit.Width(label, style) + 28f, style, HudKit.Orange);
             }
         }
 
@@ -471,261 +612,211 @@ namespace Litoral.Client.Interface
             return false;
         }
 
-        // ------------------------------------------------------------------ objetivo y datos (arriba a la derecha)
+        // ------------------------------------------------------------------ objetivo (arriba a la derecha)
 
         private void DrawObjective()
         {
-            const float width = 340f;
-            float x = HudKit.W - Margin - width;
-            float y = Margin;
-            y = Card(x, y, width, "OBJETIVO", HudKit.Orange, null, Objective(), null);
-
-            HeistState state = heist != null ? heist.State : null;
-            if (state != null)
-            {
-                bool near = (player.State.Position - heist.Layout.FrontDoorOutside).HorizontalLength < 30f;
-                bool busy = state.Started || state.Alarm != AlarmState.Armed || state.Police != PoliceState.None
-                    || state.Outcome != HeistOutcome.InProgress;
-                if (near || busy)
-                {
-                    string shop = heist.ShopName.ToUpperInvariant();
-                    if (state.Outcome != HeistOutcome.InProgress)
-                    {
-                        y = Card(x, y + 10f, width, $"{shop} · CERRADO", HudKit.Sky, Clock(Mathf.Max(0f, state.ReopenTimer)),
-                            state.Outcome == HeistOutcome.Escaped ? "Te fuiste con lo robado. Vuelve a abrir cuando te alejes." : "Te arrestaron. Vuelve a abrir cuando te alejes.", null);
-                    }
-                    else
-                    {
-                        string clock = state.Alarm == AlarmState.Countdown ? Clock(state.AlarmCountdown)
-                            : state.Police == PoliceState.Dispatched ? Clock(state.PoliceEta) : null;
-                        string lines = "Alarma: " + HeistHud.AlarmText(state) + "\nPolicía: " + HeistHud.PoliceText(state);
-                        string small = state.HasKey ? "Llave de la caja fuerte: la tenés vos." : "Llave de la caja fuerte: la tiene el encargado.";
-                        y = Card(x, y + 10f, width, state.Started ? $"{shop} · GOLPE EN CURSO" : shop, HudKit.Sky, clock, lines, small);
-                    }
-                }
-            }
-            if (fence != null && fence.State != null)
-            {
-                float distance = Vector3.Distance(player.transform.position, fence.CounterPosition);
-                Card(x, y + 10f, width, "REDUCIDOR", HudKit.Sky, $"{distance:0} m", $"Atiende {fence.SpotName}.", null);
-            }
+            string text = Objective();
+            if (string.IsNullOrEmpty(text)) return;
+            const float width = 360f;
+            GUIStyle tag = HudKit.Text(16, true, true);
+            GUIStyle body = HudKit.Text(18, false, false, TextAnchor.UpperLeft, true);
+            float inner = width - 36f;
+            float textHeight = HudKit.Height(text, body, inner);
+            var rect = new Rect(HudKit.W - Margin - width, Margin, width, 14f + 18f + 6f + textHeight + 14f);
+            HudKit.Frame(rect, Color.clear, 10);
+            HudKit.Label(new Rect(rect.x + 18f, rect.y + 13f, inner, 18f), "OBJETIVO", tag, HudKit.Orange);
+            HudKit.Label(new Rect(rect.x + 18f, rect.y + 38f, inner, textHeight), text, body, HudKit.Cream);
         }
 
         private bool NearShop() => heist != null && heist.State != null
             && (player.State.Position - heist.Layout.FrontDoorOutside).HorizontalLength < 30f;
 
+        /// <summary>Qué hacer ahora, en una o dos líneas. No repite la franja: la franja dice qué pasa; esto, qué hacer.</summary>
         private string Objective()
         {
             if (!monitor.InCity) return "Volvé a la Ciudad cruzando el Puente.";
             PoliceForce force = police != null ? police.Force : null;
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
-                return "Te rendiste: esperá a que te esposen o bajá las manos (X) y corré.";
+                return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
             if (force != null && force.AnyChasing) return "Cortá la línea de vista: doblá una esquina, metete en algún lado o agachate.";
             if (force != null && force.Hunting) return "Alejate sin que te vean: te buscan donde te vieron por última vez.";
             if (heist != null && heist.EscapePending)
                 return force != null && force.BlockadeActive
-                    ? "Un policía corta el Paso: esperá que se levante el cerco, pasalo sin que te vea o vendele al reducidor."
-                    : "Cruzá el Paso con vida o vendele lo robado al reducidor para que el golpe cuente.";
+                    ? "Esperá que se levante el cerco, pasalo sin que te vean o vendele al reducidor."
+                    : "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor.";
             bool robber = roles.Role != null && roles.Role.IsRobber;
             HeistState state = heist != null ? heist.State : null;
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || heist.Bag.Grid.IsEmpty))
-                return state.Police == PoliceState.None ? "Vaciá la caja y salí antes de que llegue la policía." : "Salí y alejate del local antes de que llegue la policía.";
+                return state.Police == PoliceState.None ? "Vaciá lo que puedas y salí antes de que llegue la policía." : "Salí y alejate del local.";
             if (heist != null && !heist.Bag.IsEmpty)
-                return heist.Bag.Grid.IsEmpty ? "Ya tenés la plata. Podés seguir robando o volver al Cordón." : "Vendele lo robado al reducidor: está en su furgón.";
+                return heist.Bag.Grid.IsEmpty ? "Ya tenés la plata: seguí robando o volvé al Cordón." : "Vendele lo robado al reducidor (seguí el rumbo).";
             if (!robber) return "Ponete el pasamontañas (mantené P) para poder robar.";
-            if (state != null && state.Outcome == HeistOutcome.InProgress) return "Robá el kiosco de la peatonal: entrá, abrí la caja y salí.";
-            return "El kiosco está cerrado por ahora. Alejate y volvé más tarde.";
+            if (state != null && state.Outcome == HeistOutcome.InProgress) return "Robá el kiosco de la peatonal (seguí el rumbo).";
+            if (state != null) return $"El kiosco está cerrado: vuelve a abrir en {Clock(Mathf.Max(0f, state.ReopenTimer))}.";
+            return null;
         }
 
-        /// <summary>Tarjeta oscura: título en narrow, reloj opcional a la derecha, texto y una línea chica. Devuelve dónde termina.</summary>
-        private static float Card(float x, float y, float width, string title, Color accent, string clock, string text, string small)
+        // ------------------------------------------------------------------ lo que vas juntando (a la derecha, a media altura)
+
+        /// <summary>Anota lo que entra a la mochila: objetos nuevos (con el color de la rareza). El efectivo lo anuncia quien lo da.</summary>
+        private void WatchBag()
         {
-            GUIStyle titleStyle = HudKit.Text(12, true, true);
-            GUIStyle clockStyle = HudKit.Text(15, true, true, TextAnchor.UpperRight);
-            GUIStyle textStyle = HudKit.Text(15, false, false, TextAnchor.UpperLeft, true);
-            GUIStyle smallStyle = HudKit.Text(13, false, false, TextAnchor.UpperLeft, true);
-            float inner = width - 32f;
-            float textHeight = string.IsNullOrEmpty(text) ? 0f : HudKit.Height(text, textStyle, inner);
-            float smallHeight = string.IsNullOrEmpty(small) ? 0f : HudKit.Height(small, smallStyle, inner);
-            float height = 14f + 16f + 6f + textHeight + (smallHeight > 0f ? 4f + smallHeight : 0f) + 14f;
-            var rect = new Rect(x, y, width, height);
-            HudKit.Panel(rect, HudKit.Ink);
-            if (accent != HudKit.Orange) HudKit.Panel(new Rect(x, y, width, 6f), accent, 3);
-            HudKit.Label(new Rect(x + 16f, y + 14f, inner, 16f), SpacedCaps(title), titleStyle, accent);
-            if (clock != null) HudKit.Label(new Rect(x + 16f, y + 11f, inner, 18f), clock, clockStyle, accent);
-            float row = y + 36f;
-            if (textHeight > 0f)
+            Backpack bag = heist != null ? heist.Bag : null;
+            if (bag == null) return;
+            if (bag != watchedBag)
             {
-                HudKit.Label(new Rect(x + 16f, row, inner, textHeight), text, textStyle, HudKit.Cream);
-                row += textHeight;
+                watchedBag = bag;
+                Count(bag, bagCounts);
+                return;
             }
-            if (smallHeight > 0f) HudKit.Label(new Rect(x + 16f, row + 4f, inner, smallHeight), small, smallStyle, HudKit.CreamDim);
-            return rect.yMax;
+            var now = new Dictionary<string, int>();
+            Count(bag, now);
+            foreach (GridItem item in bag.Grid.Items)
+            {
+                string name = item.Item.Name;
+                if (!now.TryGetValue(name, out int count)) continue;
+                bagCounts.TryGetValue(name, out int before);
+                if (count > before)
+                {
+                    int added = count - before;
+                    AddFeed(added > 1 ? $"+ {added} {name}" : "+ " + name, ItemColors.Edge(item.Item.Rarity));
+                    bagCounts[name] = count; // una línea por nombre aunque ocupe varias celdas
+                }
+            }
+            bagCounts.Clear();
+            foreach (var pair in now) bagCounts[pair.Key] = pair.Value;
         }
 
-        private static string SpacedCaps(string text) => text.ToUpperInvariant();
-
-        // ------------------------------------------------------------------ abajo a la izquierda
-
-        private void DrawLog()
+        private static void Count(Backpack bag, Dictionary<string, int> into)
         {
-            GUIStyle style = HudKit.Text(14, false, false, TextAnchor.UpperLeft);
-            GUIStyle clock = HudKit.Text(14, true, false, TextAnchor.UpperLeft);
-            float y = HudKit.H - 112f;
-            int shown = 0;
-            for (int i = log.Count - 1; i >= 0 && shown < LogLines; i--)
+            into.Clear();
+            foreach (GridItem item in bag.Grid.Items)
             {
-                Message message = log[i];
-                float age = Time.time - message.Time;
-                if (age > LogSeconds) break;
-                float alpha = Mathf.Clamp01((LogSeconds - age) / 5f);
-                y -= 20f;
-                HudKit.Shadowed(new Rect(Margin, y, 50f, 20f), message.Clock, clock, new Color(HudKit.Orange.r, HudKit.Orange.g, HudKit.Orange.b, alpha));
-                string line = Capitalized(message.Title);
-                HudKit.Shadowed(new Rect(Margin + 46f, y, 380f, 20f), line, style, new Color(1f, 1f, 1f, alpha));
+                if (item.Item.IsCash) continue;
+                into.TryGetValue(item.Item.Name, out int count);
+                into[item.Item.Name] = count + item.Count;
+            }
+        }
+
+        private void AddFeed(string text, Color color)
+        {
+            feed.Add(new FeedLine(text, color, Time.time));
+            if (feed.Count > 8) feed.RemoveAt(0);
+        }
+
+        private void DrawFeed()
+        {
+            GUIStyle style = HudKit.Text(20, true, false, TextAnchor.MiddleRight);
+            float right = HudKit.W - Margin;
+            float y = HudKit.H * 0.40f;
+            int shown = 0;
+            for (int i = feed.Count - 1; i >= 0 && shown < FeedLines; i--)
+            {
+                FeedLine line = feed[i];
+                float age = Time.time - line.Time;
+                if (age > FeedSeconds) break;
+                float alpha = Mathf.Clamp01(age / 0.15f) * Mathf.Clamp01((FeedSeconds - age) / 0.6f);
+                float width = HudKit.Width(line.Text, style);
+                var rect = new Rect(right - width - 14f, y, width + 14f, 28f);
+                HudKit.Fill(new Rect(rect.x, rect.y + 3f, 4f, 22f), new Color(line.Color.r, line.Color.g, line.Color.b, alpha));
+                HudKit.Shadowed(new Rect(rect.x + 14f, rect.y, width, 28f), line.Text, style, new Color(1f, 1f, 1f, alpha));
+                y += 32f;
                 shown++;
             }
         }
 
-        private static string Capitalized(string title)
-        {
-            string lower = title.ToLowerInvariant().Replace("¡", "").Replace("!", "");
-            return lower.Length == 0 ? lower : char.ToUpperInvariant(lower[0]) + lower.Substring(1);
-        }
+        // ------------------------------------------------------------------ abajo a la izquierda: vida
 
         private void DrawHealth()
         {
-            float y = HudKit.H - Margin - 32f;
-            var dot = new Rect(Margin, y + 4f, 10f, 10f);
-            HudKit.Panel(dot, HudKit.Green, 5);
-            HudKit.Shadowed(new Rect(Margin + 18f, y, 200f, 20f), "VOS", HudKit.Text(15, true, true), HudKit.Cream);
+            float y = HudKit.H - Margin - 34f;
+            HudKit.Shadowed(new Rect(Margin, y, 200f, 20f), "VOS", HudKit.Text(16, true, true), HudKit.Cream);
             float health = 1f;
             if (custody != null && custody.State != null && custody.Tuning != null)
                 health = custody.State.Health / Mathf.Max(custody.Tuning.MaxHealth, 1f);
-            HudKit.Bar(new Rect(Margin, y + 24f, 320f, 10f), health, HudKit.Cream, new Color32(20, 18, 24, 153));
+            HudKit.Bar(new Rect(Margin, y + 24f, 260f, 10f), health, HudKit.Cream, new Color32(20, 18, 24, 153));
         }
 
-        private void DrawHelp()
-        {
-            bool unlocked = Cursor.lockState != CursorLockMode.Locked;
-            bool open = unlocked || (showHelp && Time.time < helpUntil);
-            GUIStyle hint = HudKit.Text(13, true, true);
-            if (!open)
-            {
-                HudKit.Shadowed(new Rect(Margin + 60f, HudKit.H - Margin - 32f, 260f, 20f), "H · CONTROLES", hint, HudKit.CreamDim);
-                return;
-            }
-            string[] lines =
-            {
-                "WASD moverse · Shift correr · Alt caminar · Espacio saltar",
-                "C agacharse · clic derecho apuntar · Q hombro",
-                "P (mantener, quieto) pasamontañas · X (mantener) rendirse",
-                "E / F (mantener, quieto) acciones junto al objeto",
-                "Tab mochila · el reducidor atiende en un furgón",
-                unlocked ? "Clic en la pantalla para jugar" : "Esc menú y opciones · F1 robo · F4 volver al barrio · H ocultar",
-            };
-            GUIStyle style = HudKit.Text(14, false, false);
-            float height = 40f + lines.Length * 21f + (unlocked ? 40f : 0f);
-            var rect = new Rect(Margin, MapSize + Margin + 40f, 440f, height);
-            HudKit.Panel(rect, HudKit.Ink);
-            HudKit.Label(new Rect(rect.x + 16f, rect.y + 12f, 400f, 18f), "CONTROLES · BARRIO DE PRUEBA H2.8", HudKit.Text(12, true, true), HudKit.Orange);
-            for (int i = 0; i < lines.Length; i++)
-                HudKit.Label(new Rect(rect.x + 16f, rect.y + 36f + i * 21f, 420f, 20f), lines[i], style, HudKit.Cream);
-            if (unlocked && GUI.Button(new Rect(rect.x + 16f, rect.yMax - 38f, 160f, 28f), "Salir del juego"))
-                CommandLine.Quit();
-        }
-
-        // ------------------------------------------------------------------ abajo al centro: rol, modo, fama
+        // ------------------------------------------------------------------ abajo al centro: rol, modo, fama y bonos
 
         private void DrawRoleAndFame()
         {
             CityRole role = roles.Role?.Role ?? (monitor.InCity ? CityRole.Neighbor : CityRole.None);
             string roleName = role == CityRole.Robber ? "LADRÓN" : role == CityRole.Neighbor ? "VECINO" : "SIN ROL";
             Color roleColor = role == CityRole.Robber ? HudKit.Red : role == CityRole.Neighbor ? HudKit.Blue : HudKit.Brown;
-            GUIStyle chip = HudKit.Text(14, true, true, TextAnchor.MiddleCenter);
+            GUIStyle chip = HudKit.Text(16, true, true, TextAnchor.MiddleCenter);
+            const float h = 34f, gap = 8f;
             FameState state = fame != null ? fame.State : null;
-            // Como ladrón, cada bono en su cajita con el número (venta al reducidor y botín extra); si no, un aviso.
-            bool showBonuses = state != null && fame.RobberInCity;
-            string bonus = state == null ? null : showBonuses ? null : "la fama se gana siendo ladrón";
-            string[] chips = showBonuses
+            // Como ladrón, los bonos de la fama (venta al reducidor y botín extra); como vecino no hay nada que mostrar.
+            string[] chips = state != null && fame.RobberInCity
                 ? new[] { $"VENTA +{fame.SaleBonusPercent} %", $"BOTÍN +{fame.ExtraLootPercent} %" }
-                : null;
-
-            float roleWidth = HudKit.Width(roleName, chip) + 26f;
-            const float gap = 10f;
-            float soloWidth = 0f, fameWidth = 0f, bonusWidth = 0f;
+                : new string[0];
             string mode = state == null || state.Solo ? "SOLO" : state.GroupSize == 2 ? "PAREJA" : "GRUPO";
+
+            float roleWidth = HudKit.Width(roleName, chip) + 24f;
+            float modeWidth = HudKit.Width(mode, chip) + 24f;
+            float fameWidth = HudKit.Width("FAMA", chip) + 24f + 8f + FameTuning.MaxLevel * 15f;
+            float total = roleWidth;
             if (state != null)
             {
-                soloWidth = HudKit.Width(mode, chip) + 26f;
-                fameWidth = HudKit.Width("FAMA", chip) + 26f + 8f + FameTuning.MaxLevel * 15f;
-                if (chips == null) bonusWidth = HudKit.Width(bonus, HudKit.Text(14, true, true)) + 26f;
-                else foreach (string c in chips) bonusWidth += HudKit.Width(c, chip) + 26f + gap;
-                if (chips != null) bonusWidth -= gap;
+                total += gap + modeWidth + gap + fameWidth;
+                foreach (string c in chips) total += gap + HudKit.Width(c, chip) + 24f;
             }
-            float total = roleWidth + (state != null ? gap + soloWidth + gap + fameWidth + gap + bonusWidth : 0f);
             float x = (HudKit.W - total) / 2f;
-            float y = HudKit.H - Margin - 32f;
+            float y = HudKit.H - Margin - h;
+            StatusRow = new Rect(x, y, total, h);
 
-            HudKit.Panel(new Rect(x, y, roleWidth, 32f), roleColor, 6);
-            HudKit.Label(new Rect(x, y, roleWidth, 32f), roleName, chip, HudKit.Cream);
+            HudKit.Panel(new Rect(x, y, roleWidth, h), roleColor, 6);
+            HudKit.Label(new Rect(x, y, roleWidth, h), roleName, chip, HudKit.Cream);
             if (state == null) return;
             x += roleWidth + gap;
-            HudKit.Panel(new Rect(x, y, soloWidth, 32f), HudKit.Ink, 6);
-            HudKit.Label(new Rect(x, y, soloWidth, 32f), mode, chip, HudKit.Cream);
-            x += soloWidth + gap;
+            HudKit.Panel(new Rect(x, y, modeWidth, h), HudKit.Card, 6);
+            HudKit.Label(new Rect(x, y, modeWidth, h), mode, chip, HudKit.Cream);
+            x += modeWidth + gap;
 
-            var fameRect = new Rect(x, y, fameWidth, 32f);
-            HudKit.Panel(fameRect, HudKit.Ink, 6);
-            HudKit.Label(new Rect(x + 13f, y, 60f, 32f), "FAMA", HudKit.Text(14, true, true, TextAnchor.MiddleLeft), HudKit.Cream);
-            float boxes = x + 13f + HudKit.Width("FAMA", chip) + 8f;
+            var fameRect = new Rect(x, y, fameWidth, h);
+            HudKit.Panel(fameRect, HudKit.Card, 6);
+            HudKit.Label(new Rect(x + 12f, y, 60f, h), "FAMA", HudKit.Text(16, true, true, TextAnchor.MiddleLeft), HudKit.Cream);
+            float boxes = x + 12f + HudKit.Width("FAMA", chip) + 8f;
             for (int i = 0; i < FameTuning.MaxLevel; i++)
             {
-                var box = new Rect(boxes + i * 15f, y + 10f, 12f, 12f);
-                if (i < state.Level) HudKit.Panel(box, HudKit.Orange, 2);
-                else
-                {
-                    HudKit.Panel(box, HudKit.Orange, 2);
-                    HudKit.Panel(new Rect(box.x + 2f, box.y + 2f, 8f, 8f), HudKit.Dark, 1);
-                }
+                var box = new Rect(boxes + i * 15f, y + 11f, 12f, 12f);
+                HudKit.Panel(box, HudKit.Orange, 2);
+                if (i >= state.Level) HudKit.Panel(new Rect(box.x + 2f, box.y + 2f, 8f, 8f), HudKit.Dark, 1);
             }
             // Cuánto falta para el próximo nivel: una línea fina al pie
             HudKit.Bar(new Rect(fameRect.x + 8f, fameRect.yMax - 5f, fameRect.width - 16f, 3f), fame.Progress, HudKit.Orange, new Color(1f, 1f, 1f, 0.12f));
             x += fameWidth + gap;
 
-            if (chips == null)
-            {
-                HudKit.Panel(new Rect(x, y, bonusWidth, 32f), HudKit.Ink, 6);
-                HudKit.Label(new Rect(x, y, bonusWidth, 32f), bonus, chip, HudKit.CreamDim);
-                return;
-            }
             foreach (string c in chips)
             {
-                float w = HudKit.Width(c, chip) + 26f;
+                float w = HudKit.Width(c, chip) + 24f;
                 bool zero = c.Contains("+0 %");
-                HudKit.Panel(new Rect(x, y, w, 32f), zero ? HudKit.Ink : HudKit.Orange, 6);
-                HudKit.Label(new Rect(x, y, w, 32f), c, chip, zero ? HudKit.CreamDim : HudKit.Dark);
+                HudKit.Panel(new Rect(x, y, w, h), zero ? HudKit.Card : HudKit.Orange, 6);
+                HudKit.Label(new Rect(x, y, w, h), c, chip, zero ? HudKit.CreamDim : HudKit.Dark);
                 x += w + gap;
             }
         }
 
-        // ------------------------------------------------------------------ abajo a la derecha: encima y ranuras
+        // ------------------------------------------------------------------ abajo a la derecha: plata, cuenta y ranuras
 
         private void DrawSlots()
         {
-            const float slot = 72f, gap = 8f;
+            const float slot = 56f, bagWidth = 96f, gap = 8f;
             float right = HudKit.W - Margin;
             float y = HudKit.H - Margin - slot;
-            GUIStyle number = HudKit.Text(12, true, true);
-            GUIStyle name = HudKit.Text(13, true, true, TextAnchor.LowerRight);
+            GUIStyle number = HudKit.Text(16, true, true);
+            GUIStyle name = HudKit.Text(16, true, true, TextAnchor.UpperRight);
 
-            // Mochila (Tab)
+            // Mochila (Tab): cuántos lugares usás
             Backpack bag = heist != null ? heist.Bag : null;
-            var bagRect = new Rect(right - slot, y, slot, slot);
-            HudKit.Panel(bagRect, HudKit.Ink, 8);
-            HudKit.Label(new Rect(bagRect.x + 8f, bagRect.y + 8f, slot - 16f, 16f), "TAB", number, HudKit.Cream);
+            var bagRect = new Rect(right - bagWidth, y, bagWidth, slot);
+            HudKit.Panel(bagRect, HudKit.Card, 8);
+            HudKit.Label(new Rect(bagRect.x + 10f, bagRect.y + 6f, bagWidth - 20f, 20f), "MOCHILA", number, HudKit.Cream);
+            HudKit.Label(new Rect(bagRect.x + 10f, bagRect.yMax - 26f, 40f, 20f), "TAB", number, HudKit.CreamDim);
             string used = bag != null ? $"{bag.Grid.UsedCells}/{bag.Grid.Width * bag.Grid.Height}" : "";
-            HudKit.Label(new Rect(bagRect.x + 8f, bagRect.y + 8f, slot - 16f, slot - 16f), "MOCHILA\n" + used, name, HudKit.Cream);
+            HudKit.Label(new Rect(bagRect.x + 10f, bagRect.yMax - 26f, bagWidth - 20f, 20f), used, name, HudKit.Cream);
 
             // Ranuras de armas y herramientas: vacías hasta que lleguen (H5)
             float x = bagRect.x;
@@ -734,35 +825,28 @@ namespace Litoral.Client.Interface
                 x -= slot + gap;
                 var rect = new Rect(x, y, slot, slot);
                 HudKit.Panel(rect, HudKit.InkSoft, 8);
-                HudKit.Label(new Rect(rect.x + 8f, rect.y + 8f, 20f, 16f), i.ToString(), number, HudKit.CreamDim);
+                HudKit.Label(new Rect(rect.x + 7f, rect.y + 5f, 20f, 18f), i.ToString(), number, HudKit.CreamDim);
             }
 
-            // Encima: efectivo y objetos
+            // La plata: el efectivo encima (sucio) y, si la tenés, la cuenta del banco (limpia). Un solo bloque.
             if (bag == null) return;
-            string money = "ENCIMA · " + HudKit.Money(bag.TotalValue);
-            string detail = $"efectivo {HudKit.Money(bag.Cash)} · {bag.Grid.Count} objetos";
-            GUIStyle big = HudKit.Text(18, true, false, TextAnchor.UpperRight);
-            GUIStyle small = HudKit.Text(13, false, false, TextAnchor.UpperRight);
-            float width = Mathf.Max(HudKit.Width(money, big), HudKit.Width(detail, small)) + 32f;
-            var card = new Rect(right - width, y - 64f, width, 56f);
-            HudKit.Panel(card, bag.IsEmpty ? HudKit.Ink : new Color32(242, 161, 74, 230), 8);
-            Color ink = bag.IsEmpty ? HudKit.Cream : HudKit.Dark;
-            HudKit.Label(new Rect(card.x + 16f, card.y + 8f, width - 32f, 22f), money, big, ink);
-            HudKit.Label(new Rect(card.x + 16f, card.y + 32f, width - 32f, 18f), detail, small, ink);
-
-            // La cuenta del banco: plata limpia (H3.1)
-            if (bank == null || bank.State == null) return;
-            bool open = bank.State.Account.IsOpen;
-            string account = open ? "CUENTA · " + HudKit.Money(bank.State.Account.Balance) : "SIN CUENTA EN EL BANCO";
-            string note = open ? "plata limpia · se carga lavando" : "se abre como vecino, en la ventanilla";
-            float accountWidth = Mathf.Max(HudKit.Width(account, big), HudKit.Width(note, small)) + 32f;
-            var accountCard = new Rect(right - accountWidth, card.y - 64f, accountWidth, 56f);
-            HudKit.Panel(accountCard, open ? HudKit.GoodBack : HudKit.InkSoft, 8);
-            HudKit.Label(new Rect(accountCard.x + 16f, accountCard.y + 8f, accountWidth - 32f, 22f), account, big, open ? HudKit.Cream : HudKit.CreamDim);
-            HudKit.Label(new Rect(accountCard.x + 16f, accountCard.y + 32f, accountWidth - 32f, 18f), note, small, HudKit.CreamDim);
+            bool account = bank != null && bank.State != null && bank.State.Account.IsOpen;
+            GUIStyle tag = HudKit.Text(16, true, true, TextAnchor.MiddleLeft);
+            GUIStyle value = HudKit.Text(22, true, false, TextAnchor.MiddleRight);
+            string cash = HudKit.Money(bag.Cash);
+            string balance = account ? HudKit.Money(bank.State.Account.Balance) : null;
+            float width = 96f + Mathf.Max(HudKit.Width(cash, value), account ? HudKit.Width(balance, value) : 0f) + 32f;
+            float rows = account ? 2f : 1f;
+            var card = new Rect(right - width, y - gap - rows * 34f - 8f, width, rows * 34f + 8f);
+            HudKit.Panel(card, HudKit.Card, 8);
+            HudKit.Label(new Rect(card.x + 16f, card.y + 4f, 90f, 34f), "EFECTIVO", tag, HudKit.CreamDim);
+            HudKit.Label(new Rect(card.x + 16f, card.y + 4f, width - 32f, 34f), cash, value, HudKit.Orange);
+            if (!account) return;
+            HudKit.Label(new Rect(card.x + 16f, card.y + 38f, 90f, 34f), "CUENTA", tag, HudKit.CreamDim);
+            HudKit.Label(new Rect(card.x + 16f, card.y + 38f, width - 32f, 34f), balance, value, HudKit.Cream);
         }
 
-        // ------------------------------------------------------------------ acción larga (abajo al centro)
+        // ------------------------------------------------------------------ la única barra de acción (abajo al centro)
 
         private void DrawLongAction()
         {
@@ -800,14 +884,13 @@ namespace Litoral.Client.Interface
             {
                 label = "EL CAJERO CUENTA LA PLATA…";
                 progress = bank.State.Withdrawing.Progress;
-                fill = HudKit.Green;
             }
             if (label == null) return;
-            const float width = 300f;
+            const float width = 340f;
             float x = (HudKit.W - width) / 2f;
-            float y = HudKit.H * 0.78f;
-            HudKit.Shadowed(new Rect(x - 100f, y, width + 200f, 20f), label, HudKit.Text(14, true, true, TextAnchor.UpperCenter), HudKit.Cream);
-            HudKit.Bar(new Rect(x, y + 24f, width, 8f), progress, fill, new Color32(20, 18, 24, 153));
+            float y = HudKit.H * 0.76f;
+            HudKit.Shadowed(new Rect(x - 100f, y, width + 200f, 22f), label, HudKit.Text(18, true, true, TextAnchor.UpperCenter), HudKit.Cream);
+            HudKit.Bar(new Rect(x, y + 28f, width, 10f), progress, fill, new Color32(20, 18, 24, 170));
         }
 
         private static string Clock(float seconds)
