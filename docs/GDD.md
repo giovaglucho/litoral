@@ -1,9 +1,9 @@
 # Documento de diseño — Litoral (nombre provisorio)
 
 Versión 2.0 · 2026-12-07 · Estado: **aprobado por el supervisor** (repaso completo en la sesión 6).
-Reemplaza a la 1.2. Criterio del supervisor: **fiel al género en estructura y mecánicas**, con identidad propia en nombres, textos, pantallas, números y arte (línea roja de `CLAUDE.md`). Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
+Reemplaza a la 1.2. Criterio del supervisor: **fiel al género en estructura y mecánicas**, con identidad propia en nombres, textos, pantallas y arte; los valores medidos del género se pueden adaptar (criterio de originalidad en `CLAUDE.md`). Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
 
-> Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. No se toma ningún nombre, número, texto, pantalla ni arte del juego de referencia del género.
+> Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. Del juego de referencia del género se adaptan ítems, cantidades y valores medidos; nunca se extraen sus assets ni su código (`CLAUDE.md`).
 
 **Cambios principales respecto de la 1.2:** escritorio (Windows) en vez de navegador; arte semirrealista; sin islas; refugio afuera de la ciudad y cárcel jugable de inicio; roles, golpes grandes, economía, vehículos y bases con las reglas del género; Prontuario en vez de Chapa; sin pesos/dólares, sin Alcaidía, sin comercio fachada, sin Terminal; grupo de 3 y bandas de hasta 12.
 
