@@ -264,6 +264,22 @@ window.LITORAL = {
           ],
           videos: [{ src: "g3-camara.mp4", pie: "La cámara en la calle, el Puente, el pasillo y adentro del kiosco." }],
         },
+        {
+          titulo: "Moverse, saltar y actuar",
+          estado: "hecho",
+          fecha: "2026-12-08",
+          texto: "El personaje se mueve con valores medidos del género: trota, corre solo hacia adelante, va más lento para atrás y agachado, y el salto tiene aterrizaje. Mientras abre una caja fuerte o rompe una vitrina se agacha, se arrodilla o golpea, y las acciones tienen tiempos nuevos. El vidrio de las vitrinas ahora estalla en pedazos. Al abrir cualquier mueble del golpe, lo que hay adentro aparece tapado y se va destapando de a uno, como en la basura, y la plata es un objeto más que se pasa a la mochila. Además hay pasos, golpe al aterrizar y vidrio roto con sonido, y una sirena más suave.",
+          fotos: [
+            { src: "g3-movimiento-hoja.jpg", pie: "Los valores del movimiento, antes y después." },
+            { src: "g3-revelado.jpg", pie: "La caja registradora recién abierta: lo de adentro se destapa de a uno." },
+            { src: "g3-efectivo.jpg", pie: "El efectivo llega a la mochila y se suma a la plata que llevás encima." },
+          ],
+          videos: [
+            { src: "g3-movimiento.mp4", pie: "Las pruebas de movimiento: trotar, correr, agacharse, saltar." },
+            { src: "g3-vidrio.mp4", pie: "La vitrina que estalla." },
+            { src: "g3-golpe.mp4", pie: "Un golpe al kiosco con el revelado de a uno en todos los muebles." },
+          ],
+        },
       ],
     },
     {

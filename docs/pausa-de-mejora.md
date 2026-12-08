@@ -122,5 +122,8 @@ Lo que ya está hecho en Litoral y quedó distinto del género, más lo chico qu
 ## MB.2 hecho y aprobado (sesión 15)
 Cámara nueva según lo medido, más la auditoría de todo el mapa (cámara, choques y pasos; `tools/auditar-mapa.ps1`); aprobado y en la web. Ver `docs/ESTADO.md`.
 
+## MB.3 hecho y aprobado (sesión 16)
+Movimiento con valores medidos, salto con aterrizaje, poses, tiempos nuevos, vidrio que estalla, revelado de a uno en todos los muebles, efectivo como objeto y sonidos (Kenney, CC0); aprobado y en la web. Ver `docs/ESTADO.md`.
+
 ## Orden acordado en la sesión 15
 Economía → cámara, movimiento y HUD (MB.2, MB.3, MB.4; de MB.1 solo falta teletransportarse y volar para probar) → Parador (H3.2). El kit y el arte (MB.5, MB.6) pasan a un hito propio de la hoja de ruta, después de grabar y analizar la partida del supervisor.

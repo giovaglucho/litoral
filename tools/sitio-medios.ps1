@@ -100,6 +100,13 @@ $lista = [ordered]@{
     'camara/foto-calle-arriba.png'            = 'g3-camara-arriba.jpg'
     'camara/foto-baranda.png'                 = 'g3-camara-baranda.jpg'
     'demo-camara.mp4'                         = 'g3-camara.mp4'
+    # Sesión 16: moverse, saltar y actuar (MB.3)
+    'movimiento/hoja.png'                     = 'g3-movimiento-hoja.jpg'
+    'demo-golpe.mp4@52.5'                     = 'g3-revelado.jpg'
+    'demo-golpe.mp4@58'                       = 'g3-efectivo.jpg'
+    'movimiento/despues.mp4'                  = 'g3-movimiento.mp4'
+    'vidrio.mp4'                              = 'g3-vidrio.mp4'
+    'demo-golpe.mp4@1'                        = 'g3-golpe.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
