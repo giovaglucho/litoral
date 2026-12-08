@@ -5,7 +5,7 @@ Reemplaza a la 2.0. Criterio del supervisor (sesión 13): **el contenido de Lito
 
 > Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. Del juego de referencia del género se adaptan ítems, cantidades y valores medidos; nunca se extraen sus assets ni su código (`CLAUDE.md`).
 
-**Cambios de la 3.0 respecto de la 2.0** (comparación con la wiki del género, sesión 13): temporada de 7 días; bandas de hasta 100; fama con venta +0/10/20/35/50 % y el solo arranca en 4; cuenta del banco con costo de apertura y cargada solo lavando; patrullero menos ágil que el auto del ladrón; sin reparación de equipo; producción igual al género (cultivo y laboratorio químico); asalto a bases con decodificadores y fusibles; escondite del Parador solo para plata; ruleta sin fichas; y lo que faltaba: rincones del Penal, primera misión guiada, llaves con nombre, objetos que se llenan robando, basura con plata, billete de lotería, mapa con capas, círculo de búsqueda, traer el auto, casillero de llaves y elevador, aguantadero de armas, diez distritos con lugares especiales y atajos, códex e invertir el mouse.
+**Cambios de la 3.0 respecto de la 2.0** (comparación con la wiki del género, sesión 13): temporada de 7 días; bandas de hasta 100; fama con venta +0/10/20/35/50 % y el solo arranca en 4; cuenta del banco con costo de apertura y cargada solo lavando; patrullero menos ágil que el auto del ladrón; sin reparación de equipo; producción igual al género (cultivo y laboratorio químico); asalto a bases con decodificadores y fusibles; escondite del Parador solo para plata; ruleta sin fichas; y lo que faltaba: rincones del Penal, primera misión guiada, llaves con nombre, objetos que se llenan robando, basura con plata, billete de lotería, mapa con capas y GPS, búsqueda en tres niveles (aviso, cerco en el Paso, captura), traer el auto, casillero de llaves y elevador, aguantadero de armas, diez distritos con lugares especiales y atajos, códex e invertir el mouse.
 
 **Cambios de la 2.0 respecto de la 1.2:** escritorio (Windows) en vez de navegador; arte semirrealista; sin islas; refugio afuera de la ciudad y cárcel jugable de inicio; roles, golpes grandes, economía, vehículos y bases con las reglas del género; Prontuario en vez de Chapa; sin pesos/dólares, sin Alcaidía, sin comercio fachada, sin Terminal; grupo de 3 y bandas de hasta 12.
 
@@ -106,7 +106,7 @@ Kiosco, almacén, farmacia, estación de servicio, joyería, locales de comida, 
 
 **Llaves con nombre**: cada llave dice qué abre y dónde. *Llave de caja fuerte* (la de una sucursal concreta, p. ej. la del bar de la peatonal), *llave de cuarto* (izquierdo o derecho de la estación de servicio, el reservado del club), *tarjeta* (depósito del casino-hotel, bóveda del museo, cuarto cerrado de la comisaría) y *tarjeta de golpe grande* (armería, bóveda de oro). Los cuartos cerrados pueden tener un gabinete, una caja fuerte con llave, cajas para el minitaladro o una **computadora** que carga el pendrive. Las llaves y tarjetas salen robando en otros lugares: un golpe chico da la llave del siguiente.
 
-**En la calle también hay**: **contenedores de basura con algo de plata**; **armas de arranque tiradas** por la Ciudad (nadie reaparece con arma). Objetos con **uso escondido** que valen más usados que vendidos: llaves, inhibidor, **billete de lotería** (se raspa y puede dar un premio grande).
+**En la calle también hay**: **contenedores de basura** (se revisan como vecino, sin alarma: basura de $ 10 que se apila, efectivo, anillos, paquetes que se abren, historietas, fichas, llaves y, casi nunca, una figurita dorada legendaria; cada casilla tarda 1,1 s en mostrarse); **armas de arranque tiradas** por la Ciudad (nadie reaparece con arma). Objetos con **uso escondido** que valen más usados que vendidos: llaves, inhibidor, **billete de lotería** (se raspa y puede dar un premio grande).
 
 **Reacción de la gente**: empleados con manos arriba, clientes al piso o corriendo, aviso de "golpe en curso" con el barrio (no la dirección).
 
@@ -144,7 +144,10 @@ El **inhibidor** (para el auto exhibido) se compra. Colocar el taladro pesado **
 ### Fama y pedido de captura
 - **Fama**: **5 niveles**. Sube mientras seguís de ladrón en la Ciudad. Da tres bonos: **venta de objetos** al reducidor (+0 / +10 / +20 / +35 / +50 % según el nivel), **venta de carga** al contrabandista y **chance de botín extra** al revisar muebles; los riesgos crecen con ella. **El que juega solo arranca en 4** (modo solo, difícil, con su ícono).
 - **Pedido de captura**: calavera de **3 niveles**; sube si matás vecinos. En el 3 (**más buscado**, calavera roja) toda la Ciudad ve dónde estás. Es distinto de la fama.
-- **Círculo de búsqueda**: tras un robo denunciado, el mapa marca una zona de actividad policial alrededor.
+- **La búsqueda** (sesión 14; no hay un círculo fijo en el mapa): la presión viene en tres niveles.
+  1. **Aviso y respuesta**: la denuncia llega por radio; van la patrulla más cercana y un refuerzo, que buscan donde te vieron. El ladrón ve en la tarjeta del golpe cuánto falta para que llegue la policía.
+  2. **Cerco en la salida**: tras la denuncia, un policía corta el Paso un rato (más adelante, patrulleros y bolardos). **Escapar de verdad es cruzar el Paso con vida o vender el botín**: ahí cuenta el golpe como escapado.
+  3. **Captura, rendición o coima** (ver §6).
 
 ### Eventos de la Ciudad
 Llegan como un **dato con reloj**, visible para todos: un cajero que se recarga con plata, un **aguantadero de armas cuya ubicación se filtra**, un blindado, una carga valiosa en el baúl de un auto. Todos corren al mismo lugar.
@@ -395,8 +398,9 @@ Disposición como la del género, para que la información esté siempre en el m
 - **Interacción**: menú chico al lado del objeto con 1–3 acciones. Las acciones largas muestran una barra y se cancelan al moverse o recibir daño (patrón Iniciar → Completar / Cancelar).
 - **Inventario en grilla**: mochila, muebles, baúl, escondite y compradores usan la misma grilla; ranuras de equipo al costado.
 - **Mapas**: Ciudad en 2D limpio con **capas** que se prenden y apagan (cajeros, playas, reducidores y contrabandistas, lugares con botín, cajas fuertes y cuartos cerrados) y **ficha por edificio** con lo que puede salir; Cordón con hexágonos.
+- **Mapa grande (M)**: lista de lugares con buscador, capas, ficha por lugar (qué es, qué puede salir, estado y distancia) y **GPS** con ruta por las calles que se ve en el mapa, el minimapa y el rumbo.
 - **Códex**: pantalla de ayuda con los **efectos activos** (modo solo, pedido de captura, etc.) y consejos.
-- **Opciones**: invertir el eje vertical del mouse.
+- **Opciones** (menú de Esc, sin pausa): invertir el eje vertical del mouse, sensibilidad, pasar objetos con un clic y tecla del barrido (G).
 - **Diálogos** con opciones, en voz rioplatense escrita.
 
 ---

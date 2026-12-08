@@ -27,7 +27,7 @@ namespace Litoral.Simulation.Inventory
             get
             {
                 int total = 0;
-                foreach (GridItem item in items) total += item.Item.Value;
+                foreach (GridItem item in items) total += item.Value;
                 return total;
             }
         }
@@ -69,24 +69,86 @@ namespace Litoral.Simulation.Inventory
         public bool CanPlace(LootItem item, int x, int y, bool rotated) =>
             Fits(rotated ? item.Height : item.Width, rotated ? item.Width : item.Height, x, y);
 
-        /// <summary>Pone el objeto en ese lugar; null si no entra.</summary>
-        public GridItem TryPlace(LootItem item, int x, int y, bool rotated)
+        /// <summary>Pone el objeto (o una pila de <paramref name="count"/>) en ese lugar; null si no entra.</summary>
+        public GridItem TryPlace(LootItem item, int x, int y, bool rotated, int count = 1)
         {
             if (!CanPlace(item, x, y, rotated)) return null;
-            var placed = new GridItem(item, x, y, rotated);
+            var placed = new GridItem(item, x, y, rotated, count < 1 ? 1 : (count > item.StackLimit ? item.StackLimit : count));
             items.Add(placed);
             return placed;
         }
 
-        /// <summary>Lo pone en el primer lugar libre (de arriba abajo, de izquierda a derecha; si no, girado).</summary>
+        /// <summary>
+        /// Lo pone en el primer lugar libre (de arriba abajo, de izquierda a derecha; si no, girado).
+        /// Si se apila y hay una pila igual con lugar, se suma a esa.
+        /// </summary>
         public GridItem TryAutoPlace(LootItem item)
         {
-            if (FindSpot(item.Width, item.Height, null, out int x, out int y)) return TryPlace(item, x, y, false);
+            foreach (GridItem stack in items)
+            {
+                if (!stack.CanStack(item)) continue;
+                stack.Count++;
+                return stack;
+            }
+            return PlaceNew(item, 1);
+        }
+
+        private GridItem PlaceNew(LootItem item, int count)
+        {
+            if (FindSpot(item.Width, item.Height, null, out int x, out int y)) return TryPlace(item, x, y, false, count);
             if (item.Width != item.Height && FindSpot(item.Height, item.Width, null, out x, out y))
             {
-                return TryPlace(item, x, y, true);
+                return TryPlace(item, x, y, true, count);
             }
             return null;
+        }
+
+        /// <summary>
+        /// Suma <paramref name="count"/> de ese objeto: primero a las pilas que tienen lugar, después en lugares libres.
+        /// Devuelve cuántos entraron.
+        /// </summary>
+        public int Add(LootItem item, int count)
+        {
+            int added = 0;
+            if (item.Stacks)
+            {
+                foreach (GridItem stack in items)
+                {
+                    if (added >= count) break;
+                    if (!stack.CanStack(item)) continue;
+                    int n = stack.Room < count - added ? stack.Room : count - added;
+                    stack.Count += n;
+                    added += n;
+                }
+            }
+            while (added < count)
+            {
+                int n = count - added < item.StackLimit ? count - added : item.StackLimit;
+                if (PlaceNew(item, n) == null) break;
+                added += n;
+            }
+            return added;
+        }
+
+        /// <summary>Saca <paramref name="count"/> de la pila (si quedan 0, el objeto se va de la grilla).</summary>
+        public void Take(GridItem item, int count)
+        {
+            if (!items.Contains(item) || count <= 0) return;
+            item.Count -= count;
+            if (item.Count <= 0) items.Remove(item);
+        }
+
+        /// <summary>
+        /// Cambia un objeto por otro en el mismo lugar (abrir un paquete). Si el nuevo no entra ahí, va al primer
+        /// lugar libre; si no entra en ningún lado, no cambia nada y devuelve null.
+        /// </summary>
+        public GridItem Replace(GridItem old, LootItem with)
+        {
+            if (!items.Contains(old)) return null;
+            items.Remove(old);
+            GridItem placed = TryPlace(with, old.X, old.Y, false) ?? TryPlace(with, old.X, old.Y, true) ?? PlaceNew(with, 1);
+            if (placed == null) items.Add(old);
+            return placed;
         }
 
         private bool FindSpot(int width, int height, GridItem ignore, out int x, out int y)
@@ -120,6 +182,15 @@ namespace Litoral.Simulation.Inventory
         public static bool TryMove(GridInventory from, GridItem item, GridInventory to, int x, int y, bool rotated)
         {
             if (from == null || to == null || item == null || !from.Contains(item)) return false;
+            // Soltado arriba de una pila del mismo objeto: se suma a esa.
+            GridItem under = to.ItemAt(x, y);
+            if (under != null && under != item && under.CanStack(item.Item))
+            {
+                int n = under.Room < item.Count ? under.Room : item.Count;
+                under.Count += n;
+                from.Take(item, n);
+                return true;
+            }
             int width = rotated ? item.Item.Height : item.Item.Width;
             int height = rotated ? item.Item.Width : item.Item.Height;
             if (!to.Fits(width, height, x, y, from == to ? item : null)) return false;
@@ -131,16 +202,19 @@ namespace Litoral.Simulation.Inventory
                 return true;
             }
             from.items.Remove(item);
-            to.items.Add(new GridItem(item.Item, x, y, rotated));
+            to.items.Add(new GridItem(item.Item, x, y, rotated, item.Count));
             return true;
         }
 
-        /// <summary>Pasa el objeto a otra grilla en el primer lugar libre (clic derecho).</summary>
+        /// <summary>
+        /// Pasa el objeto (la pila entera, o lo que entre) a otra grilla en el primer lugar libre (doble clic o barrido).
+        /// </summary>
         public static bool TryQuickMove(GridInventory from, GridItem item, GridInventory to)
         {
             if (from == null || to == null || item == null || from == to || !from.Contains(item)) return false;
-            if (to.TryAutoPlace(item.Item) == null) return false;
-            from.items.Remove(item);
+            int moved = to.Add(item.Item, item.Count);
+            if (moved == 0) return false;
+            from.Take(item, moved);
             return true;
         }
 

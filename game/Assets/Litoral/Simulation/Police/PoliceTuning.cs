@@ -33,5 +33,7 @@ namespace Litoral.Simulation.Police
         public float SprintSpeed;
         /// <summary>Si la patrulla persigue a cualquier ladrón que ve (true) o solo a quien tiene un golpe denunciado.</summary>
         public bool ChaseAnyRobber = true;
+        /// <summary>Cuánto dura el cerco: un policía corta el Paso después de una denuncia (segundos).</summary>
+        public float BlockadeSeconds = 180f;
     }
 }

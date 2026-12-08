@@ -82,6 +82,22 @@ namespace Litoral.Editor
             table.size = new Vector3(1.2f, 0.76f, 0.62f);
         }
 
+        public const string DumpsterFolder = "Assets/Litoral/Art/Propio/Ciudad/Contenedor";
+        public const string DumpsterPrefabPath = DumpsterFolder + "/Contenedor.prefab";
+
+        /// <summary>El contenedor de basura verde (GDD 3.0): el frente mira a -Z; una caja de colisión.</summary>
+        [MenuItem("Litoral/Importar contenedor de basura")]
+        public static GameObject ImportDumpster()
+        {
+            return Import(DumpsterFolder, "Contenedor", DumpsterPrefabPath, "Referencia", new Vector3(1f, 0f, 0f), root =>
+            {
+                var box = new GameObject("Colision").AddComponent<BoxCollider>();
+                box.transform.SetParent(root.transform, false);
+                box.center = new Vector3(0f, 0.68f, 0f);
+                box.size = new Vector3(1.7f, 1.36f, 1.12f);
+            });
+        }
+
         /// <summary>La esquina: en Unity, X = este y Z = norte (Blender X, Y). Todo estático y con colisiones.</summary>
         [MenuItem("Litoral/Importar esquina de la Ciudad")]
         public static GameObject ImportCorner()

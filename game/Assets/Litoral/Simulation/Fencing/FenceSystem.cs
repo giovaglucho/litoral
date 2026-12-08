@@ -85,14 +85,18 @@ namespace Litoral.Simulation.Fencing
         }
 
         /// <summary>Lo que paga por un objeto (redondeado a $ 100); <paramref name="factor"/> es la fama.</summary>
-        public static int PriceOf(LootItem item, FenceTuning tuning, float factor = 1f) =>
-            (int)MathF.Round(item.Value * tuning.PriceRate * factor / 100f) * 100;
+        public static int PriceOf(LootItem item, FenceTuning tuning, float factor = 1f)
+        {
+            // Redondeado a $ 100; lo barato (la basura, de a $ 10), a $ 1.
+            float price = item.Value * tuning.PriceRate * factor;
+            return item.Value >= 1000 ? (int)MathF.Round(price / 100f) * 100 : (int)MathF.Round(price);
+        }
 
         /// <summary>Lo que paga por todo lo ofrecido.</summary>
         public static int OfferValue(FenceState state, FenceTuning tuning)
         {
             int total = 0;
-            foreach (GridItem item in state.Offer.Items) total += PriceOf(item.Item, tuning, state.PriceFactor);
+            foreach (GridItem item in state.Offer.Items) total += PriceOf(item.Item, tuning, state.PriceFactor) * item.Count;
             return total;
         }
 

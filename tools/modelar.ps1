@@ -8,8 +8,10 @@
 #                               (usa las texturas de la esquina: generarla antes)
 #   modelar.ps1 -Que furgon  -> furgón del reducidor (H2.4) en game/Assets/Litoral/Art/Propio/Vehiculos/Furgon/,
 #                               fotos de control en builds/arte/furgon/
+#   modelar.ps1 -Que contenedor -> contenedor de basura verde en game/Assets/Litoral/Art/Propio/Ciudad/Contenedor/,
+#                               fotos de control en builds/arte/contenedor/
 param(
-    [ValidateSet('auto', 'esquina', 'personaje', 'barrio', 'furgon')] [string] $Que = 'auto'
+    [ValidateSet('auto', 'esquina', 'personaje', 'barrio', 'furgon', 'contenedor')] [string] $Que = 'auto'
 )
 . (Join-Path $PSScriptRoot 'blender-common.ps1')
 
@@ -21,6 +23,7 @@ switch ($Que) {
     'esquina' { Invoke-Blender -Script 'ciudad.py' -Arguments @($salida) }
     'barrio'  { Invoke-Blender -Script 'barrio.py' -Arguments @($salida) }
     'furgon'  { Invoke-Blender -Script 'furgon.py' -Arguments @($salida) }
+    'contenedor' { Invoke-Blender -Script 'contenedor.py' -Arguments @($salida) }
     'personaje' { Invoke-Blender -Script 'personaje.py' -Arguments @($salida) -ConComplementos }
 }
 

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 688a0e037d5e4b247bbb6e3e4c0cbecf, type: 3}
   m_Name: GolpesChicos
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Heists.HeistSettings
-  DataVersion: 3
+  DataVersion: 4
   BackpackWidth: 5
   BackpackHeight: 3
   InteractDistance: 1.3
@@ -36,12 +36,7 @@ MonoBehaviour:
   CustomerFreezeSeconds: 1.6
   AlarmCountdownSeconds: 15
   NeighborCallSeconds: 20
-  PoliceResponseSeconds: 25
-  OfficerSprintSpeed: 7.4
-  ArrestDistance: 1.4
-  ArrestSeconds: 1
   EscapeDistance: 60
-  LoseDistance: 25
   ReopenSeconds: 45
   Loot:
   - FixtureId: caja
@@ -58,14 +53,17 @@ MonoBehaviour:
       Value: 26000
       Width: 1
       Height: 2
+      Rarity: 1
     - Name: Celular usado
       Value: 26000
       Width: 1
       Height: 2
+      Rarity: 1
     - Name: "Auriculares inal\xE1mbricos"
       Value: 9500
       Width: 1
       Height: 1
+      Rarity: 0
   - FixtureId: vitrina-2
     Cash: 0
     GridWidth: 3
@@ -75,14 +73,17 @@ MonoBehaviour:
       Value: 34000
       Width: 1
       Height: 1
+      Rarity: 2
     - Name: "Encendedor de colecci\xF3n"
       Value: 7500
       Width: 1
       Height: 1
+      Rarity: 0
     - Name: "Encendedor de colecci\xF3n"
       Value: 7500
       Width: 1
       Height: 1
+      Rarity: 0
   - FixtureId: gabinete
     Cash: 6400
     GridWidth: 4
@@ -92,10 +93,12 @@ MonoBehaviour:
       Value: 64000
       Width: 3
       Height: 2
+      Rarity: 2
     - Name: Tarjetas de recarga
       Value: 18000
       Width: 2
       Height: 1
+      Rarity: 0
   - FixtureId: caja-fuerte
     Cash: 112000
     GridWidth: 3
@@ -106,15 +109,19 @@ MonoBehaviour:
     Value: 22000
     Width: 1
     Height: 1
+    Rarity: 1
   - Name: Perfume importado
     Value: 15000
     Width: 1
     Height: 1
+    Rarity: 1
   - Name: "Parlante port\xE1til"
     Value: 12000
     Width: 1
     Height: 1
+    Rarity: 0
   - Name: Tablet
     Value: 41000
     Width: 2
     Height: 1
+    Rarity: 2

@@ -33,6 +33,11 @@ namespace Litoral.Client.Police
         [Tooltip("s que tarda el aviso por radio (la fama lo acorta)")] public float RadioDelaySeconds;
         [Tooltip("m del lugar del aviso para dar por llegada a la patrulla")] public float ArrivalDistance;
 
+        [Header("Cerco (GDD 3.0)")]
+        [Tooltip("s que un policía corta el Paso después de una denuncia")] public float BlockadeSeconds = 180f;
+        [Tooltip("dónde se para el del cerco: la entrada de la Ciudad al Puente")] public Vector3 BlockadePoint = new Vector3(398f, 0f, 401f);
+        [Tooltip("esquina de la Avenida Costanera donde se sube al Puente")] public Vector3 BridgeFoot = new Vector3(372f, 0f, 401f);
+
         [Header("Calles (las pone el generador del barrio)")]
         [Tooltip("X de las calles que van de norte a sur")] public float[] StreetXs;
         [Tooltip("Z de las calles que van de este a oeste")] public float[] StreetZs;
@@ -55,6 +60,7 @@ namespace Litoral.Client.Police
             ArrivalDistance = ArrivalDistance,
             SprintSpeed = SprintSpeed,
             ChaseAnyRobber = ChaseAnyRobber,
+            BlockadeSeconds = BlockadeSeconds,
         };
     }
 }

@@ -108,6 +108,7 @@ namespace Litoral.Client.Fencing
             {
                 case FenceEvent.Sold:
                     clickSource.Play();
+                    heist.ConfirmEscape(true);
                     Say("VENDIDO", $"El reducidor dejó {Money(State.LastSale)} sobre la mesa: juntalos (mantené F).", true);
                     break;
                 case FenceEvent.Collected:

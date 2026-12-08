@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Litoral.Client.Barrio
 {
     /// <summary>
-    /// Captura del mouse en el barrio de prueba: clic para capturarlo, Esc para soltarlo;
+    /// Captura del mouse en el barrio de prueba: clic para capturarlo, Esc abre el menú (y lo suelta);
     /// con una ventana abierta (mochila, mueble, reducidor) queda suelto y el personaje quieto.
     /// Desde H2.8 la pantalla la dibuja <see cref="Litoral.Client.Interface.GameHud"/>.
     /// </summary>
@@ -37,8 +37,8 @@ namespace Litoral.Client.Barrio
                 keyboard.Active = true;
                 return;
             }
-            if (Input.GetKeyDown(KeyCode.Escape)) LockCursor(false);
-            else if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
+            // Esc abre el menú (Opciones/GameMenu), que cuenta como ventana abierta.
+            if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
             keyboard.Active = Cursor.lockState == CursorLockMode.Locked;
         }
 

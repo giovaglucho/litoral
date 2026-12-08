@@ -12,9 +12,12 @@ using Litoral.Client.Inventory;
 using Litoral.Client.Police;
 using Litoral.Client.Roles;
 using Litoral.Client.Robo;
+using Litoral.Client.Trash;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using Litoral.Client.Interface;
+using Litoral.Client.Map;
+using Litoral.Client.Options;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -46,7 +49,9 @@ namespace Litoral.Editor.Urp
             PoliceDataBuilder.GetOrCreate();
             CustodyDataBuilder.GetOrCreate();
             BankDataBuilder.GetOrCreate();
+            TrashDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
+            OwnArtImporter.ImportDumpster();
             GameObject characterPrefab = CharacterAssetsBuilder.Build();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Crear la escena descarga los assets sin usar: se cargan de nuevo después.
@@ -58,6 +63,7 @@ namespace Litoral.Editor.Urp
             var policeSettings = AssetDatabase.LoadAssetAtPath<PoliceSettings>(PoliceDataBuilder.AssetPath);
             var custodySettings = AssetDatabase.LoadAssetAtPath<CustodySettings>(CustodyDataBuilder.AssetPath);
             var bankSettings = AssetDatabase.LoadAssetAtPath<BankSettings>(BankDataBuilder.AssetPath);
+            var trashSettings = AssetDatabase.LoadAssetAtPath<TrashSettings>(TrashDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
             characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(characterPrefab));
             if (movement == null || neighborhoodPrefab == null || heistSettings == null) throw new System.InvalidOperationException("[Litoral] Faltan datos o el barrio");
@@ -146,7 +152,7 @@ namespace Litoral.Editor.Urp
             var heist = new GameObject("Golpe al kiosco").AddComponent<ShopHeistController>();
             // H2.7: rendición, esposado, parte y reaparición
             var custody = new GameObject("Custodia").AddComponent<CustodyController>();
-            Wire(heist, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles),
+            Wire(heist, ("monitor", monitor), ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles),
                 ("settings", heistSettings), ("movementSettings", movement), ("site", kiosk.Site), ("fame", fame), ("police", police),
                 ("panelLamp", kiosk.PanelLamp), ("panelLight", kiosk.PanelLight), ("serviceDoor", kiosk.ServiceDoor),
                 ("alarmSource", alarm), ("clickSource", click), ("crashSource", crash));
@@ -176,8 +182,19 @@ namespace Litoral.Editor.Urp
             WireArray(fence, "cashStacks", fenceParts.CashStacks);
             var fenceHud = new GameObject("Pantalla del reducidor").AddComponent<FenceHud>();
             Wire(fenceHud, ("fence", fence), ("player", character));
+            // GDD 3.0: contenedores de basura en la calle, junto al cordón (cualquiera los revisa)
+            Transform[] dumpsters = BuildDumpsters();
+            AudioSource trashClick = Sound("Clic de la basura", null, false, 1f, 10f);
+            trashClick.spatialBlend = 0f;
+            var trash = new GameObject("Basura (reglas)").AddComponent<TrashController>();
+            Wire(trash, ("runner", runner), ("player", character), ("keyboard", keyboard), ("heist", heist),
+                ("settings", trashSettings), ("clickSource", trashClick));
+            WireArray(trash, "bins", dumpsters);
+            var trashHud = new GameObject("Pantalla de la basura").AddComponent<TrashHud>();
+            Wire(trashHud, ("trash", trash));
+
             var inventory = new GameObject("Ventanas de inventario").AddComponent<InventoryUi>();
-            Wire(inventory, ("heist", heist), ("fence", fence), ("keyboard", keyboard));
+            Wire(inventory, ("heist", heist), ("fence", fence), ("keyboard", keyboard), ("trash", trash));
 
             // H3.1: el Banco Ribereño (interior modelado: ventanillas con empleados y cajeros en el vestíbulo)
             BankSceneBuilder.Parts bankParts = BankSceneBuilder.Build(neighborhood, characterPrefab, materials);
@@ -194,12 +211,26 @@ namespace Litoral.Editor.Urp
             Wire(bankDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("bank", bank),
                 ("monitor", monitor));
 
+            var gameMenu = new GameObject("Menu de Esc").AddComponent<GameMenu>();
+            // GDD 3.0: mapa grande (M) con lugares, capas, fichas y GPS
+            var bigMap = new GameObject("Mapa grande").AddComponent<BigMap>();
+            Wire(bigMap, ("player", character), ("keyboard", keyboard), ("neighborhood", neighborhood.transform), ("heist", heist),
+                ("heistSettings", heistSettings), ("fence", fence), ("bank", bank), ("police", police), ("streets", policeSettings),
+                ("trash", trash), ("trashSettings", trashSettings));
             var hud = new GameObject("Pantalla").AddComponent<NeighborhoodHud>();
             Wire(hud, ("keyboard", keyboard));
             // H2.8: la pantalla de juego según la maqueta (GDD §17)
             var gameHud = new GameObject("Pantalla de juego").AddComponent<GameHud>();
             Wire(gameHud, ("screen", hud), ("monitor", monitor), ("roles", roles), ("player", character), ("heist", heist),
-                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("bank", bank), ("streets", policeSettings));
+                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("bank", bank), ("trash", trash), ("streets", policeSettings));
+            // GDD 3.0: códex (K) con efectos y consejos
+            var codex = new GameObject("Codex").AddComponent<Litoral.Client.Codex.Codex>();
+            Wire(codex, ("keyboard", keyboard), ("roles", roles), ("monitor", monitor), ("fame", fame), ("heist", heist),
+                ("police", police), ("custody", custody));
+            var novedades = new GameObject("Demo de las novedades").AddComponent<Litoral.Client.Pruebas.NovedadesDemo>();
+            Wire(novedades, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("monitor", monitor),
+                ("heist", heist), ("police", police), ("trash", trash), ("inventory", inventory), ("menu", gameMenu), ("map", bigMap),
+                ("codex", codex));
             var custodyHud = new GameObject("Pantalla de la custodia").AddComponent<CustodyHud>();
             Wire(custodyHud, ("custody", custody), ("hud", hud));
             var policeHud = new GameObject("Pantalla de la policia").AddComponent<PoliceHud>();
@@ -314,6 +345,38 @@ namespace Litoral.Editor.Urp
             GameObject.Find("Kiosco (interior y golpe)").transform.TransformPoint(new Vector3(x, z, y));
 
         // ------------------------------------------------------------------ piezas
+
+        /// <summary>
+        /// Diez contenedores en lugares fijos, en la calzada junto al cordón y a lo largo de la calle (como en la
+        /// ciudad), lejos de las esquinas y de las puertas del kiosco y del banco. Calles: centros en 7,5 + 90·i.
+        /// </summary>
+        private static Transform[] BuildDumpsters()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.DumpsterPrefabPath);
+            var root = new GameObject("Contenedores de basura").transform;
+            const float curb = 3.95f; // del centro de la calle al costado del contenedor (calzada de 9 m)
+            (float x, float z, bool alongZ, float side)[] spots =
+            {
+                (97.5f, 35f, true, 1f), (187.5f, 125f, true, -1f), (277.5f, 215f, true, 1f), (7.5f, 305f, true, 1f),
+                (97.5f, 300f, true, -1f), (60f, 97.5f, false, -1f), (240f, 97.5f, false, 1f), (150f, 277.5f, false, -1f),
+                (330f, 277.5f, false, 1f), (240f, 7.5f, false, 1f),
+            };
+            var result = new Transform[spots.Length];
+            Physics.SyncTransforms();
+            for (int i = 0; i < spots.Length; i++)
+            {
+                (float x, float z, bool alongZ, float side) = spots[i];
+                Vector3 position = alongZ ? new Vector3(x + side * curb, 0f, z) : new Vector3(x, 0f, z + side * curb);
+                if (Physics.Raycast(position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 60f)) position.y = hit.point.y;
+                // El frente (donde se abre) mira a la calzada.
+                float yaw = alongZ ? (side > 0f ? 90f : -90f) : (side > 0f ? 0f : 180f);
+                var bin = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
+                bin.name = "Contenedor " + (i + 1);
+                bin.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+                result[i] = bin.transform;
+            }
+            return result;
+        }
 
         private static Transform Mark(GameObject root, string name)
         {

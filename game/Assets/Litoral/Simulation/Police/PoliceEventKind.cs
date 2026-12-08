@@ -18,5 +18,9 @@ namespace Litoral.Simulation.Police
         GaveUp,
         /// <summary>Lo esposaron.</summary>
         Arrested,
+        /// <summary>Cerco: un policía sale a cortar el Paso.</summary>
+        Blocking,
+        /// <summary>Se terminó el cerco.</summary>
+        BlockadeOver,
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Litoral.Client.Heists;
+using Litoral.Simulation.Inventory;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Golpes/GolpesChicos.asset";
 
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public static HeistSettings GetOrCreate()
         {
@@ -101,6 +102,15 @@ namespace Litoral.Editor
                     new HeistSettings.ItemData { Name = "Tablet", Value = 41000, Width = 2, Height = 1 },
                 };
             }
+            if (settings.DataVersion < 4)
+            {
+                // Versión 4 (GDD 3.0, contenedores de basura): rareza de cada objeto (color en la grilla y en el mapa).
+                foreach (HeistSettings.FixtureLoot loot in settings.Loot)
+                {
+                    foreach (HeistSettings.ItemData item in loot.Items) item.Rarity = RarityOf(item.Name);
+                }
+                foreach (HeistSettings.ItemData item in settings.BonusItems) item.Rarity = RarityOf(item.Name);
+            }
             settings.DataVersion = CurrentVersion;
             if (!save) return;
             EditorUtility.SetDirty(settings);
@@ -117,6 +127,24 @@ namespace Litoral.Editor
                 case "Tarjetas de recarga": return (2, 1);
                 case "Notebook": return (3, 2);
                 default: return (1, 1);
+            }
+        }
+
+        /// <summary>Rareza de cada objeto conocido: común gris, poco común verde, raro violeta, legendario amarillo.</summary>
+        public static ItemRarity RarityOf(string name)
+        {
+            switch (name)
+            {
+                case "Celular usado":
+                case "Cadenita de oro":
+                case "Perfume importado":
+                    return ItemRarity.Uncommon;
+                case "Reloj de pulsera":
+                case "Notebook":
+                case "Tablet":
+                    return ItemRarity.Rare;
+                default:
+                    return ItemRarity.Common;
             }
         }
 

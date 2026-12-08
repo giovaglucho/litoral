@@ -17,6 +17,9 @@ namespace Litoral.Client.Heists
             [Tooltip("$")] public int Value;
             [Tooltip("celdas de ancho en la grilla")] public int Width = 1;
             [Tooltip("celdas de alto en la grilla")] public int Height = 1;
+            [Tooltip("color en la grilla y en el mapa")] public ItemRarity Rarity;
+
+            public LootItem ToItem() => new LootItem(Name, Value, Width, Height, Rarity);
         }
 
         [Serializable]
@@ -108,7 +111,7 @@ namespace Litoral.Client.Heists
                 contents.Cash += entry.Cash;
                 foreach (ItemData item in entry.Items)
                 {
-                    contents.Items.Add(new LootItem(item.Name, item.Value, item.Width, item.Height));
+                    contents.Items.Add(item.ToItem());
                 }
             }
             return contents;

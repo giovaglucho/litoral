@@ -14,5 +14,7 @@ namespace Litoral.Simulation.Police
         Search,
         /// <summary>Vuelve a la comisaría (sobraba gente en la calle).</summary>
         Return,
+        /// <summary>Cerco (GDD 3.0): corta el Paso un rato y mira hacia la Ciudad; si ve al ladrón, lo persigue.</summary>
+        Block,
     }
 }

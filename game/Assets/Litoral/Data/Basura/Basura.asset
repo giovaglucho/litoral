@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b044b206a905c274c964a619aab58ad3, type: 3}
+  m_Name: Basura
+  m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Trash.TrashSettings
+  InteractDistance: 2.2
+  CloseDistance: 3
+  RevealSeconds: 1.1
+  RefillSeconds: 600
+  MinItems: 1
+  MaxItems: 3
+  GridWidth: 5
+  GridHeight: 3
+  Loot:
+  - Name: Basura
+    Kind: 0
+    Weight: 60
+    MinValue: 10
+    MaxValue: 10
+    Width: 2
+    Height: 1
+    Rarity: 0
+    StackLimit: 50
+    MinCount: 3
+    MaxCount: 15
+  - Name: Efectivo
+    Kind: 1
+    Weight: 18
+    MinValue: 300
+    MaxValue: 1500
+    Width: 1
+    Height: 1
+    Rarity: 0
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: Anillo
+    Kind: 0
+    Weight: 8
+    MinValue: 4000
+    MaxValue: 4000
+    Width: 1
+    Height: 1
+    Rarity: 1
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: Paquete
+    Kind: 2
+    Weight: 8
+    MinValue: 0
+    MaxValue: 0
+    Width: 1
+    Height: 1
+    Rarity: 1
+    StackLimit: 5
+    MinCount: 1
+    MaxCount: 1
+  - Name: Historieta
+    Kind: 0
+    Weight: 5
+    MinValue: 6000
+    MaxValue: 6000
+    Width: 1
+    Height: 2
+    Rarity: 2
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: Figurita dorada
+    Kind: 0
+    Weight: 0.4
+    MinValue: 80000
+    MaxValue: 80000
+    Width: 1
+    Height: 1
+    Rarity: 3
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  PackageContents:
+  - Name: "Auriculares inal\xE1mbricos"
+    Kind: 0
+    Weight: 30
+    MinValue: 9500
+    MaxValue: 9500
+    Width: 1
+    Height: 1
+    Rarity: 0
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: "Parlante port\xE1til"
+    Kind: 0
+    Weight: 25
+    MinValue: 12000
+    MaxValue: 12000
+    Width: 1
+    Height: 1
+    Rarity: 0
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: Perfume importado
+    Kind: 0
+    Weight: 20
+    MinValue: 15000
+    MaxValue: 15000
+    Width: 1
+    Height: 1
+    Rarity: 1
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: Cadenita de oro
+    Kind: 0
+    Weight: 12
+    MinValue: 22000
+    MaxValue: 22000
+    Width: 1
+    Height: 1
+    Rarity: 1
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: Celular usado
+    Kind: 0
+    Weight: 8
+    MinValue: 26000
+    MaxValue: 26000
+    Width: 1
+    Height: 2
+    Rarity: 1
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1
+  - Name: Reloj de pulsera
+    Kind: 0
+    Weight: 5
+    MinValue: 34000
+    MaxValue: 34000
+    Width: 1
+    Height: 1
+    Rarity: 2
+    StackLimit: 1
+    MinCount: 1
+    MaxCount: 1

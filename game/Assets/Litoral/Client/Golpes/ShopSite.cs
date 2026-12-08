@@ -80,7 +80,7 @@ namespace Litoral.Client.Heists
             }
             foreach (HeistSettings.ItemData item in settings.BonusItems)
             {
-                layout.BonusItems.Add(new Simulation.Inventory.LootItem(item.Name, item.Value, item.Width, item.Height));
+                layout.BonusItems.Add(item.ToItem());
             }
             foreach (Person person in Employees)
             {

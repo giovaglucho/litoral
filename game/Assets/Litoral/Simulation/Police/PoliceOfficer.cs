@@ -22,6 +22,8 @@ namespace Litoral.Simulation.Police
         /// <summary>Salió de la comisaría por un aviso: cuando termina, vuelve.</summary>
         public bool Extra;
         public bool ReachedSearchPoint;
+        /// <summary>Es el del cerco: si deja de perseguir y el cerco sigue, vuelve a cortar el Paso.</summary>
+        public bool Blockade;
 
         // Camino por las calles
         internal readonly List<int> Path = new List<int>();

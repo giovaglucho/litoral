@@ -62,6 +62,12 @@ namespace Litoral.Client.Police
             officerTuning.SprintSpeed = settings.SprintSpeed;
             int seed = int.TryParse(CommandLine.Get("-semilla-policia"), out int fixedSeed) ? fixedSeed : System.Environment.TickCount;
             StreetGraph streets = StreetGraph.Grid(settings.StreetXs, settings.StreetZs, 0f);
+            // La subida al Puente (para ir a cortar el Paso por las calles): de la esquina de la Costanera al Puente.
+            int corner = streets.Nearest(settings.BridgeFoot.ToSimulation());
+            int foot = streets.Add(settings.BridgeFoot.ToSimulation());
+            int block = streets.Add(settings.BlockadePoint.ToSimulation());
+            streets.Link(corner, foot);
+            streets.Link(foot, block);
             world = new PoliceWorld(streets, new UnitySightLine());
             int count = Mathf.Min(officers.Length, officerBodies.Length);
             Force = new PoliceForce(count, station.position.ToSimulation(), seed);
@@ -89,7 +95,32 @@ namespace Litoral.Client.Police
 
         /// <summary>Un golpe fue denunciado: la policía va al lugar.</summary>
         public void Report(Litoral.Simulation.Mathematics.Vec3 where) =>
-            PoliceSystem.Report(Force, where, world, tuning, fame.PoliceResponseFactor);
+            PoliceSystem.Report(Force, where, world, tuning, fame.PoliceResponseFactor, settings.BlockadePoint.ToSimulation());
+
+        /// <summary>Demo grabada: pone al del cerco directamente en el Paso (sin esperar que llegue corriendo).</summary>
+        public void DemoPlaceBlocker()
+        {
+            int i = Blocker;
+            if (i < 0) return;
+            Vector3 p = settings.BlockadePoint;
+            if (Physics.Raycast(p + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 60f)) p.y = hit.point.y + 0.05f;
+            Force.Officers[i].Body.Position = p.ToSimulation();
+            Force.Officers[i].Body.Velocity = Litoral.Simulation.Mathematics.Vec3.Zero;
+            ((UnityCharacterCollision)collisions[i]).Teleport(p);
+            officers[i].Snap();
+            officers[i].AfterTick(Force.Officers[i].Body);
+        }
+
+        /// <summary>El del cerco (o -1).</summary>
+        public int Blocker
+        {
+            get
+            {
+                if (Force == null || !Force.BlockadeActive) return -1;
+                for (int i = 0; i < Force.Officers.Length; i++) if (Force.Officers[i].Blockade && Force.Officers[i].OnDuty) return i;
+                return -1;
+            }
+        }
 
         public void CloseIncident() => PoliceSystem.CloseIncident(Force);
 
@@ -138,6 +169,12 @@ namespace Litoral.Client.Police
                     break;
                 case PoliceEventKind.Arrested:
                     Arrest();
+                    break;
+                case PoliceEventKind.Blocking:
+                    Say("CERCO EN EL PASO", $"Un policía va a cortar el Paso por {Mathf.RoundToInt(tuning.BlockadeSeconds / 60f)} minutos. El golpe cuenta cuando lo cruzás con vida o vendés lo robado.", false);
+                    break;
+                case PoliceEventKind.BlockadeOver:
+                    Say("SE LEVANTÓ EL CERCO", "El policía dejó el Paso: podés cruzar.", true);
                     break;
             }
         }

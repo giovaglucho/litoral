@@ -31,14 +31,78 @@ namespace Litoral.Simulation.Police
         /// Un golpe fue denunciado en <paramref name="position"/>. El aviso llega por radio después de un rato
         /// (más corto con más fama): ahí va la patrulla más cercana y sale un refuerzo de la comisaría.
         /// </summary>
-        public static void Report(PoliceForce force, Vec3 position, PoliceWorld world, PoliceTuning tuning, float delayFactor)
+        public static void Report(PoliceForce force, Vec3 position, PoliceWorld world, PoliceTuning tuning, float delayFactor,
+            Vec3? blockade = null)
         {
+            if (blockade.HasValue && tuning.BlockadeSeconds > 0f)
+            {
+                force.BlockadePoint = blockade.Value;
+                force.BlockadeRequested = true;
+            }
             force.IncidentOpen = true;
             force.IncidentReached = false;
             force.IncidentPosition = position;
             force.IncidentDelay = tuning.RadioDelaySeconds * (delayFactor > 0f ? delayFactor : 1f);
             force.RobberWanted = true;
             force.Eta = force.IncidentDelay + EstimateTravel(force, position, world, tuning);
+        }
+
+        /// <summary>
+        /// Cerco (GDD 3.0): después de una denuncia, un policía sale a cortar el Paso un rato. Se escapa cruzando el
+        /// Paso con vida (o vendiendo lo robado). Si ya hay cerco, se renueva el tiempo.
+        /// </summary>
+        public static void StartBlockade(PoliceForce force, Vec3 point, PoliceWorld world, PoliceTuning tuning)
+        {
+            force.BlockadePoint = point;
+            force.BlockadeTimer = tuning.BlockadeSeconds;
+            Vec3 toCity = force.Station - point;
+            force.BlockadeYaw = Angles.HeadingOf(toCity.X, toCity.Z);
+            foreach (PoliceOfficer officer in force.Officers) if (officer.Blockade && officer.OnDuty) return;
+            int index = FreeOfficer(force);
+            if (index >= 0)
+            {
+                StartPatrol(force, index, force.Station, world.Streets.Nearest(force.Station));
+                force.Officers[index].Extra = true;
+            }
+            else
+            {
+                // Nadie libre: va el que patrulla más cerca del Paso.
+                float best = float.PositiveInfinity;
+                for (int i = 0; i < force.Officers.Length; i++)
+                {
+                    PoliceOfficer o = force.Officers[i];
+                    if (o.Mode != OfficerMode.Patrol) continue;
+                    float d = (o.Body.Position - point).HorizontalLength;
+                    if (d < best)
+                    {
+                        best = d;
+                        index = i;
+                    }
+                }
+                if (index < 0) return;
+            }
+            PoliceOfficer chosen = force.Officers[index];
+            chosen.Blockade = true;
+            chosen.Mode = OfficerMode.Block;
+            chosen.Goal = point;
+            chosen.Path.Clear();
+            force.Events.Add(new PoliceEvent(PoliceEventKind.Blocking, index));
+        }
+
+        private static void UpdateBlockade(PoliceForce force, PoliceWorld world, float deltaTime)
+        {
+            if (force.BlockadeTimer <= 0f) return;
+            force.BlockadeTimer -= deltaTime;
+            if (force.BlockadeTimer > 0f) return;
+            force.BlockadeTimer = 0f;
+            for (int i = 0; i < force.Officers.Length; i++)
+            {
+                PoliceOfficer officer = force.Officers[i];
+                if (!officer.Blockade) continue;
+                officer.Blockade = false;
+                if (officer.Mode == OfficerMode.Block) EndHunt(force, i, world);
+            }
+            force.Events.Add(new PoliceEvent(PoliceEventKind.BlockadeOver));
         }
 
         /// <summary>Se terminó el golpe (escape o arresto) o el ladrón dejó de serlo: nadie lo busca por ese aviso.</summary>
@@ -63,7 +127,13 @@ namespace Litoral.Simulation.Police
             }
 
             KeepPatrolsOnTheStreet(force, world, tuning, fameLevel);
+            if (force.BlockadeRequested)
+            {
+                force.BlockadeRequested = false;
+                StartBlockade(force, force.BlockadePoint, world, tuning);
+            }
             UpdateIncident(force, world, tuning, deltaTime);
+            UpdateBlockade(force, world, deltaTime);
 
             bool wasHunting = force.Hunting;
             bool wasChasing = force.AnyChasing;
@@ -72,7 +142,7 @@ namespace Litoral.Simulation.Police
                 PoliceOfficer officer = force.Officers[i];
                 if (!officer.OnDuty) continue;
                 Think(force, i, robber, isRobber, world, tuning, deltaTime);
-                CharacterInput order = Steer(officer, world, tuning, deltaTime);
+                CharacterInput order = Steer(officer, world, tuning, deltaTime, force.BlockadeYaw);
                 CharacterMovementSystem.Tick(officer.Body, order, officerTuning, bodies[i], deltaTime);
                 if (officer.Mode == OfficerMode.Return && Near(officer.Body.Position, force.Station, 2.5f))
                 {
@@ -122,7 +192,7 @@ namespace Litoral.Simulation.Police
             int onStreet = 0;
             foreach (PoliceOfficer officer in force.Officers)
             {
-                if (officer.OnDuty && officer.Mode != OfficerMode.Return && !officer.Extra) onStreet++;
+                if (officer.OnDuty && officer.Mode != OfficerMode.Return && !officer.Extra && !officer.Blockade) onStreet++;
             }
             // Faltan: sale uno de la comisaría.
             if (onStreet < wanted)
@@ -279,8 +349,11 @@ namespace Litoral.Simulation.Police
         {
             PoliceOfficer officer = force.Officers[index];
             bool target = isRobber && (tuning.ChaseAnyRobber || force.RobberWanted);
-            bool alert = officer.Mode == OfficerMode.Chase || officer.Mode == OfficerMode.Respond || officer.Mode == OfficerMode.Search;
-            officer.SeesRobber = target && Sees(officer, robber, world, tuning, wideOpen: officer.Mode == OfficerMode.Chase);
+            bool alert = officer.Mode == OfficerMode.Chase || officer.Mode == OfficerMode.Respond || officer.Mode == OfficerMode.Search
+                || officer.Mode == OfficerMode.Block;
+            // El del cerco está atento a todo lo que se acerca al Paso (se lo esquiva agachado o sin línea de vista).
+            officer.SeesRobber = target && Sees(officer, robber, world, tuning,
+                wideOpen: officer.Mode == OfficerMode.Chase || officer.Mode == OfficerMode.Block);
 
             if (officer.SeesRobber)
             {
@@ -333,6 +406,9 @@ namespace Litoral.Simulation.Police
                 case OfficerMode.Return:
                     officer.Goal = force.Station;
                     break;
+                case OfficerMode.Block:
+                    officer.Goal = force.BlockadePoint;
+                    break;
             }
         }
 
@@ -383,6 +459,14 @@ namespace Litoral.Simulation.Police
             PoliceOfficer officer = force.Officers[index];
             officer.NoticeProgress = 0f;
             officer.Path.Clear();
+            if (officer.Blockade && force.BlockadeActive)
+            {
+                // Lo perdió: vuelve a cortar el Paso mientras dure el cerco.
+                officer.Mode = OfficerMode.Block;
+                officer.Goal = force.BlockadePoint;
+                return;
+            }
+            officer.Blockade = false;
             if (officer.Extra)
             {
                 SendBack(officer);
@@ -462,11 +546,18 @@ namespace Litoral.Simulation.Police
 
         // ------------------------------------------------------------------ cómo se mueve
 
-        private static CharacterInput Steer(PoliceOfficer officer, PoliceWorld world, PoliceTuning tuning, float deltaTime)
+        private static CharacterInput Steer(PoliceOfficer officer, PoliceWorld world, PoliceTuning tuning, float deltaTime, float blockadeYaw = 0f)
         {
             CharacterState body = officer.Body;
             bool run = officer.Mode == OfficerMode.Chase || officer.Mode == OfficerMode.Respond ||
                        (officer.Mode == OfficerMode.Search && !officer.ReachedSearchPoint);
+
+            // Cortando el Paso: parado, mirando hacia la Ciudad.
+            if (officer.Mode == OfficerMode.Block && Near(body.Position, officer.Goal, 1.5f))
+            {
+                return new CharacterInput { LookYaw = blockadeYaw };
+            }
+            if (officer.Mode == OfficerMode.Block) run = true;
 
             // Buscando en el lugar: mira alrededor.
             if (officer.Mode == OfficerMode.Search && officer.ReachedSearchPoint)

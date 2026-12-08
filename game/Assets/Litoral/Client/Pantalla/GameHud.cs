@@ -46,6 +46,7 @@ namespace Litoral.Client.Interface
         [SerializeField] private PoliceController police;
         [SerializeField] private CustodyController custody;
         [SerializeField] private Litoral.Client.Banking.BankController bank;
+        [SerializeField] private Litoral.Client.Trash.TrashController trash;
         [Tooltip("Centro de cada calle (los mismos datos que usa la policía)")]
         [SerializeField] private PoliceSettings streets;
         [Header("Mapa: la costa (ver tools/blender/barrio_modelo.py)")]
@@ -113,6 +114,9 @@ namespace Litoral.Client.Interface
             if (police != null) Consider(police.MessageTitle, police.MessageText, police.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, police.MessageTime);
             if (fame != null) Consider(fame.MessageTitle, fame.MessageText, HudKit.FameBack, fame.MessageTime);
             if (bank != null) Consider(bank.MessageTitle, bank.MessageText, bank.MessageAsk ? HudKit.InkSolid : bank.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, bank.MessageTime);
+            var map = Litoral.Client.Map.BigMap.Instance;
+            if (map != null) Consider(map.MessageTitle, map.MessageText, new Color32(70, 46, 112, 235), map.MessageTime);
+            if (trash != null) Consider(trash.MessageTitle, trash.MessageText, HudKit.GoodBack, trash.MessageTime);
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood ? HudKit.GoodBack : HudKit.AlarmRed, custody.MessageTime);
         }
 
@@ -206,8 +210,17 @@ namespace Litoral.Client.Interface
             else if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.Dispatched)
             {
                 if (firstEta < 0f) firstEta = Mathf.Max(state.PoliceEta, 1f);
-                text = state.PoliceEta < 1f ? "ALARMA · LA POLICÍA ESTÁ LLEGANDO" : $"ALARMA · LA POLICÍA LLEGA EN {Clock(state.PoliceEta)}";
+                text = state.PoliceEta < 1f ? "DENUNCIADO · LA POLICÍA ESTÁ LLEGANDO" : $"DENUNCIADO · LA POLICÍA LLEGA EN {Clock(state.PoliceEta)}";
                 progress = 1f - Mathf.Clamp01(state.PoliceEta / firstEta);
+            }
+            else if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.OnScene)
+            {
+                text = "LA POLICÍA ESTÁ EN EL LOCAL";
+            }
+            else if (force != null && force.BlockadeActive && monitor.InCity && (heist.EscapePending || (roles.Role != null && roles.Role.IsRobber)))
+            {
+                text = $"CERCO · UN POLICÍA CORTA EL PASO · {Clock(force.BlockadeTimer)}";
+                back = new Color32(170, 92, 20, 230);
             }
             else if (state != null && state.Outcome == HeistOutcome.InProgress && state.Alarm == AlarmState.Countdown)
             {
@@ -261,6 +274,9 @@ namespace Litoral.Client.Interface
             World(me, k, riverWest, 3000f, -400f, 800f, new Color32(111, 163, 199, 255));
             World(me, k, parkWest, 3000f, bridgeZ.x, bridgeZ.y, new Color32(201, 198, 192, 255));
 
+            // La ruta del GPS (violeta), debajo de las marcas
+            Litoral.Client.Map.BigMap.DrawGpsLine(new Rect(0f, 0f, MapSize, MapSize), w => MapPoint(me, k, w.x, w.z), 4f);
+
             // Marcas: el kiosco, el reducidor, la policía y vos
             if (heist != null && heist.State != null)
             {
@@ -276,8 +292,9 @@ namespace Litoral.Client.Interface
                     PoliceOfficer officer = police.Force.Officers[i];
                     if (!officer.OnDuty) continue;
                     bool hunting = officer.Mode == OfficerMode.Chase || officer.Mode == OfficerMode.Search || officer.Mode == OfficerMode.Respond;
-                    Marker(me, k, police.Officers[i].transform.position, hunting ? 14f : 11f,
-                        hunting ? HudKit.Red : HudKit.Blue, null, 7, border: true, clampToEdge: hunting);
+                    bool blocking = officer.Mode == OfficerMode.Block;
+                    Marker(me, k, police.Officers[i].transform.position, hunting || blocking ? 14f : 11f,
+                        hunting ? HudKit.Red : blocking ? HudKit.Orange : HudKit.Blue, null, 7, border: true, clampToEdge: hunting || blocking);
                 }
             }
             DrawArrow(new Vector2(MapSize / 2f, MapSize / 2f), player.State.FacingYaw, 26f);
@@ -379,6 +396,15 @@ namespace Litoral.Client.Interface
 
         // ------------------------------------------------------------------ rumbo
 
+        /// <summary>Una marca en el rumbo con fondo propio, para que no se pise con la letra que tiene abajo.</summary>
+        private static void CompassMark(Rect bar, float x, string label, float width, GUIStyle style, Color color)
+        {
+            x = Mathf.Clamp(x, bar.x + width / 2f + 4f, bar.xMax - width / 2f - 4f);
+            var pill = new Rect(x - width / 2f, bar.y + 4f, width, bar.height - 8f);
+            HudKit.Panel(pill, new Color32(20, 18, 24, 235), 14);
+            HudKit.Label(pill, label, style, color);
+        }
+
         private void DrawCompass()
         {
             if (view == null) return;
@@ -397,6 +423,20 @@ namespace Litoral.Client.Interface
                 Color color = names[i].Length == 1 ? HudKit.Cream : HudKit.CreamDim;
                 HudKit.Label(new Rect(x - 20f, rect.y, 40f, rect.height), names[i], style, color);
             }
+            // Con el GPS prendido, el rumbo marca por dónde sigue la ruta (violeta) y cuánto falta por la calle.
+            var route = Litoral.Client.Map.BigMap.Route;
+            if (route.Active && route.Points.Count > 1)
+            {
+                Vector3 me = player.transform.position;
+                int next = 1;
+                while (next < route.Points.Count - 1 && new Vector2(route.Points[next].X - me.x, route.Points[next].Z - me.z).magnitude < 6f) next++;
+                Vector3 toward = new Vector3(route.Points[next].X, 0f, route.Points[next].Z);
+                float heading = Mathf.Atan2(toward.x - me.x, toward.z - me.z) * Mathf.Rad2Deg;
+                float delta = Mathf.Clamp(Mathf.DeltaAngle(yaw, heading), -range, range);
+                float x = rect.center.x + delta / range * (width / 2f - 30f);
+                CompassMark(rect, x, $"▼ GPS {route.Length:0} m", 120f, style, Litoral.Client.Map.BigMap.Violet);
+                return;
+            }
             // El objetivo: dónde queda y a cuántos metros
             if (Target(out Vector3 target, out _))
             {
@@ -406,7 +446,7 @@ namespace Litoral.Client.Interface
                 float x = rect.center.x + delta / range * (width / 2f - 30f);
                 float meters = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(target.x, target.z));
                 string label = $"▼ {meters:0} m";
-                HudKit.Label(new Rect(x - 50f, rect.y, 100f, rect.height), label, style, HudKit.Orange);
+                CompassMark(rect, x, label, 90f, style, HudKit.Orange);
             }
         }
 
@@ -452,7 +492,7 @@ namespace Litoral.Client.Interface
                     if (state.Outcome != HeistOutcome.InProgress)
                     {
                         y = Card(x, y + 10f, width, $"{shop} · CERRADO", HudKit.Sky, Clock(Mathf.Max(0f, state.ReopenTimer)),
-                            state.Outcome == HeistOutcome.Escaped ? "Te escapaste. Vuelve a abrir cuando te alejes." : "Te arrestaron. Vuelve a abrir cuando te alejes.", null);
+                            state.Outcome == HeistOutcome.Escaped ? "Te fuiste con lo robado. Vuelve a abrir cuando te alejes." : "Te arrestaron. Vuelve a abrir cuando te alejes.", null);
                     }
                     else
                     {
@@ -482,6 +522,10 @@ namespace Litoral.Client.Interface
                 return "Te rendiste: esperá a que te esposen o bajá las manos (X) y corré.";
             if (force != null && force.AnyChasing) return "Cortá la línea de vista: doblá una esquina, metete en algún lado o agachate.";
             if (force != null && force.Hunting) return "Alejate sin que te vean: te buscan donde te vieron por última vez.";
+            if (heist != null && heist.EscapePending)
+                return force != null && force.BlockadeActive
+                    ? "Un policía corta el Paso: esperá que se levante el cerco, pasalo sin que te vea o vendele al reducidor."
+                    : "Cruzá el Paso con vida o vendele lo robado al reducidor para que el golpe cuente.";
             bool robber = roles.Role != null && roles.Role.IsRobber;
             HeistState state = heist != null ? heist.State : null;
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || heist.Bag.Grid.IsEmpty))
@@ -578,7 +622,7 @@ namespace Litoral.Client.Interface
                 "P (mantener, quieto) pasamontañas · X (mantener) rendirse",
                 "E / F (mantener, quieto) acciones junto al objeto",
                 "Tab mochila · el reducidor atiende en un furgón",
-                unlocked ? "Clic en la pantalla para jugar" : "Esc soltar el mouse · F1 robo · F4 volver al barrio · H ocultar",
+                unlocked ? "Clic en la pantalla para jugar" : "Esc menú y opciones · F1 robo · F4 volver al barrio · H ocultar",
             };
             GUIStyle style = HudKit.Text(14, false, false);
             float height = 40f + lines.Length * 21f + (unlocked ? 40f : 0f);

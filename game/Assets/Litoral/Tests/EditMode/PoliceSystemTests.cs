@@ -200,6 +200,46 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
+        public void Report_WithBlockade_AnOfficerGoesToCutThePass_ThenLeaves()
+        {
+            tuning.BlockadeSeconds = 45f;
+            isRobber = false; // un vecino: nadie lo persigue, se ve solo el cerco
+            Run(0.5f);
+            var pass = new Vec3(100f, 0f, 0f);
+            PoliceSystem.Report(force, new Vec3(50f, 0f, 50f), world, tuning, 1f, pass);
+            Run(0.2f);
+            Assert.IsTrue(force.BlockadeActive);
+            Assert.Contains(PoliceEventKind.Blocking, seen);
+            PoliceOfficer blocker = System.Array.Find(force.Officers, o => o.Mode == OfficerMode.Block);
+            Assert.IsNotNull(blocker);
+            Run(34f);
+            Assert.Less((blocker.Body.Position - pass).HorizontalLength, 2.5f, "llegó al Paso");
+            Run(12f);
+            Assert.IsFalse(force.BlockadeActive);
+            Assert.Contains(PoliceEventKind.BlockadeOver, seen);
+            Assert.AreNotEqual(OfficerMode.Block, blocker.Mode);
+        }
+
+        [Test]
+        public void Blockade_SeesTheRobberComing_AndChasesAtOnce()
+        {
+            tuning.BlockadeSeconds = 60f;
+            Run(0.2f);
+            var pass = new Vec3(100f, 0f, 0f);
+            robber.Position = new Vec3(100f, 0f, 100f);
+            isRobber = false;
+            PoliceSystem.Report(force, new Vec3(50f, 0f, 50f), world, tuning, 1f, pass);
+            Run(36f);
+            PoliceOfficer blocker = System.Array.Find(force.Officers, o => o.Blockade);
+            Assert.AreEqual(OfficerMode.Block, blocker.Mode);
+            // El ladrón baja por la calle de X = 100 hacia el Paso: lo ve y lo persigue.
+            isRobber = true;
+            robber.Position = new Vec3(100f, 0f, 25f);
+            Run(0.3f);
+            Assert.AreEqual(OfficerMode.Chase, blocker.Mode);
+        }
+
+        [Test]
         public void Streets_ShortestPathFollowsTheGrid()
         {
             List<int> path = world.Streets.Path(0, 8);

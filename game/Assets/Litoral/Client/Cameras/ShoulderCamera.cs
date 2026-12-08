@@ -1,5 +1,6 @@
 using Litoral.Client.Characters;
 using Litoral.Simulation.Characters;
+using Litoral.Client.Options;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -70,8 +71,11 @@ namespace Litoral.Client.Cameras
             CharacterState state = target.State;
             if (!ExternalControl && Cursor.lockState == CursorLockMode.Locked)
             {
-                Yaw += Input.GetAxisRaw("Mouse X") * sensitivity;
-                Pitch = Mathf.Clamp(Pitch - Input.GetAxisRaw("Mouse Y") * sensitivity, minPitch, maxPitch);
+                // Opciones del jugador: sensibilidad (de la mitad al doble) e invertir el eje vertical.
+                float speed = sensitivity * GameOptions.Sensitivity;
+                float vertical = Input.GetAxisRaw("Mouse Y") * (GameOptions.InvertY ? -1f : 1f);
+                Yaw += Input.GetAxisRaw("Mouse X") * speed;
+                Pitch = Mathf.Clamp(Pitch - vertical * speed, minPitch, maxPitch);
                 if (Input.GetKeyDown(KeyCode.Q)) SwapShoulder();
             }
 

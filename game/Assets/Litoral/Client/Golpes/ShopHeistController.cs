@@ -33,6 +33,7 @@ namespace Litoral.Client.Heists
         [SerializeField] private ShopSite site;
         [SerializeField] private FameController fame;
         [SerializeField] private PoliceController police;
+        [SerializeField] private Litoral.Client.Barrio.PassMonitor monitor;
 
         [Header("Personajes")]
         [SerializeField] private HandsUpPose[] employeeHands;
@@ -56,6 +57,27 @@ namespace Litoral.Client.Heists
         private int nextSeed;
 
         public HeistState State => state;
+
+        /// <summary>Demo grabada: el golpe queda denunciado (como si un vecino hubiera avisado).</summary>
+        public void DemoDenounce()
+        {
+            state.Started = true;
+            state.Police = PoliceState.Dispatched;
+            OnEvent(HeistEvent.PoliceDispatched);
+        }
+
+        /// <summary>Se alejó del local con algo encima: falta cruzar el Paso o vender para que el golpe cuente.</summary>
+        public bool EscapePending { get; private set; }
+
+        /// <summary>Cruzó el Paso con vida o vendió lo robado: el golpe cuenta y suma fama.</summary>
+        public void ConfirmEscape(bool sold)
+        {
+            if (!EscapePending) return;
+            EscapePending = false;
+            fame.Escaped();
+            Say("¡GOLPE CUMPLIDO!", sold ? "Le vendiste lo robado al reducidor: el golpe cuenta y suma fama."
+                : "Cruzaste el Paso con vida: el golpe cuenta y suma fama.", true);
+        }
         public HeistTuning Tuning => tuning;
         public ShopLayout Layout => layout;
         /// <summary>La mochila del jugador (plata sucia + grilla). Se pierde al ser arrestado.</summary>
@@ -86,8 +108,22 @@ namespace Litoral.Client.Heists
             OpenShop();
         }
 
-        private void OnEnable() => runner.Ticked += OnTick;
-        private void OnDisable() => runner.Ticked -= OnTick;
+        private void OnEnable()
+        {
+            runner.Ticked += OnTick;
+            if (monitor != null) monitor.Crossed += OnCrossed;
+        }
+
+        private void OnDisable()
+        {
+            runner.Ticked -= OnTick;
+            if (monitor != null) monitor.Crossed -= OnCrossed;
+        }
+
+        private void OnCrossed(Litoral.Simulation.World.PassCrossingKind kind, string pass)
+        {
+            if (kind == Litoral.Simulation.World.PassCrossingKind.LeftCity) ConfirmEscape(false);
+        }
 
         /// <summary>El local abre (al empezar y después de cada golpe): todo cerrado y en su lugar.</summary>
         private void OpenShop()
@@ -225,11 +261,13 @@ namespace Litoral.Client.Heists
                     Say("¡LLEGÓ LA POLICÍA!", "Alejate del local sin que te alcance.", false);
                     break;
                 case HeistEvent.Escaped:
+                    // GDD 3.0: alejarse del local no alcanza. El golpe cuenta (y suma fama) al cruzar el Paso
+                    // con vida o al venderle lo robado al reducidor.
                     police.CloseIncident();
-                    if (!Bag.IsEmpty) fame.Escaped();
-                    Say("¡TE ESCAPASTE!", Bag.IsEmpty
+                    EscapePending = !Bag.IsEmpty;
+                    Say("TE ALEJASTE DEL LOCAL", Bag.IsEmpty
                         ? "Te fuiste sin nada."
-                        : $"Llevás encima {Money(Bag.TotalValue)}. Los objetos se venden al reducidor.", true);
+                        : $"Llevás encima {Money(Bag.TotalValue)}. El golpe cuenta cuando cruces el Paso o le vendas al reducidor.", true);
                     break;
             }
         }
@@ -260,6 +298,7 @@ namespace Litoral.Client.Heists
         {
             int lost = HeistSystem.RobberArrested(state, Bag, tuning);
             police.CloseIncident();
+            EscapePending = false;
             return lost;
         }
 

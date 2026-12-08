@@ -33,6 +33,14 @@ namespace Litoral.Simulation.Police
         public bool RobberHelpless;
         /// <summary>Alguien lo persigue o lo busca.</summary>
         public bool Hunting;
+        /// <summary>Cerco: dónde corta el Paso un policía y cuánto le falta (segundos; 0 = no hay cerco).</summary>
+        public Vec3 BlockadePoint;
+        public float BlockadeTimer;
+        public bool BlockadeActive => BlockadeTimer > 0f;
+        /// <summary>Hay que armar el cerco en el próximo tick (la denuncia llega fuera del tick).</summary>
+        public bool BlockadeRequested;
+        /// <summary>Hacia dónde mira el del cerco: hacia la Ciudad (del Paso a la comisaría).</summary>
+        public float BlockadeYaw;
 
         public PoliceForce(int officers, Vec3 station, int seed = 1)
         {

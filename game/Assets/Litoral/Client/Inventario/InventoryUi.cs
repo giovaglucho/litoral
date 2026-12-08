@@ -1,16 +1,21 @@
 using Litoral.Client.Characters;
 using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
+using Litoral.Client.Options;
+using Litoral.Client.Trash;
 using Litoral.Simulation.Fencing;
 using Litoral.Simulation.Heists;
 using Litoral.Simulation.Inventory;
+using Litoral.Simulation.Trash;
 using UnityEngine;
 
 namespace Litoral.Client.Inventory
 {
     /// <summary>
     /// Ventanas de inventario en grilla (GDD §17): la mochila sola (Tab), un mueble abierto junto a la mochila,
-    /// y la mochila junto a lo que se le ofrece al reducidor. Arrastrar mueve, clic derecho pasa al otro lado,
+    /// la mochila junto a lo que se le ofrece al reducidor y un contenedor de basura junto a la mochila.
+    /// Como en el género: arrastrar mueve, doble clic pasa al otro lado (o un clic, si está la opción), clic derecho
+    /// abre un menú (Abrir un paquete, Pasar), mantener G y pasar el mouse por encima pasa todo lo que toca,
     /// R gira lo que se arrastra. Las reglas (qué entra, qué se puede mover) son de la simulación.
     /// </summary>
     [DefaultExecutionOrder(-20)]
@@ -27,11 +32,13 @@ namespace Litoral.Client.Inventory
             Backpack,
             Container,
             Fence,
+            Trash,
         }
 
         [SerializeField] private ShopHeistController heist;
         [SerializeField] private FenceController fence;
         [SerializeField] private KeyboardMouseInput keyboard;
+        [SerializeField] private TrashController trash;
 
         private struct Panel
         {
@@ -64,6 +71,12 @@ namespace Litoral.Client.Inventory
         private float pressedAt;
         private bool demoBackpack;
 
+        // Menú del clic derecho
+        private GridItem menuItem;
+        private GridInventory menuGrid;
+        private Vector2 menuAt;
+        private GridItem lastSwept;
+
         private GUIStyle panelStyle;
         private GUIStyle title;
         private GUIStyle text;
@@ -71,6 +84,8 @@ namespace Litoral.Client.Inventory
         private GUIStyle hint;
         private GUIStyle itemName;
         private GUIStyle itemValue;
+        private GUIStyle itemCount;
+        private GUIStyle coverMark;
         private GUIStyle button;
         private GUIStyle buttonHot;
         private Texture2D white;
@@ -85,9 +100,11 @@ namespace Litoral.Client.Inventory
             HeistState heistState = heist.State;
             bool container = heistState != null && heistState.BrowsingFixture >= 0;
             bool trading = fence != null && fence.State != null && fence.State.Trading;
+            bool searching = trash != null && trash.State != null && trash.State.Open >= 0;
             if (container) Current = Mode.Container;
             else if (trading) Current = Mode.Fence;
-            else if (Current == Mode.Container || Current == Mode.Fence || (Current == Mode.Backpack && keyboard.Frozen))
+            else if (searching) Current = Mode.Trash;
+            else if (Current == Mode.Container || Current == Mode.Fence || Current == Mode.Trash || (Current == Mode.Backpack && keyboard.Frozen))
             {
                 Current = demoBackpack ? Mode.Backpack : Mode.None;
             }
@@ -126,8 +143,12 @@ namespace Litoral.Client.Inventory
                 case Mode.Fence:
                     fence.CloseTrade();
                     break;
+                case Mode.Trash:
+                    trash.Close();
+                    break;
             }
             demoBackpack = false;
+            menuItem = null;
             Current = Mode.None;
             CancelDrag();
         }
@@ -146,6 +167,7 @@ namespace Litoral.Client.Inventory
             {
                 case Mode.Container: return HeistSystem.MoveBetween(heist.State, from, item, to, x, y, rotated);
                 case Mode.Fence: return fence.State.Trading && GridInventory.TryMove(from, item, to, x, y, rotated);
+                case Mode.Trash: return TrashSystem.CanTake(trash.State, item) && GridInventory.TryMove(from, item, to, x, y, rotated);
                 default: return from == to && GridInventory.TryMove(from, item, to, x, y, rotated);
             }
         }
@@ -160,6 +182,8 @@ namespace Litoral.Client.Inventory
                     return heist.State.BrowsingFixture >= 0 && GridInventory.TryQuickMove(from, item, to);
                 case Mode.Fence:
                     return fence.State.Trading && GridInventory.TryQuickMove(from, item, to);
+                case Mode.Trash:
+                    return TrashSystem.CanTake(trash.State, item) && GridInventory.TryQuickMove(from, item, to);
                 default:
                     return false;
             }
@@ -174,12 +198,21 @@ namespace Litoral.Client.Inventory
             }
         }
 
+        private GridInventory TrashGrid => trash != null && trash.State != null && trash.State.OpenBin != null ? trash.State.OpenBin.Grid : null;
+
         private void Press(string name)
         {
             switch (name)
             {
                 case "Tomar todo":
                     if (Current == Mode.Container && ContainerGrid != null) GridInventory.MoveAll(ContainerGrid, heist.Bag.Grid);
+                    if (Current == Mode.Trash && TrashGrid != null)
+                    {
+                        foreach (GridItem item in new System.Collections.Generic.List<GridItem>(TrashGrid.Items))
+                        {
+                            QuickMove(TrashGrid, item);
+                        }
+                    }
                     break;
                 case "Vender":
                     if (Current == Mode.Fence) fence.Sell();
@@ -268,6 +301,21 @@ namespace Litoral.Client.Inventory
                     DrawButton("Tomar todo", new Rect(left.x, by, 150, 34), !shelf.IsEmpty);
                     break;
                 }
+                case Mode.Trash:
+                {
+                    GridInventory bin = TrashGrid;
+                    if (bin == null) return;
+                    TrashBin open = trash.State.OpenBin;
+                    Rect left = Layout(bin, bag.Grid, out Rect right);
+                    string sub = open.Hidden.Count > 0 ? $"Revisando… quedan {open.Hidden.Count} por ver"
+                        : bin.IsEmpty ? "Vacío · se llena en " + TrashController.Clock(trash.SecondsToRefill(open))
+                        : $"Vale {ShopHeistController.Money(bin.TotalValue)}";
+                    DrawPanel("CONTENEDOR DE BASURA", sub, bin, left, "Sin alarma: cualquiera lo revisa");
+                    DrawPanel("MOCHILA", Capacity(bag.Grid), bag.Grid, right, cash);
+                    float by = left.yMax + 52f;
+                    DrawButton("Tomar todo", new Rect(left.x, by, 150, 34), !bin.IsEmpty && open.Hidden.Count < bin.Count);
+                    break;
+                }
                 case Mode.Fence:
                 {
                     FenceState state = fence.State;
@@ -284,15 +332,19 @@ namespace Litoral.Client.Inventory
             float bottom = 0f;
             for (int i = 0; i < panelCount; i++) bottom = Mathf.Max(bottom, panels[i].Area.yMax);
             DrawButton("Cerrar", new Rect(Screen.width / 2f - 75f, bottom + 100f, 150, 34), true);
+            string pass = GameOptions.QuickTransfer ? "un clic pasa al otro lado" : "doble clic pasa al otro lado";
             GUI.Label(new Rect(0, bottom + 144f, Screen.width, 24),
                 Current == Mode.Backpack
-                    ? "Arrastrá para acomodar · R gira lo que arrastrás · Tab cierra"
-                    : "Arrastrá para mover · clic derecho pasa al otro lado · R gira lo que arrastrás · Tab cierra", hint);
+                    ? "Arrastrá para acomodar · clic derecho: abrir un paquete · R gira lo que arrastrás · Tab cierra"
+                    : $"Arrastrá para mover · {pass} · mantené G y pasá el mouse para pasar todo · clic derecho: más · Tab cierra", hint);
 
+            HandleMenu(Event.current);
             HandleMouse(Event.current);
+            HandleSweep(Event.current);
             DrawDragged();
             DrawAnimation();
             DrawTooltip();
+            DrawMenu();
         }
 
         private static string Capacity(GridInventory grid) =>
@@ -327,28 +379,71 @@ namespace Litoral.Client.Inventory
                 }
             }
             DrawDropPreview(grid, area);
+            TrashBin bin = Current == Mode.Trash && trash.State.OpenBin != null && trash.State.OpenBin.Grid == grid ? trash.State.OpenBin : null;
             foreach (GridItem item in grid.Items)
             {
                 if (item == dragItem || (animation != null && item == animation.Item)) continue;
-                DrawItem(ItemRect(area, item.X, item.Y, item.Width, item.Height), item.Item);
+                if (bin != null && bin.IsHidden(item)) continue;
+                DrawItem(ItemRect(area, item.X, item.Y, item.Width, item.Height), item);
             }
+            if (bin != null && bin.Hidden.Count > 0) DrawCover(grid, area, bin);
             if (panelCount < panels.Length) panels[panelCount++] = new Panel { Grid = grid, Area = area };
         }
 
         private static Rect ItemRect(Rect area, int x, int y, int width, int height) =>
             new Rect(area.x + x * Cell + 3, area.y + y * Cell + 3, width * Cell - 6, height * Cell - 6);
 
-        private void DrawItem(Rect rect, LootItem item)
+        private void DrawItem(Rect rect, GridItem placed)
         {
+            LootItem item = placed.Item;
             Color previous = GUI.color;
-            GUI.color = ItemColors.For(item.Name);
+            Color tint = ItemColors.For(item.Rarity);
+            GUI.color = new Color(previous.r * tint.r, previous.g * tint.g, previous.b * tint.b, previous.a);
             GUI.DrawTexture(rect, white);
-            GUI.color = new Color(1f, 1f, 1f, 0.25f);
+            // Borde de color de la rareza (más vivo) y brillo arriba
+            Color edge = ItemColors.Edge(item.Rarity);
+            GUI.color = new Color(edge.r, edge.g, edge.b, previous.a);
+            GUI.DrawTexture(new Rect(rect.x, rect.yMax - 3, rect.width, 3), white);
+            GUI.color = new Color(1f, 1f, 1f, 0.25f * previous.a);
             GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 2), white);
             GUI.color = previous;
             GUI.Label(new Rect(rect.x + 4, rect.y + 2, rect.width - 8, rect.height - 18),
                 FitName(item.Name, rect.width - 8, rect.height - 20), itemName);
-            GUI.Label(new Rect(rect.x + 4, rect.yMax - 18, rect.width - 8, 16), ShopHeistController.Money(item.Value), itemValue);
+            string value = item.Opens ? "Abrilo" : ShopHeistController.Money(placed.Value);
+            GUI.Label(new Rect(rect.x + 4, rect.yMax - 20, rect.width - 8, 16), value, itemValue);
+            if (placed.Count > 1) GUI.Label(new Rect(rect.x + 4, rect.y + 2, rect.width - 8, 16), "×" + placed.Count, itemCount);
+        }
+
+        /// <summary>
+        /// Lo que todavía no se revisó, tapado: cada lugar se destapa de a uno (1,1 s); el próximo muestra una barra.
+        /// </summary>
+        private void DrawCover(GridInventory grid, Rect area, TrashBin bin)
+        {
+            Color previous = GUI.color;
+            for (int x = 0; x < grid.Width; x++)
+            {
+                for (int y = 0; y < grid.Height; y++)
+                {
+                    GridItem at = grid.ItemAt(x, y);
+                    if (at != null && !bin.IsHidden(at)) continue;
+                    var cell = new Rect(area.x + x * Cell + 1, area.y + y * Cell + 1, Cell - 2, Cell - 2);
+                    GUI.color = new Color(0.14f, 0.15f, 0.17f, 1f);
+                    GUI.DrawTexture(cell, white);
+                    GUI.color = previous;
+                    GUI.Label(cell, "?", coverMark);
+                }
+            }
+            GridItem next = bin.Hidden[0];
+            float progress = TrashSystem.RevealProgress(trash.State, trash.Tuning);
+            if (progress >= 0f)
+            {
+                Rect r = ItemRect(area, next.X, next.Y, next.Width, next.Height);
+                GUI.color = new Color(1f, 1f, 1f, 0.18f);
+                GUI.DrawTexture(r, white);
+                GUI.color = new Color(1f, 0.62f, 0.25f, 1f);
+                GUI.DrawTexture(new Rect(r.x + 4, r.yMax - 8, (r.width - 8) * progress, 4), white);
+                GUI.color = previous;
+            }
         }
 
         private static readonly string[] Connectors = { "de", "del", "la", "el", "los", "las" };
@@ -415,7 +510,7 @@ namespace Litoral.Client.Inventory
             var rect = new Rect(mouse.x - (grab.x + 0.5f) * Cell, mouse.y - (grab.y + 0.5f) * Cell, width * Cell - 6, height * Cell - 6);
             Color previous = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, 0.85f);
-            DrawItem(rect, dragItem.Item);
+            DrawItem(rect, dragItem);
             GUI.color = previous;
         }
 
@@ -442,7 +537,7 @@ namespace Litoral.Client.Inventory
             float travel = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.9f, t));
             Rect a = from.Value, b = to.Value;
             var rect = new Rect(Vector2.Lerp(a.position, b.position, travel), Vector2.Lerp(a.size, b.size, travel));
-            DrawItem(rect, animation.Item.Item);
+            DrawItem(rect, animation.Item);
             DrawCursor(rect.position + new Vector2(Mathf.Min(rect.width, Cell) * 0.5f, Mathf.Min(rect.height, Cell) * 0.5f));
         }
 
@@ -470,9 +565,10 @@ namespace Litoral.Client.Inventory
                 if (!panels[i].Area.Contains(mouse)) continue;
                 Vector2Int cell = CellAt(panels[i].Area, mouse);
                 GridItem item = panels[i].Grid.ItemAt(cell.x, cell.y);
-                if (item == null) return;
-                string line = $"{item.Item.Name} · vale {ShopHeistController.Money(item.Item.Value)}";
-                if (Current == Mode.Fence) line += $" · el reducidor paga {ShopHeistController.Money(FenceSystem.PriceOf(item.Item, fence.Tuning, fence.State.PriceFactor))}";
+                if (item == null || Covered(item) || menuItem != null) return;
+                string line = $"{item.Item.Name} · {ItemColors.RarityName(item.Item.Rarity)} · " +
+                    (item.Item.Opens ? "clic derecho → Abrir" : item.Count > 1 ? $"{item.Count} × {ShopHeistController.Money(item.Item.Value)}" : $"vale {ShopHeistController.Money(item.Item.Value)}");
+                if (Current == Mode.Fence) line += $" · el reducidor paga {ShopHeistController.Money(FenceSystem.PriceOf(item.Item, fence.Tuning, fence.State.PriceFactor) * item.Count)}";
                 var rect = new Rect(mouse.x + 16, mouse.y + 12, 470, 30);
                 GUI.Box(rect, GUIContent.none, panelStyle);
                 GUI.Label(new Rect(rect.x + 10, rect.y + 4, rect.width - 20, 24), line, small);
@@ -483,31 +579,51 @@ namespace Litoral.Client.Inventory
         private static Vector2Int CellAt(Rect area, Vector2 point) =>
             new Vector2Int(Mathf.FloorToInt((point.x - area.x) / Cell), Mathf.FloorToInt((point.y - area.y) / Cell));
 
+        private bool Covered(GridItem item) =>
+            Current == Mode.Trash && trash.State.OpenBin != null && trash.State.OpenBin.IsHidden(item);
+
+        private bool TryItemAt(Vector2 point, out int panel, out GridItem item)
+        {
+            for (int i = 0; i < panelCount; i++)
+            {
+                if (!panels[i].Area.Contains(point)) continue;
+                Vector2Int cell = CellAt(panels[i].Area, point);
+                item = panels[i].Grid.ItemAt(cell.x, cell.y);
+                panel = i;
+                return item != null && !Covered(item);
+            }
+            panel = -1;
+            item = null;
+            return false;
+        }
+
         private void HandleMouse(Event e)
         {
-            if (animation != null) return;
+            if (animation != null || menuItem != null) return;
             if (e.type == EventType.MouseDown && (e.button == 0 || e.button == 1))
             {
-                for (int i = 0; i < panelCount; i++)
+                if (!TryItemAt(e.mousePosition, out int i, out GridItem item)) return;
+                if (e.button == 1)
                 {
-                    if (!panels[i].Area.Contains(e.mousePosition)) continue;
-                    Vector2Int cell = CellAt(panels[i].Area, e.mousePosition);
-                    GridItem item = panels[i].Grid.ItemAt(cell.x, cell.y);
-                    if (item == null) return;
-                    if (e.button == 1)
-                    {
-                        QuickMove(panels[i].Grid, item);
-                    }
-                    else
-                    {
-                        dragFrom = panels[i].Grid;
-                        dragItem = item;
-                        dragRotated = item.Rotated;
-                        grab = cell - new Vector2Int(item.X, item.Y);
-                    }
-                    e.Use();
-                    return;
+                    // Menú: Abrir (paquetes) y Pasar (con dos grillas)
+                    menuItem = item;
+                    menuGrid = panels[i].Grid;
+                    menuAt = e.mousePosition;
                 }
+                else if (GameOptions.QuickTransfer || e.clickCount == 2)
+                {
+                    CancelDrag();
+                    QuickMove(panels[i].Grid, item);
+                }
+                else
+                {
+                    Vector2Int cell = CellAt(panels[i].Area, e.mousePosition);
+                    dragFrom = panels[i].Grid;
+                    dragItem = item;
+                    dragRotated = item.Rotated;
+                    grab = cell - new Vector2Int(item.X, item.Y);
+                }
+                e.Use();
             }
             else if (e.type == EventType.MouseUp && e.button == 0 && dragItem != null)
             {
@@ -522,6 +638,111 @@ namespace Litoral.Client.Inventory
                 e.Use();
             }
         }
+
+        /// <summary>Barrido: con G apretada, todo lo que toca el mouse pasa al otro lado.</summary>
+        private void HandleSweep(Event e)
+        {
+            if (!Input.GetKey(GameOptions.SweepKey) || dragItem != null || menuItem != null || panelCount < 2)
+            {
+                lastSwept = null;
+                return;
+            }
+            if (e.type != EventType.Repaint && e.type != EventType.MouseMove && e.type != EventType.MouseDrag) return;
+            if (!TryItemAt(e.mousePosition, out int i, out GridItem item) || item == lastSwept) return;
+            lastSwept = item;
+            QuickMove(panels[i].Grid, item);
+        }
+
+        private string[] MenuOptions()
+        {
+            var options = new System.Collections.Generic.List<string>();
+            if (menuItem.Item.Opens && Current != Mode.Fence) options.Add("Abrir");
+            if (panelCount >= 2) options.Add("Pasar");
+            options.Add("Cancelar");
+            return options.ToArray();
+        }
+
+        private Rect MenuRow(int index) => new Rect(menuAt.x + 4, menuAt.y + 4 + index * 30, 150, 28);
+
+        private void HandleMenu(Event e)
+        {
+            if (menuItem == null || e.type != EventType.MouseDown) return;
+            string[] options = MenuOptions();
+            for (int k = 0; k < options.Length; k++)
+            {
+                if (!MenuRow(k).Contains(e.mousePosition)) continue;
+                Choose(options[k]);
+                e.Use();
+                return;
+            }
+            menuItem = null;
+            e.Use();
+        }
+
+        private void Choose(string option)
+        {
+            GridItem item = menuItem;
+            GridInventory grid = menuGrid;
+            menuItem = null;
+            if (item == null || !grid.Contains(item)) return;
+            switch (option)
+            {
+                case "Abrir":
+                    if (trash != null) trash.OpenPackage(grid, item);
+                    break;
+                case "Pasar":
+                    QuickMove(grid, item);
+                    break;
+            }
+        }
+
+        private void DrawMenu()
+        {
+            if (menuItem == null) return;
+            string[] options = MenuOptions();
+            var back = new Rect(menuAt.x, menuAt.y, 158, options.Length * 30 + 8);
+            GUI.Box(back, GUIContent.none, panelStyle);
+            Vector2 mouse = Event.current.mousePosition;
+            for (int k = 0; k < options.Length; k++)
+            {
+                Rect row = MenuRow(k);
+                if (row.Contains(mouse) || DemoMenuHighlight == options[k])
+                {
+                    Color previous = GUI.color;
+                    GUI.color = new Color(1f, 0.62f, 0.25f, 0.9f);
+                    GUI.DrawTexture(row, white);
+                    GUI.color = previous;
+                }
+                GUI.Label(new Rect(row.x + 10, row.y + 4, row.width - 12, 22), options[k], text);
+            }
+            if (DemoMenuHighlight != null) DrawCursor(MenuRow(System.Array.IndexOf(options, DemoMenuHighlight)).center);
+        }
+
+        /// <summary>Demo grabada: la opción del menú que se ve resaltada.</summary>
+        public string DemoMenuHighlight { get; set; }
+
+        /// <summary>Demo grabada: abre el menú del clic derecho sobre un objeto.</summary>
+        public void DemoOpenMenu(GridInventory grid, GridItem item)
+        {
+            for (int i = 0; i < panelCount; i++)
+            {
+                if (panels[i].Grid != grid) continue;
+                Rect r = ItemRect(panels[i].Area, item.X, item.Y, item.Width, item.Height);
+                menuAt = r.center;
+            }
+            menuItem = item;
+            menuGrid = grid;
+        }
+
+        /// <summary>Demo grabada: elige una opción del menú abierto.</summary>
+        public void DemoChoose(string option)
+        {
+            DemoMenuHighlight = null;
+            Choose(option);
+        }
+
+        /// <summary>Demo grabada: pasa un objeto al otro lado (como un doble clic).</summary>
+        public bool DemoQuickMove(GridInventory from, GridItem item) => QuickMove(from, item);
 
         private void EnsureStyles()
         {
@@ -542,6 +763,10 @@ namespace Litoral.Client.Inventory
             itemName.normal.textColor = Color.white;
             itemValue = new GUIStyle(text) { fontSize = 11, alignment = TextAnchor.LowerLeft };
             itemValue.normal.textColor = new Color(1f, 0.9f, 0.6f);
+            itemCount = new GUIStyle(text) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight };
+            itemCount.normal.textColor = Color.white;
+            coverMark = new GUIStyle(text) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            coverMark.normal.textColor = new Color(1f, 1f, 1f, 0.22f);
             button = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
             button.normal.background = Solid(new Color(1f, 0.62f, 0.25f, 0.95f));
             button.hover.background = Solid(new Color(1f, 0.72f, 0.38f, 1f));

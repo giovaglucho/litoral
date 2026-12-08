@@ -112,8 +112,8 @@ Después se retoma **H3.2 Parador**, ya armado con el kit. El tránsito, los pea
 Lo que ya está hecho en Litoral y quedó distinto del género, más lo chico que falta en la pantalla. Cada uno se pregunta al supervisor antes de hacerlo.
 1. **Cuenta del banco**: costo de apertura en efectivo en vez de depósito mínimo; la cuenta se carga solo lavando (hasta que haya lavado, nada entra a la cuenta). *Hecho en la sesión 14 (E + confirmar con E, $ 5.000); espera OK.*
 2. **Fama**: venta al reducidor +0 / 10 / 20 / 35 / 50 % según el nivel; el que juega solo arranca en 4. *Hecho en la sesión 14 (también el botín extra con los mismos %, y cajitas de bonos abajo); espera OK.*
-3. **Mapa grande (M)** con capas y ficha por edificio.
-4. **Círculo de búsqueda** en el mapa tras un robo denunciado.
-5. **Códex** (efectos activos y consejos).
-6. **Contenedores de basura con plata** en el barrio.
-7. **Invertir el mouse** en las opciones.
+3. **Mapa grande (M)** con capas y ficha por edificio. *Hecho en la sesión 14: lista con buscador, capas, fichas, zoom y arrastre, y GPS (clic derecho marca destino, ruta violeta por las calles en el mapa, el minimapa y el rumbo; Supr la borra); espera OK.*
+4. **Búsqueda** tras un robo denunciado. *Hecho en la sesión 14, sin círculo (como en el género): "Denunciado · la policía llega en 0:25", "La policía está en el local", un policía corta el Paso 3 min y el golpe cuenta recién al cruzar el Paso o vender; espera OK.*
+5. **Códex** (efectos activos y consejos). *Hecho en la sesión 14: K, pestañas EFECTOS / CONSEJOS, activos primero, imagen y texto, punto rojo en lo no leído; espera OK.*
+6. **Contenedores de basura con plata** en el barrio. *Hecho en la sesión 14: 10 contenedores, E revisa, se revela de a uno, efectivo directo, rarezas por color, paquetes que se abren, pasar con doble clic, clic derecho o barrido con G; se llenan a los 10 min; espera OK.*
+7. **Invertir el mouse** en las opciones. *Hecho en la sesión 14: Esc abre el menú (Seguir · Opciones · Salir) sin pausar; invertir, sensibilidad, pasar con un clic y la tecla G; espera OK.*
