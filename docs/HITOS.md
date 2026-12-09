@@ -1,5 +1,7 @@
 # Hitos
 
+> **Sesión 19 (2026-12-09): esta hoja de ruta 3 queda reemplazada.** El supervisor aprobó sacar los jugadores IA y hacer el multijugador primero, con los 3 roles jugables por personas. La hoja de ruta 4 (F0 documentos → F1 prueba de red → F2 base en red → F3 los 3 roles → F4 lo existente en red → F5 Envíos) se escribe en F0; resumen en `docs/ESTADO.md` ("Ahora mismo"). Lo de abajo queda como historia y referencia.
+
 Hoja de ruta 3 (2026-12-07), aprobada hito por hito por el supervisor en la sesión 6, a partir del GDD 2.0. **Ajustada al GDD 3.0 (aprobado en la sesión 13)**: cada tarea se hace igual a lo que describe la wiki del género; las tareas marcadas *(3.0)* son nuevas o cambiaron.
 Cada hito termina en algo **jugable en la PC (Windows)** que el supervisor prueba y aprueba. Una tarea a la vez.
 
