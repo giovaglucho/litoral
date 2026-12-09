@@ -34,7 +34,11 @@
   })(inicio);
 
   // Lo último y lo próximo
-  const ultima = [...datos.hitos].reverse().map((h) => ({ h, t: [...h.tareas].reverse().find((t) => t.estado === "hecho") })).find((x) => x.t);
+  // "ultimo" (id de hito) marca el último aprobado; si no está, el último hito de la lista con algo hecho.
+  const conHecho = (h) => ({ h, t: [...h.tareas].reverse().find((t) => t.estado === "hecho") });
+  const marcado = datos.ultimo ? datos.hitos.find((h) => h.id === datos.ultimo) : null;
+  const ultima = (marcado && conHecho(marcado).t ? conHecho(marcado) : null)
+    || [...datos.hitos].reverse().map(conHecho).find((x) => x.t);
   const ahora = document.getElementById("ahora");
   if (ultima) {
     const tarjeta = el("div", "tarjeta ultimo");

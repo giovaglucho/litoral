@@ -36,7 +36,9 @@ Resultado: video de tres ventanas y los números. Decisión: seguir con la libre
 5. Títeres por guion y **grabación de controles** (`-grabar-controles`), y las demos que usaban la policía IA rehechas con títeres (estas, con el policía jugador: pasan a F3).
 Resultado: dos o tres ventanas en el barrio; uno da el golpe chico y el otro lo ve pasar.
 
-**Se hace en cuatro partes, con OK cada una (sesión 21):** **A** entrar con un nombre, aparecer en el Parador, verse con el rol y salir (puntos 1 y 2) — **aprobada**; **B** sale la policía IA (punto 3) — **aprobada**; **C** el servidor confirma las acciones y mueve la plata y los objetos, y desconectarse siendo ladrón te hace perder la mochila (puntos 2 y 4) — **aprobada**; **D** grabación de controles y demos con títeres (punto 5) — **hecha, esperando OK** (las demos de la policía —arresto, rendición, persecución— vuelven en F3, cuando hay policía jugador).
+**Se hace en cuatro partes, con OK cada una (sesión 21):** **A** entrar con un nombre, aparecer en el Parador, verse con el rol y salir (puntos 1 y 2) — **aprobada**; **B** sale la policía IA (punto 3) — **aprobada**; **C** el servidor confirma las acciones y mueve la plata y los objetos, y desconectarse siendo ladrón te hace perder la mochila (puntos 2 y 4) — **aprobada**; **D** grabación de controles y demos con títeres (punto 5) — **aprobada** (las demos de la policía —arresto, rendición, persecución— vuelven en F3, cuando hay policía jugador).
+
+✅ **Aprobado en la sesión 21** (las cuatro partes). Videos `builds/red/f2a.mp4`, `builds/f2b-ganzua.mp4`, `builds/red/f2c.mp4` y `builds/red/f2d.mp4`; cargado en la web de historial.
 
 ## F3 — Los 3 roles entre personas
 1. Vecino y ladrón en red: el pasamontañas se ve, el rol vale para todos; salir por el Paso lo termina.

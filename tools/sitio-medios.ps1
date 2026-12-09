@@ -151,6 +151,15 @@ $lista = [ordered]@{
     # Sesión 21: F1, la prueba de red
     'red/f1-red.mp4@18'                       = 'f1-red.jpg'
     'red/f1-red.mp4'                          = 'f1-red.mp4'
+    # Sesión 21: F2, el servidor manda
+    'red/f2a-entrada.png'                     = 'f2-entrada.jpg'
+    'red/f2a.mp4'                             = 'f2-entrar.mp4'
+    'f2b-ganzua.mp4@54'                       = 'f2-denunciado.jpg'
+    'f2b-ganzua.mp4'                          = 'f2-sin-policia-ia.mp4'
+    'red/f2c-resumen.jpg'                     = 'f2-golpe-en-red-foto.jpg'
+    'red/f2c.mp4'                             = 'f2-golpe-en-red.mp4'
+    'red/f2d-resumen.jpg'                     = 'f2-grabacion-foto.jpg'
+    'red/f2d.mp4'                             = 'f2-grabacion.mp4'
 }
 
 foreach ($origen in $lista.Keys) {

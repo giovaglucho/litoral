@@ -3,9 +3,10 @@
 window.LITORAL = {
   actualizado: "2026-12-09",
   version: "0.13.0",
+  ultimo: "F2", // el último hito aprobado (lo muestra "Lo último")
   ahora: {
-    titulo: "El servidor manda",
-    texto: "La prueba de red salió bien: varias ventanas en la misma PC, cada una con su jugador, moviéndose a la par sin tirones. Ahora el juego de siempre pasa a correr en el servidor: entrar con un nombre, aparecer en el Parador y ver a los demás, sin la policía de la computadora.",
+    titulo: "Vecino, ladrón y policía",
+    texto: "El juego ya corre en un servidor: entrás con tu nombre, ves a los demás y el golpe al kiosco se juega en red, con la plata segura. Lo que viene: los tres roles jugados por personas, con el policía completo (comisaría, rendición, esposas, coima y cobro), la fama por delitos y los grupos.",
   },
   hitos: [
     {
@@ -433,10 +434,38 @@ window.LITORAL = {
       titulo: "El servidor manda",
       resumen: "El juego de siempre, pero corriendo en un servidor: los jugadores mandan lo que hacen y el servidor decide.",
       tareas: [
-        { titulo: "Entrar, salir y verse", estado: "pendiente" },
-        { titulo: "Chau, policía de la computadora", estado: "pendiente" },
-        { titulo: "Plata y objetos seguros en red", estado: "pendiente" },
-        { titulo: "Títeres y demos nuevas", estado: "pendiente" },
+        {
+          titulo: "Entrar, salir y verse",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Al abrir el juego aparece una pantalla para poner tu nombre y a qué servidor entrar (se acuerda para la próxima). Entrás al Parador y ves a los demás con su nombre arriba; si alguien se pone el pasamontañas, todos lo ven ladrón, y su nombre se pone rojo. Cuando alguien entra o se va, aparece un aviso para todos. Y si te desconectás siendo ladrón, caés.",
+          fotos: [{ src: "f2-entrada.jpg", pie: "La pantalla de entrada: tu nombre y el servidor." }],
+          videos: [{ src: "f2-entrar.mp4", pie: "Tres títeres en red: uno se hace ladrón, otro entra de vecino y otro da vueltas." }],
+        },
+        {
+          titulo: "Chau, policía de la computadora",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "La policía que manejaba la computadora se fue: las patrullas, las persecuciones y el cerco automático. Ahora, cuando un vecino denuncia un golpe o salta la alarma, queda una marca en el mapa de la policía; si hay policías de turno (personas, hasta 4 por ciudad) van a ir, y si no hay ninguno no viene nadie. En el mapa, la comisaría dice \"Sin policías de turno\". El policía jugador llega en el próximo hito.",
+          fotos: [{ src: "f2-denunciado.jpg", pie: "Golpe denunciado: queda la marca en el mapa de la policía." }],
+          videos: [{ src: "f2-sin-policia-ia.mp4", pie: "Un golpe con ganzúas: salta la alarma, lo denuncian y no viene nadie." }],
+        },
+        {
+          titulo: "Plata y objetos seguros en red",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "El golpe al kiosco ahora lo decide el servidor: abrir, forzar y romper avanzan allá, y la plata y los objetos pasan a tu mochila de una sola vez, así nadie puede duplicar ni perder nada. Lo que está tapado en un mueble no le llega a nadie antes de tiempo. El que roba ve sus menús y su mochila; el que está al lado ve las manos arriba, los clientes al piso y oye la alarma. Si te desconectás siendo ladrón, perdés la mochila.",
+          fotos: [{ src: "f2-golpe-en-red-foto.jpg", pie: "Izquierda: el ladrón vacía la caja fuerte. Derecha: un vecino lo mira desde la puerta." }],
+          videos: [{ src: "f2-golpe-en-red.mp4", pie: "El golpe entero al kiosco en red, visto desde dos ventanas." }],
+        },
+        {
+          titulo: "Títeres y demos nuevas",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Cada ventana puede grabar todo lo que hace el jugador (caminar, ponerse el pasamontañas, abrir un mueble, pasar cosas a la mochila) y después un títere lo repite igual, sin decidir nada. Así se puede grabar una partida y tenerla del otro lado como si fuera otra persona. La prueba: un golpe grabado se repitió dos veces y salió idéntico, con la misma plata en la mochila.",
+          fotos: [{ src: "f2-grabacion-foto.jpg", pie: "Un títere que repite un golpe grabado, y el vecino que mira." }],
+          videos: [{ src: "f2-grabacion.mp4", pie: "La repetición de un golpe grabado." }],
+        },
       ],
     },
     {
