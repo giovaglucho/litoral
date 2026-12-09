@@ -18,5 +18,7 @@ namespace Litoral.Simulation.Custody
         /// <summary>Medidas de la mochila comprada que conservó o que perdió (0 si llevaba la de arranque).</summary>
         public int BagWidth;
         public int BagHeight;
+        /// <summary>F3 parte C: el policía que lo arrestó (vacío si no se sabe).</summary>
+        public string Officer = "";
     }
 }

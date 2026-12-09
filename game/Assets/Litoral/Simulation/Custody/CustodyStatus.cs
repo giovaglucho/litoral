@@ -13,5 +13,10 @@ namespace Litoral.Simulation.Custody
         Cuffed,
         /// <summary>Cayó: ve el parte y elige dónde reaparecer.</summary>
         Fallen,
+        /// <summary>
+        /// F3 parte C: esposado en la calle, esperando que lo entreguen (una demora). No se mueve; otro ladrón le puede
+        /// cortar el arresto. Al terminar la demora cae preso (<see cref="Cuffed"/>, con el parte).
+        /// </summary>
+        Detained,
     }
 }

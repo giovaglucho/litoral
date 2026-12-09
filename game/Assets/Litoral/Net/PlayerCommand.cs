@@ -29,6 +29,21 @@ namespace Litoral.Net
         public bool HasView;
         public uint ViewTime;
 
+        /// <summary>F3 parte C: mantiene X (rendirse o bajar las manos).</summary>
+        public bool SurrenderHeld;
+
+        /// <summary>F3 parte C: mantiene E sobre otro jugador (esposar, reducir o cortar el arresto; el servidor elige a quién).</summary>
+        public bool ArrestHeld;
+
+        /// <summary>F3 parte C: el policía gritó "¡rendite!" en este tick.</summary>
+        public bool OrderPressed;
+
+        /// <summary>
+        /// F3 parte C: los controles de uno que no se puede mover (manos arriba, esposado, viendo el parte): solo mira.
+        /// La ventana y el servidor hacen exactamente lo mismo, así la predicción coincide.
+        /// </summary>
+        public static CharacterInput Frozen(in CharacterInput input) => new CharacterInput { LookYaw = input.LookYaw, LookPitch = input.LookPitch };
+
         public PlayerCommand(CharacterInput input) : this()
         {
             Input = input;

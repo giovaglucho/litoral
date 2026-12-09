@@ -27,6 +27,7 @@ namespace Litoral.Editor
             }
 
             PlayerConfigurator.Apply();
+            PoliceDataBuilder.GetOrCreate(); // completa los datos de la policía si cambió la versión (F3 parte C)
             if (Directory.Exists(output)) Directory.Delete(output, true);
             Directory.CreateDirectory(output);
 

@@ -18,5 +18,37 @@ namespace Litoral.Simulation.Police
 
         /// <summary>Minutos que una marca de alarma queda en el mapa de la policía.</summary>
         public float AlarmMarkMinutes;
+
+        // F3 parte C: el arresto (GDD §4 "Intervenir" y "Pagos del policía").
+
+        /// <summary>m: a cuánto (de centro a centro) se puede esposar, reducir o cortar un arresto.</summary>
+        public float ReachDistance;
+
+        /// <summary>Segundos manteniendo E para esposar a un rendido o a uno en el piso.</summary>
+        public float CuffSeconds;
+
+        /// <summary>Segundos manteniendo E, pegado, para reducir a uno que no se rindió (más largo; si se aleja, se corta).</summary>
+        public float ReduceSeconds;
+
+        /// <summary>Segundos que el esposado espera que lo entreguen (mientras, otro ladrón le puede cortar el arresto).</summary>
+        public float HandoverSeconds;
+
+        /// <summary>Segundos manteniendo E, al lado del esposado, para cortarle el arresto.</summary>
+        public float CutSeconds;
+
+        /// <summary>"¡Rendite!": a cuántos metros lo escucha un ladrón, cuánto dura y cuánto suma al pago del arresto.</summary>
+        public float OrderRange;
+        public float OrderSeconds;
+        public float OrderBonus;
+
+        /// <summary>Segundos entre dos "¡rendite!" del mismo policía.</summary>
+        public float OrderCooldown;
+
+        /// <summary>Lo que paga un arresto: un valor al azar entre estos dos (redondeado a 100).</summary>
+        public int ArrestPayMin;
+        public int ArrestPayMax;
+
+        /// <summary>Lo que paga secuestrar la mochila de un ladrón (si llevaba algo).</summary>
+        public int SeizePay;
     }
 }

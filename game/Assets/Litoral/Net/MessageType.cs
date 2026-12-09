@@ -29,5 +29,8 @@ namespace Litoral.Net
 
         /// <summary>F3 parte B: el turno propio, el cupo, la respuesta de la mesa y, a los policías, las marcas y el registro.</summary>
         Police = 9,
+
+        /// <summary>F3 parte C: lo del arresto de cada uno (lo que hace con otro, lo que le hacen, la entrega y las novedades).</summary>
+        Arrest = 10,
     }
 }

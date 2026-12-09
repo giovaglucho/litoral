@@ -50,7 +50,7 @@ namespace Litoral.Client.Custody
             y += 18f;
             HudKit.Label(new Rect(x, y, inner, 52f), state.Status == CustodyStatus.Fallen ? "CAÍSTE" : "ESPOSADO", title, HudKit.Cream);
             y += 54f;
-            HudKit.Label(new Rect(x, y, inner, 24f), Reason(report.Reason), body, HudKit.Cream);
+            HudKit.Label(new Rect(x, y, inner, 24f), Reason(report), body, HudKit.Cream);
             y += 40f;
 
             HudKit.Label(new Rect(x, y, inner, 18f), "QUÉ PERDISTE", heading, HudKit.CreamDim);
@@ -95,14 +95,16 @@ namespace Litoral.Client.Custody
             HudKit.Label(new Rect(x + 48f + width, y, 300f, 26f), detail, HudKit.Text(13, false, false, TextAnchor.MiddleLeft), HudKit.CreamDim);
         }
 
-        private static string Reason(ArrestReason reason)
+        private static string Reason(ArrestReport report)
         {
-            switch (reason)
+            // F3 parte C: en red se sabe qué policía fue.
+            string who = string.IsNullOrEmpty(report.Officer) ? "la policía" : report.Officer;
+            switch (report.Reason)
             {
-                case ArrestReason.Surrendered: return "Te rendiste y la policía te esposó.";
-                case ArrestReason.CuffedWhileDowned: return "Estabas en el piso y la policía te esposó.";
+                case ArrestReason.Surrendered: return $"Te rendiste y te esposó {who}.";
+                case ArrestReason.CuffedWhileDowned: return $"Estabas en el piso y te esposó {who}.";
                 case ArrestReason.Fell: return "Nadie te levantó a tiempo.";
-                default: return "La policía te alcanzó mientras escapabas.";
+                default: return string.IsNullOrEmpty(report.Officer) ? "La policía te alcanzó mientras escapabas." : $"No te rendiste: te redujo {who}.";
             }
         }
 

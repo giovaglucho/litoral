@@ -27,6 +27,8 @@ namespace Litoral.Net
         private readonly Dictionary<int, byte[]> lastHeist = new Dictionary<int, byte[]>();
         private readonly NetDataWriter policeWriter = new NetDataWriter();
         private readonly Dictionary<int, byte[]> lastPolice = new Dictionary<int, byte[]>();
+        private readonly NetDataWriter arrestWriter = new NetDataWriter();
+        private readonly Dictionary<int, byte[]> lastArrest = new Dictionary<int, byte[]>();
         private NetManager manager;
 
         public NetServer(MovementTuning tuning, float tickDuration, RoleRules roles = null)
@@ -84,6 +86,23 @@ namespace Litoral.Net
             foreach (NetPeer peer in peers) peer.Send(writer, DeliveryMethod.Sequenced);
             SendHeist();
             SendPolice();
+            SendArrest();
+        }
+
+        /// <summary>F3 parte C: a cada jugador, lo suyo del arresto; solo si cambió.</summary>
+        private void SendArrest()
+        {
+            if (world.Arrests == null) return;
+            foreach (NetPeer peer in peers)
+            {
+                ServerPlayer player = world.Get(IdOf(peer));
+                if (player == null) continue;
+                arrestWriter.Reset();
+                ArrestCodec.Write(arrestWriter, player, world.Players);
+                if (lastArrest.TryGetValue(peer.Id, out byte[] last) && SamePrefix(last, arrestWriter.Data, arrestWriter.Length)) continue;
+                lastArrest[peer.Id] = arrestWriter.CopyData();
+                peer.Send(arrestWriter, DeliveryMethod.ReliableOrdered);
+            }
         }
 
         /// <summary>F3 parte B: a cada jugador, lo suyo de la policía (cupo, turno, respuesta y, de turno, la radio); solo si cambió.</summary>
@@ -204,12 +223,14 @@ namespace Litoral.Net
         {
             if (!idsByPeer.TryGetValue(peer.Id, out byte id)) return;
             ServerPlayer player = world.Get(id);
-            bool fell = player?.Role != null && player.Role.DisconnectCountsAsFall;
+            world.Leaving(id); // F3 parte C: si estaba esposado, la entrega es ya
+            bool fell = player?.Role != null && player.Role.DisconnectCountsAsFall && (player.Custody == null || !player.Custody.InReport);
             // F2 parte C: el que cae pierde lo que lleva en la mochila (vive en el servidor).
             int lost = fell && player.Bag != null ? player.Bag.TotalValue : 0;
             if (fell && player.Bag != null) player.Bag.Clear();
             lastHeist.Remove(peer.Id);
             lastPolice.Remove(peer.Id);
+            lastArrest.Remove(peer.Id);
             idsByPeer.Remove(peer.Id);
             peers.Remove(peer);
             world.Remove(id);

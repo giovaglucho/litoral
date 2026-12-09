@@ -31,6 +31,9 @@ namespace Litoral.Net
                 if (p.Robber) role |= 2;
                 if (p.InCity) role |= 4;
                 if (p.Police) role |= 8;
+                if (p.Surrendered) role |= 16;
+                if (p.Detained) role |= 32;
+                if (p.Arrested) role |= 64;
                 writer.Put(role);
             }
         }
@@ -57,6 +60,9 @@ namespace Litoral.Net
                 p.Robber = (role & 2) != 0;
                 p.InCity = (role & 4) != 0;
                 p.Police = (role & 8) != 0;
+                p.Surrendered = (role & 16) != 0;
+                p.Detained = (role & 32) != 0;
+                p.Arrested = (role & 64) != 0;
                 players.Add(p);
             }
             return tick;

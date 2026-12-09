@@ -30,6 +30,9 @@ namespace Litoral.Client.Red
             public string Place;
             public string Desk;
             public string Map;
+            public bool Surrender;
+            public bool Arrest;
+            public bool Order;
         }
 
         public static readonly IReadOnlyDictionary<string, string> BuiltIn = new Dictionary<string, string>
@@ -73,6 +76,79 @@ namespace Litoral.Client.Red
 46
 0.1 mesa=anotarse
 600",
+
+            // F3 parte C (con -BotinPrueba y -MochilaPrueba 6x4), en la calle frente a la comisaría. Tiempos del agente; cada
+            // ventana entra 0,7 s después de la anterior (agente, lalo, beto, caro) y su guion ya lo descuenta.
+            // 1) El agente grita "¡rendite!", Lalo se rinde y lo esposa; Caro llega y le corta el arresto.
+            // 2) Beto no se rinde: el agente lo quiere reducir y se le escapa; lo alcanza y lo reduce: cae preso sin equipo.
+            // 3) Lalo vuelve, se rinde otra vez y cae preso conservando el equipo. El agente cobra en la mesa de entradas.
+            ["agente"] = @"
+3
+0.1 ir=comisaria
+2 adelante=1 caminar
+1.5
+0.1 mesa=anotarse
+2
+0.1 ir=56,277,270
+7.2
+0.1 rendite
+1.5
+3.5 adelante=1 caminar
+3 arresto
+7.9
+4 adelante=1 caminar
+2.5 arresto
+1.5 adelante=1 caminar
+6 arresto
+0.5
+1 giro=180
+5.5
+0.1 rendite
+1.4
+4.5 adelante=1 caminar
+3 arresto
+10
+0.1 ir=comisaria
+2 adelante=1 caminar
+1.5
+0.1 mesa=terminar
+90",
+            ["lalo"] = @"
+1.3
+0.1 ir=50,277,90
+1.5
+3.5 pasamontanas
+9.9
+2 rendirse
+11
+1 giro=45
+2.7 adelante=1 caminar
+14.3
+1 giro=180
+2.7 adelante=1 caminar
+1 giro=-45
+1.3
+2 rendirse
+90",
+            ["beto"] = @"
+0.6
+0.1 ir=44,277,270
+1.5
+3.5 pasamontanas
+30.1
+1.5 adelante=1 caminar
+90",
+            ["caro"] = @"
+0.1
+0.1 ir=50,271.6,0
+1.5
+3.5 pasamontanas
+15.5
+2.6 adelante=1 caminar
+4 arresto
+1 giro=180
+2.6 adelante=1 caminar
+90",
 
             // Vuelta completa: camina, trota, dobla, corre, salta, se agacha y se para (360° por vuelta).
             ["recorrido"] = @"
@@ -225,6 +301,22 @@ namespace Litoral.Client.Red
             return map;
         }
 
+        /// <summary>F3 parte C: mantiene X (rendirse) todo el paso ("rendirse").</summary>
+        public bool SurrenderHeld { get; private set; }
+
+        /// <summary>F3 parte C: mantiene E sobre el jugador de al lado todo el paso ("arresto": esposar, reducir o cortar).</summary>
+        public bool ArrestHeld { get; private set; }
+
+        /// <summary>F3 parte C: grita "¡rendite!" al empezar el paso ("rendite"); se consume con <see cref="TakeOrder"/>.</summary>
+        public bool PendingOrder { get; private set; }
+
+        public bool TakeOrder()
+        {
+            bool order = PendingOrder;
+            PendingOrder = false;
+            return order;
+        }
+
         /// <summary>Un guion de fábrica por nombre o un archivo de texto.</summary>
         public static PuppetInput Load(string nameOrPath)
         {
@@ -266,6 +358,9 @@ namespace Litoral.Client.Red
                         case "ir": step.Place = pair.Length > 1 ? pair[1] : "comisaria"; break;
                         case "mesa": step.Desk = pair.Length > 1 ? pair[1] : "anotarse"; break;
                         case "mapa": step.Map = pair.Length > 1 ? pair[1] : "abrir"; break;
+                        case "rendirse": step.Surrender = true; break;
+                        case "arresto": step.Arrest = true; break;
+                        case "rendite": step.Order = true; break;
                     }
                 }
                 if (step.Seconds > 0f) steps.Add(step);
@@ -290,6 +385,9 @@ namespace Litoral.Client.Red
                 CrouchPressed = elapsed == 0f && step.Crouch,
             };
             MaskHeld = step.Mask;
+            SurrenderHeld = step.Surrender;
+            ArrestHeld = step.Arrest;
+            if (elapsed == 0f && step.Order) PendingOrder = true;
             if (elapsed == 0f && step.Travel != null) PendingTravel = step.Travel;
             if (elapsed == 0f && step.Place != null) PendingPlace = step.Place;
             if (elapsed == 0f && step.Desk != null) PendingDesk = step.Desk;

@@ -32,6 +32,11 @@ namespace Litoral.Simulation.Custody
         /// <summary>Segundos que faltan para reaparecer (una vez elegido).</summary>
         public float RespawnTimer { get; internal set; }
 
+        /// <summary>F3 parte C: esposado esperando la entrega: cómo cayó (para el parte), si conserva el equipo y cuánto falta.</summary>
+        public ArrestReason DetainReason { get; internal set; }
+        public bool DetainKeepsEquipment { get; internal set; }
+        public float HandoverTimer { get; internal set; }
+
         /// <summary>Tiene una base propia (todavía no: llegan en H7).</summary>
         public bool HasBase;
 
@@ -47,6 +52,9 @@ namespace Litoral.Simulation.Custody
 
         /// <summary>Rendido o en el piso: la policía lo puede esposar (y no lo daña si está rendido).</summary>
         public bool Helpless => Status == CustodyStatus.Surrendered || Status == CustodyStatus.Downed;
+
+        /// <summary>F3 parte C: esposado, esperando que lo entreguen.</summary>
+        public bool Detained => Status == CustodyStatus.Detained;
 
         /// <summary>Está viendo el parte.</summary>
         public bool InReport => Status == CustodyStatus.Cuffed || Status == CustodyStatus.Fallen;

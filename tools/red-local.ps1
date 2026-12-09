@@ -4,7 +4,7 @@
 #   -Clientes  ventanas que maneja una persona (teclado y mouse; se juega en la ventana que tiene el foco). Cada una
 #              abre la pantalla de entrada: se pone un nombre y se entra (aparece en el Parador).
 #   -Titere    una ventana más por cada guion (de fábrica: ladron, vecino, recorrido, vaiven, saltos, choque-a, choque-b,
-#              quieto, poli-a, poli-b, poli-c; o un archivo de
+#              quieto, poli-a, poli-b, poli-c, agente, lalo, beto, caro; o un archivo de
 #              texto). Entran solos con el nombre "Títere <guion>". Con "golpe" el títere da el golpe chico al kiosco
 #              (F2 parte C) y con "mirar" un vecino lo mira desde la calle; los dos viajan al kiosco al entrar.
 #              También puede ser una grabación de controles (F2 parte D): el títere repite lo que hizo esa ventana.
@@ -13,6 +13,8 @@
 #   -Numeros   muestra en cada ventana el recuadro con los números de la red (también con F8).
 #   -Puente    arranca en el Puente en vez del Parador (como en F1).
 #   -SinChoques  los jugadores se atraviesan como antes de F3 (para comparar).
+#   -BotinPrueba  efectivo con que entra cada uno (F3 parte C: para ver el secuestro de la mochila al caer preso).
+#   -MochilaPrueba  mochila comprada con que entra cada uno, "6x4" (F3 parte C: rendido la conserva, reducido la pierde).
 #   -CupoPolicia  achica el cupo de la comisaría (el real es 4) para probar "no hay cupo" con pocas ventanas.
 #   -Latencia  ida y vuelta simulada en ms en cada cliente; -Perdida  porcentaje de paquetes perdidos.
 #   -Segundos  cierra todo solo después de ese tiempo (si no, se cierra al cerrar todas las ventanas).
@@ -33,6 +35,8 @@ param(
     [switch]$GrabarControles,
     [int]$Semilla = 0,
     [int]$CupoPolicia = 0,
+    [int]$BotinPrueba = 0,
+    [string]$MochilaPrueba,
     [int]$Puerto = 7777
 )
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
@@ -78,6 +82,10 @@ if ($Semilla -ne 0) { $serverArgs += @('-semilla', $Semilla) }
 if ($CupoPolicia -gt 0) { $serverArgs += @('-cupo-policia', $CupoPolicia) }
 # F3 parte B: los títeres policía saltan a la comisaría.
 if ($Titere | Where-Object { $_ -like 'poli*' }) { $serverArgs += '-viajes-libres' }
+# F3 parte C: los títeres del arresto saltan a la calle de la comisaría.
+if ($Titere | Where-Object { $_ -in @('agente', 'lalo', 'beto', 'caro') }) { $serverArgs += '-viajes-libres' }
+if ($BotinPrueba -gt 0) { $serverArgs += @('-botin-prueba', $BotinPrueba) }
+if ($MochilaPrueba) { $serverArgs += @('-mochila-prueba', $MochilaPrueba) }
 $server = Start-Process -FilePath $GameExe -PassThru -WindowStyle Hidden -ArgumentList $serverArgs
 $deadline = (Get-Date).AddSeconds(60)
 while (-not ((Test-Path $serverLog) -and (Select-String -Path $serverLog -Pattern 'Servidor escuchando' -Quiet))) {

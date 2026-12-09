@@ -12,7 +12,16 @@ namespace Litoral.Editor
         public static PoliceSettings GetOrCreate()
         {
             var settings = AssetDatabase.LoadAssetAtPath<PoliceSettings>(AssetPath);
-            if (settings != null) return settings;
+            if (settings != null)
+            {
+                if (Migrate(settings))
+                {
+                    EditorUtility.SetDirty(settings);
+                    AssetDatabase.SaveAssets();
+                    Debug.Log($"[Litoral] Datos de la policía migrados a la versión {settings.Version}");
+                }
+                return settings;
+            }
 
             EditorFolders.Ensure("Assets/Litoral/Data/Policia");
             settings = ScriptableObject.CreateInstance<PoliceSettings>();
@@ -24,10 +33,32 @@ namespace Litoral.Editor
             settings.ShiftCap = 1000000;
             settings.AlarmMarkMinutes = 5f;
             settings.AlarmRadius = 45f;
+            Migrate(settings);
             AssetDatabase.CreateAsset(settings, AssetPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Datos de la policía creados: " + AssetPath);
             return AssetDatabase.LoadAssetAtPath<PoliceSettings>(AssetPath);
+        }
+
+        /// <summary>Completa lo que agregó cada versión. Devuelve si cambió algo.</summary>
+        private static bool Migrate(PoliceSettings settings)
+        {
+            if (settings.Version >= 2) return false;
+            // F3 parte C, el arresto (GDD §4 "Pagos del policía": arresto $ 9.000–15.000, secuestro $ 4.000, "¡rendite!" +20 % por 20 s).
+            settings.ReachDistance = 1.8f;
+            settings.CuffSeconds = 2f;
+            settings.ReduceSeconds = 5f;
+            settings.HandoverSeconds = 10f;
+            settings.CutSeconds = 3f;
+            settings.OrderRange = 15f;
+            settings.OrderSeconds = 20f;
+            settings.OrderBonus = 0.2f;
+            settings.OrderCooldown = 4f;
+            settings.ArrestPayMin = 9000;
+            settings.ArrestPayMax = 15000;
+            settings.SeizePay = 4000;
+            settings.Version = 2;
+            return true;
         }
     }
 }

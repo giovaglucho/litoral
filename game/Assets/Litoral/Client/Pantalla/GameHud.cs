@@ -208,6 +208,8 @@ namespace Litoral.Client.Interface
             var desk = Litoral.Client.Police.PoliceDesk.Instance;
             if (desk != null) Consider(desk.MessageTitle, desk.MessageText, desk.MessageGood, desk.MessageTime, Priority.Info, HudKit.Sky);
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood, custody.MessageTime, custody.MessageGood ? Priority.Info : Priority.Arrest, HudKit.Red);
+            var arrest = Litoral.Client.Police.ArrestController.Instance;
+            if (arrest != null) Consider(arrest.MessageTitle, arrest.MessageText, arrest.MessageGood, arrest.MessageTime, arrest.MessageGood ? Priority.Achievement : Priority.Arrest, arrest.MessageGood ? HudKit.Sky : HudKit.Red);
         }
 
         private void Consider(string title, string text, bool good, float time, Priority priority, Color accent)
@@ -289,6 +291,14 @@ namespace Litoral.Client.Interface
             back = HudKit.Card;
             progress = -1f;
             HeistState state = heist != null ? heist.State : null;
+            // F3 parte C: esposado, lo que le hacen o lo que hace con otro, y la orden de rendirse (en red).
+            var arrest = Litoral.Client.Police.ArrestController.Instance;
+            if (arrest != null && arrest.StatusLine(out string arrestText, out float arrestProgress))
+            {
+                text = arrestText;
+                progress = arrestProgress;
+                return Status.Surrender;
+            }
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
             {
                 text = "MANOS ARRIBA";
@@ -732,6 +742,8 @@ namespace Litoral.Client.Interface
         /// <summary>Lo urgente (rendido): manda sobre cualquier otro objetivo.</summary>
         private string Urgent()
         {
+            if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Detained)
+                return "Estás esposado: si un compañero llega a tiempo, te puede cortar el arresto (mantiene E a tu lado).";
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
             return null;
@@ -748,25 +760,32 @@ namespace Litoral.Client.Interface
                 : "Volvé a la Ciudad cruzando el Puente.";
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
+            if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Detained)
+                return "Estás esposado: si un compañero llega a tiempo, te puede cortar el arresto (mantiene E a tu lado).";
             // En red (F2) el reducidor todavía no atiende: el golpe cuenta cruzando el Paso.
             bool fenceOpen = fence != null && fence.isActiveAndEnabled;
             if (heist != null && heist.EscapePending)
                 return fenceOpen ? "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor." : "Para que el golpe cuente: cruzá el Paso.";
             bool robber = roles.Role != null && roles.Role.IsRobber;
             HeistState state = heist != null ? heist.State : null;
-            // F3 parte B: de turno, lo que importa son las alarmas (el arresto llega en la parte C).
+            // F3 parte B: de turno, lo que importa son las alarmas; F3 parte C: y los ladrones cerca.
             if (roles.Role != null && roles.Role.IsPolice)
             {
+                var arrestNear = Litoral.Client.Police.ArrestController.Instance;
+                if (arrestNear != null && arrestNear.RobberInEarshot())
+                    return "Hay un ladrón cerca: F para gritarle \"¡rendite!\"; al rendido se lo esposa con E y al que no, pegado y manteniendo E.";
                 Litoral.Net.PoliceView police = Litoral.Client.Police.PoliceDesk.View;
                 return police != null && police.Marks.Count > 0
                     ? "Hay una alarma: mirá la zona en el mapa (M)."
-                    : "Estás de turno: las alarmas salen en el mapa (M). Terminá el turno en la mesa de entradas.";
+                    : police != null && police.ShiftEarnings > 0
+                        ? $"Llevás {HudKit.Money(police.ShiftEarnings)} en el turno: se cobra al terminarlo en la mesa de entradas."
+                        : "Estás de turno: las alarmas salen en el mapa (M). Terminá el turno en la mesa de entradas.";
             }
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && !heist.Mine)
                 return robber ? "Otro ladrón está robando el kiosco: esperá a que vuelva a abrir." : "Están robando el kiosco.";
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || !heist.Bag.Grid.HasLoot))
                 return state.Police == PoliceState.None ? "Vaciá lo que puedas y salí antes de que llegue la policía." : "Salí y alejate del local.";
-            if (heist != null && (heist.Bag.Cash > 0 || heist.Bag.Grid.HasLoot))
+            if (robber && heist != null && (heist.Bag.Cash > 0 || heist.Bag.Grid.HasLoot))
                 return !heist.Bag.Grid.HasLoot ? "Ya tenés la plata: seguí robando o volvé al Cordón."
                     : fenceOpen ? "Vendele lo robado al reducidor (seguí el rumbo)." : "Llevá lo robado al Cordón: cruzá el Paso.";
             if (!robber) return "Ponete el pasamontañas (mantené P) para poder robar.";

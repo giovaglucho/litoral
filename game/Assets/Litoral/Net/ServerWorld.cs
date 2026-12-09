@@ -50,12 +50,48 @@ namespace Litoral.Net
         /// <summary>Segundos del servidor ahora.</summary>
         public double Now => TickNumber * (double)tickDuration;
 
+        /// <summary>
+        /// F3 parte C: el arresto entre jugadores (rendirse, esposar, reducir, cortar, la entrega); null si el servidor no
+        /// lo lleva. Al ponerlo, lo que se secuestra es la mochila (y, si estaba robando, el golpe termina en arresto).
+        /// </summary>
+        public ServerArrests Arrests
+        {
+            get => arrests;
+            set
+            {
+                arrests = value;
+                if (arrests != null) arrests.Seize = SeizeBag;
+            }
+        }
+
+        private ServerArrests arrests;
+
+        private int SeizeBag(ServerPlayer p)
+        {
+            if (p.Bag == null) return 0;
+            if (Heist != null && Heist.Actor == p) return Litoral.Simulation.Heists.HeistSystem.RobberArrested(Heist.State, p.Bag, Heist.Tuning);
+            return p.Bag.Clear();
+        }
+
+        /// <summary>F3 parte C: un jugador se está yendo de la partida (antes de sacarlo): si estaba esposado, cae preso ya.</summary>
+        public void Leaving(byte id)
+        {
+            if (arrests != null && players.TryGetValue(id, out ServerPlayer p)) arrests.Leaving(p, players.Values);
+        }
+
         /// <summary>F2 parte C: el golpe chico del local (null si el servidor no tiene local).</summary>
         public ServerHeist Heist { get; set; }
 
         /// <summary>Tamaño de la mochila con que entra cada jugador.</summary>
         public int BagWidth { get; set; } = 5;
         public int BagHeight { get; set; } = 3;
+
+        /// <summary>Prueba (F3 parte C): efectivo con que entra cada jugador (0: nada).</summary>
+        public int StartCash { get; set; }
+
+        /// <summary>Prueba (F3 parte C): mochila comprada con que entra cada jugador (0: la de arranque).</summary>
+        public int StartBagWidth { get; set; }
+        public int StartBagHeight { get; set; }
 
         /// <summary>F3 parte A: radio del cuerpo de cada jugador para chocar entre ellos (0: se atraviesan).</summary>
         public float BodyRadius { get; set; }
@@ -85,6 +121,8 @@ namespace Litoral.Net
                 player.Watcher = new PassWatcher(Roles.Passes, spawn, inCity);
             }
             player.Bag = new Backpack(BagWidth, BagHeight);
+            if (StartBagWidth > 0 && StartBagHeight > 0) player.Bag.Upgrade(StartBagWidth, StartBagHeight);
+            if (StartCash > 0) player.Bag.AddCash(StartCash);
             players[id] = player;
             return player;
         }
@@ -104,6 +142,7 @@ namespace Litoral.Net
             float refill = NetProtocol.MaxInputsPerSecond * tickDuration;
             foreach (ServerPlayer p in players.Values) p.Budget = Math.Min(MaxBudget, p.Budget + refill);
             Heist?.Tick(players.Values, tickDuration);
+            arrests?.Tick(players.Values, tickDuration, Now, MaxViewAge);
             if (Police == null) return;
             if (Heist != null)
             {
@@ -158,12 +197,19 @@ namespace Litoral.Net
         private void Step(ServerPlayer p, in PlayerCommand command)
         {
             p.HeldOption = command.HeldOption;
+            p.SurrenderHeld = command.SurrenderHeld;
+            p.ArrestHeld = command.ArrestHeld;
+            if (command.OrderPressed) p.OrderPressed = true;
+            p.LastView = command.HasView ? ViewSeconds(ExpandViewTime(command.ViewTime, TickNumber), tickDuration) : -1;
             if (command.Teleport && command.TeleportFirst) Travel(p, command);
             FillCrowd(p, command);
-            CharacterMovementSystem.Tick(p.State, command.Input, tuning, p.Crowd, tickDuration);
+            // F3 parte C: con las manos arriba, esposado o viendo el parte no se mueve (la ventana hace lo mismo).
+            bool frozen = arrests != null && arrests.Ensure(p).Immobile;
+            CharacterMovementSystem.Tick(p.State, frozen ? PlayerCommand.Frozen(command.Input) : command.Input, tuning, p.Crowd, tickDuration);
             if (p.State.JustJumped) p.Jumps++;
             if (p.State.Position.Y < RespawnBelowY) Place(p, p.Spawn, p.SpawnYaw);
             if (command.Teleport && !command.TeleportFirst) Travel(p, command);
+            arrests?.StepPlayer(p, tickDuration);
 
             if (p.Role == null) return;
             switch (p.Watcher.Update(p.State.Position))
@@ -223,7 +269,9 @@ namespace Litoral.Net
         /// <summary>Un viaje: si el lugar está permitido, lo lleva ahí (y ahí reaparece si se cae); si no, lo cuenta.</summary>
         private void Travel(ServerPlayer p, in PlayerCommand command)
         {
-            if (TeleportAllowed == null || !TeleportAllowed(command.TeleportPosition))
+            // F3 parte C: rendido o esposado no se viaja (viendo el parte sí: es la vuelta al lugar elegido).
+            bool held = p.Custody != null && p.Custody.Immobile && !p.Custody.InReport;
+            if (held || TeleportAllowed == null || !TeleportAllowed(command.TeleportPosition))
             {
                 p.RefusedTeleports++;
                 return;
@@ -243,6 +291,7 @@ namespace Litoral.Net
         {
             bool onDuty = p.Duty.OnDuty;
             Raise(p, p.Role.LeaveCity());
+            arrests?.Respawned(p); // después del parte, la ventana lo lleva al Parador: ahí vuelve a moverse
             if (!onDuty || Police == null) return;
             Police.Abandon(p);
             Police.Radio.Note(Now, $"{p.Name} dejó la Ciudad y el turno");

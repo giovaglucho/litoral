@@ -11,6 +11,7 @@ namespace Litoral.Net
     {
         private readonly List<(double due, byte[] data)> queue = new List<(double, byte[])>();
         private readonly Random random;
+        private double lastDue;
 
         public LagSimulator(int seed) => random = new Random(seed);
 
@@ -35,7 +36,11 @@ namespace Litoral.Net
                 return;
             }
             int jitter = JitterMs > 0 ? random.Next(-JitterMs, JitterMs + 1) : 0;
-            queue.Add((now + Math.Max(0, DelayMs + jitter) / 1000.0, data));
+            // F3 parte C: nunca antes que el anterior. Lo que llega junto (una ventana lenta lee varios paquetes de una vez)
+            // salía desordenado por la variación, y un mensaje confiable viejo podía pisar al nuevo.
+            double due = Math.Max(now + Math.Max(0, DelayMs + jitter) / 1000.0, lastDue);
+            lastDue = due;
+            queue.Add((due, data));
         }
 
         public bool TryPop(double now, out byte[] data)

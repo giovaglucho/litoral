@@ -34,6 +34,11 @@ namespace Litoral.Net
         /// <summary>Está de turno en la policía (F3 parte B): se ve de uniforme.</summary>
         public bool Police;
 
+        /// <summary>F3 parte C: manos arriba (rendido), esposado esperando la entrega, o viendo el parte (preso).</summary>
+        public bool Surrendered;
+        public bool Detained;
+        public bool Arrested;
+
         public static PlayerSnapshot From(byte id, CharacterState state, byte jumps, uint lastInput) => new PlayerSnapshot
         {
             Id = id,
@@ -61,6 +66,13 @@ namespace Litoral.Net
                 snapshot.Robber = player.Role.IsRobber;
                 snapshot.InCity = player.Role.InCity;
                 snapshot.Police = player.Role.IsPolice;
+            }
+            if (player.Custody != null)
+            {
+                var status = player.Custody.Status;
+                snapshot.Surrendered = status == Litoral.Simulation.Custody.CustodyStatus.Surrendered;
+                snapshot.Detained = status == Litoral.Simulation.Custody.CustodyStatus.Detained;
+                snapshot.Arrested = player.Custody.InReport;
             }
             return snapshot;
         }

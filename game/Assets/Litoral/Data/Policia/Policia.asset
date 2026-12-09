@@ -19,3 +19,16 @@ MonoBehaviour:
   ShiftCap: 1000000
   AlarmMarkMinutes: 5
   AlarmRadius: 45
+  ReachDistance: 1.8
+  CuffSeconds: 2
+  ReduceSeconds: 5
+  HandoverSeconds: 10
+  CutSeconds: 3
+  OrderRange: 15
+  OrderSeconds: 20
+  OrderBonus: 0.2
+  OrderCooldown: 4
+  ArrestPayMin: 9000
+  ArrestPayMax: 15000
+  SeizePay: 4000
+  Version: 2

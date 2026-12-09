@@ -16,6 +16,9 @@ namespace Litoral.Client.Red
 
         public bool Enabled { get; set; }
 
+        /// <summary>F3 parte C: no se puede mover (manos arriba, esposado, el parte): solo mira, igual que en el servidor.</summary>
+        public System.Func<bool> Frozen { get; set; }
+
         /// <summary>Hay una orden de este tick esperando ser guardada y mandada.</summary>
         public bool HasCommand { get; private set; }
 
@@ -26,6 +29,7 @@ namespace Litoral.Client.Red
             if (!Enabled) return new CharacterInput { LookYaw = state.FacingYaw };
             CharacterInput raw = inner != null ? inner.NextTick(state, lookYaw, lookPitch) : new CharacterInput { LookYaw = lookYaw };
             Command = InputCodec.Quantize(raw);
+            if (Frozen != null && Frozen()) Command = PlayerCommand.Frozen(Command);
             HasCommand = true;
             return Command;
         }

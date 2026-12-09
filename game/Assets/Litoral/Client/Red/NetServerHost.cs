@@ -110,6 +110,33 @@ namespace Litoral.Client.Red
                 }
                 int policeSeed = int.TryParse(CommandLine.Get("-semilla"), out int ps) ? ps + 23 : System.Environment.TickCount;
                 server.World.Police = new ServerPolice(police, desk.DeskPoint.ToSimulation(), policeSeed) { AlarmRadius = desk.Settings.AlarmRadius };
+
+                // F3 parte C: el arresto entre jugadores (rendirse, esposar, reducir, cortar, la entrega y el pago).
+                var custodyController = FindAnyObjectByType<Litoral.Client.Custody.CustodyController>();
+                if (custodyController != null)
+                {
+                    var arrests = new ServerArrests(police, custodyController.Tuning, policeSeed + 7);
+                    arrests.Log += message => Debug.Log($"[Red] {message}");
+                    arrests.Announce += message => server.Notice(message);
+                    arrests.Radio += message => server.World.Police.Radio.Note(server.World.Now, message);
+                    server.World.Arrests = arrests;
+                    Debug.Log($"[Red] arresto entre jugadores: alcance {police.ReachDistance} m, esposar {police.CuffSeconds} s, reducir {police.ReduceSeconds} s, entrega {police.HandoverSeconds} s");
+                }
+                else Debug.Log("[Red] sin custodia en la escena: el servidor no lleva el arresto");
+            }
+            // Prueba: "-mochila-prueba 6x4" entra cada uno con una mochila comprada (rendido la conserva, reducido la pierde).
+            string[] testBag = (CommandLine.Get("-mochila-prueba") ?? "").Split('x');
+            if (testBag.Length == 2 && int.TryParse(testBag[0], out int bagW) && int.TryParse(testBag[1], out int bagH))
+            {
+                server.World.StartBagWidth = bagW;
+                server.World.StartBagHeight = bagH;
+                Debug.Log($"[Red] mochila de prueba: {bagW}x{bagH} para cada uno");
+            }
+            // Prueba: "-botin-prueba N" da N pesos en efectivo a cada uno al entrar (para ver el secuestro de la mochila).
+            if (int.TryParse(CommandLine.Get("-botin-prueba"), out int testCash) && testCash > 0)
+            {
+                server.World.StartCash = testCash;
+                Debug.Log($"[Red] botín de prueba: {testCash} en efectivo para cada uno");
             }
 
             server.PlayerLeft += (left, fell) => Debug.Log($"[Red] {left.Name} {(fell ? "cayó al desconectarse siendo ladrón" : "salió")}");

@@ -20,6 +20,9 @@ namespace Litoral.Net
         /// <summary>En el byte de la opción mantenida (que usa 4 bits): viene el momento en que veía a los demás.</summary>
         private const byte HasViewBit = 128;
 
+        /// <summary>F3 parte C, en el mismo byte: X mantenida, E sobre otro jugador y "¡rendite!".</summary>
+        private const byte SurrenderBit = 16, ArrestBit = 32, OrderBit = 64;
+
         private const byte Sprint = 1, Walk = 2, Aim = 4, Jump = 8, Crouch = 16, Mask = 32, Teleport = 64, TeleportFirst = 128;
 
         public static void Write(NetDataWriter writer, in CharacterInput input) => Write(writer, new PlayerCommand(input));
@@ -43,6 +46,9 @@ namespace Litoral.Net
             writer.Put(flags);
             byte held = (byte)Math.Clamp(command.HeldOption + 1, 0, 15);
             if (command.HasView) held |= HasViewBit;
+            if (command.SurrenderHeld) held |= SurrenderBit;
+            if (command.ArrestHeld) held |= ArrestBit;
+            if (command.OrderPressed) held |= OrderBit;
             writer.Put(held);
             if (command.HasView) writer.Put((ushort)(command.ViewTime & 0xFFFF));
             if (!command.Teleport) return;
@@ -74,6 +80,9 @@ namespace Litoral.Net
             command.MaskHeld = (flags & Mask) != 0;
             byte held = reader.GetByte();
             command.HeldOption = (sbyte)((held & 15) - 1);
+            command.SurrenderHeld = (held & SurrenderBit) != 0;
+            command.ArrestHeld = (held & ArrestBit) != 0;
+            command.OrderPressed = (held & OrderBit) != 0;
             if ((held & HasViewBit) != 0)
             {
                 if (reader.AvailableBytes < ViewSize) return false;

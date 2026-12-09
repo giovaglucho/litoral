@@ -15,6 +15,22 @@ namespace Litoral.Client.Police
         [Tooltip("Minutos que una marca de alarma queda en el mapa de la policía")] public float AlarmMarkMinutes;
         [Tooltip("m: radio del círculo de una marca de alarma (el lugar está adentro, no en el centro)")] public float AlarmRadius;
 
+        [Header("El arresto (F3 parte C)")]
+        [Tooltip("m: a cuánto, de centro a centro, se esposa, se reduce o se corta un arresto")] public float ReachDistance;
+        [Tooltip("Segundos manteniendo E para esposar a un rendido")] public float CuffSeconds;
+        [Tooltip("Segundos manteniendo E, pegado, para reducir al que no se rinde")] public float ReduceSeconds;
+        [Tooltip("Segundos que el esposado espera la entrega (otro ladrón puede cortar el arresto)")] public float HandoverSeconds;
+        [Tooltip("Segundos manteniendo E para cortarle el arresto a otro")] public float CutSeconds;
+        [Tooltip("m: a cuánto se escucha el \"¡rendite!\"")] public float OrderRange;
+        [Tooltip("Segundos que dura la orden de rendirse (el bono del arresto)")] public float OrderSeconds;
+        [Tooltip("Lo que suma la orden al pago del arresto (0,2 = +20 %)")] public float OrderBonus;
+        [Tooltip("Segundos entre dos \"¡rendite!\" del mismo policía")] public float OrderCooldown;
+        [Tooltip("Pago de un arresto: al azar entre mínimo y máximo")] public int ArrestPayMin;
+        public int ArrestPayMax;
+        [Tooltip("Pago por secuestrar la mochila de un ladrón (si llevaba algo)")] public int SeizePay;
+
+        [Tooltip("Versión de los datos (el generador completa lo que falta)")] public int Version;
+
         public PoliceTuning ToTuning() => new PoliceTuning
         {
             Slots = Slots,
@@ -23,6 +39,18 @@ namespace Litoral.Client.Police
             BagHeight = BagHeight,
             ShiftCap = ShiftCap,
             AlarmMarkMinutes = AlarmMarkMinutes,
+            ReachDistance = ReachDistance,
+            CuffSeconds = CuffSeconds,
+            ReduceSeconds = ReduceSeconds,
+            HandoverSeconds = HandoverSeconds,
+            CutSeconds = CutSeconds,
+            OrderRange = OrderRange,
+            OrderSeconds = OrderSeconds,
+            OrderBonus = OrderBonus,
+            OrderCooldown = OrderCooldown,
+            ArrestPayMin = ArrestPayMin,
+            ArrestPayMax = ArrestPayMax,
+            SeizePay = SeizePay,
         };
     }
 }

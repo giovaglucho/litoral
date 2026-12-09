@@ -60,5 +60,37 @@ namespace Litoral.Net
         public PoliceRequestKind LastPoliceRequest;
         public Litoral.Simulation.Police.PoliceRefusal LastPoliceRefusal;
         public int LastPolicePaid;
+
+        /// <summary>F3 parte C: rendición, esposado y parte (lo decide el servidor; null si el servidor no lleva el arresto).</summary>
+        public Litoral.Simulation.Custody.RobberCustody Custody;
+
+        /// <summary>F3 parte C: lo que manda en su último control: mantiene X (rendirse), mantiene E sobre otro jugador, "¡rendite!".</summary>
+        public bool SurrenderHeld;
+        public bool ArrestHeld;
+        public bool OrderPressed;
+
+        /// <summary>F3 parte C: en qué momento del servidor veía a los demás en su último control (−1: sin dato).</summary>
+        public double LastView = -1;
+
+        /// <summary>F3 parte C: lo que está haciendo con otro (esposar, reducir, cortar), o null.</summary>
+        public Litoral.Simulation.Police.ArrestHold Hold;
+
+        /// <summary>F3 parte C: le ordenaron rendirse: quién y cuánto le queda al bono.</summary>
+        public byte OrderedBy;
+        public float OrderTimer;
+
+        /// <summary>F3 parte C: el policía puede volver a gritar "¡rendite!" cuando esto llega a cero.</summary>
+        public float OrderCooldown;
+
+        /// <summary>F3 parte C: esposado esperando la entrega: quién lo esposó, si estaba con la orden de rendirse.</summary>
+        public byte DetainedBy;
+        public bool DetainedOrdered;
+
+        /// <summary>F3 parte C: segundos viendo el parte (el servidor lo libera solo si la ventana no lo lleva a ningún lado).</summary>
+        public float ReportAge;
+
+        /// <summary>F3 parte C: lo último que le pasó con el arresto (viaja en su mensaje; la ventana muestra lo nuevo).</summary>
+        public readonly System.Collections.Generic.List<ArrestNews> News = new System.Collections.Generic.List<ArrestNews>();
+        public ushort NewsCount;
     }
 }

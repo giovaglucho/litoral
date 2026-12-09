@@ -44,6 +44,11 @@ namespace Litoral.Net
         /// <summary>F3 parte B: lo de la policía cambió (turno propio, cupo, respuesta de la mesa, radio).</summary>
         public event Action<PoliceView> PoliceReceived;
 
+        /// <summary>F3 parte C: lo del arresto cambió (lo que hace, lo que le hacen, la entrega, las novedades).</summary>
+        public event Action<ArrestView> ArrestReceived;
+
+        public ArrestView Arrest { get; } = new ArrestView();
+
         /// <summary>F3 parte B: lo último que mandó el servidor de la policía.</summary>
         public PoliceView Police { get; } = new PoliceView();
 
@@ -190,6 +195,10 @@ namespace Litoral.Net
                 case MessageType.Police:
                     PoliceCodec.Read(reader, Police);
                     PoliceReceived?.Invoke(Police);
+                    break;
+                case MessageType.Arrest:
+                    ArrestCodec.Read(reader, Arrest);
+                    ArrestReceived?.Invoke(Arrest);
                     break;
             }
         }

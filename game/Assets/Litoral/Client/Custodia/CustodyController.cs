@@ -71,7 +71,7 @@ namespace Litoral.Client.Custody
             foreach (CustodyEvent e in State.Events) OnEvent(e);
 
             keyboard.Frozen = State.Immobile;
-            playerHands.Raised = State.Status == CustodyStatus.Surrendered || State.Status == CustodyStatus.Cuffed;
+            playerHands.Raised = State.Status == CustodyStatus.Surrendered || State.Status == CustodyStatus.Cuffed || State.Status == CustodyStatus.Detained;
         }
 
         private void Update()
@@ -86,6 +86,32 @@ namespace Litoral.Client.Custody
         }
 
         public bool Choose(RespawnPlace place) => CustodySystem.Choose(State, Tuning, place);
+
+        /// <summary>Mantiene X ahora (rendirse o bajar las manos): va en el comando de red.</summary>
+        public bool HoldingSurrender => DemoHoldSurrender || (keyboard.Active && Input.GetKey(KeyCode.X));
+
+        /// <summary>F3 parte C: en red, el estado que decide el servidor (rendido, esposado, liberado).</summary>
+        public void Mirror(CustodyStatus status, float handoverLeft)
+        {
+            CustodySystem.Mirror(State, status, handoverLeft);
+            foreach (CustodyEvent e in State.Events) OnEvent(e);
+            State.Events.Clear();
+        }
+
+        /// <summary>
+        /// F3 parte C: en red cayó preso. El servidor ya secuestró la mochila (y el equipo, si no se rindió) y manda el parte;
+        /// acá baja la fama y se muestra.
+        /// </summary>
+        public void ShowNetReport(ArrestReport report)
+        {
+            if (State.InReport) return;
+            report.FameBefore = fame.State.Level;
+            fame.Arrested();
+            report.FameAfter = fame.State.Level;
+            CustodySystem.ShowReport(State, report);
+            State.Events.Clear();
+            Debug.Log($"[Litoral] Custodia: preso en red ({report.Reason}, lo arrestó {report.Officer}), perdió {report.LostValue}, equipo {(report.KeptEquipment ? "conservado" : "perdido")}");
+        }
 
         /// <summary>
         /// La policía lo esposó: pierde lo de la mochila (y el golpe en curso, si había) y la fama; si no se había rendido,

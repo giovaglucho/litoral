@@ -40,8 +40,40 @@ namespace Litoral.Client.Red
             public bool Robber;
             public bool Police;
             public bool UniformShown;
+            public HandsUpPose Hands;
+            public bool Surrendered;
+            public bool Detained;
+            public bool Arrested;
             public readonly RemoteBuffer Buffer = new RemoteBuffer();
         }
+
+        /// <summary>F3 parte C: cómo se ve a otro jugador ahora (donde se lo dibuja), para el menú del arresto.</summary>
+        public struct RemoteInfo
+        {
+            public byte Id;
+            public Vector3 Position;
+            public bool Robber;
+            public bool Police;
+            public bool Surrendered;
+            public bool Detained;
+            public bool Arrested;
+        }
+
+        private readonly List<RemoteInfo> others = new List<RemoteInfo>();
+
+        /// <summary>F3 parte C: los demás jugadores, donde se los dibuja.</summary>
+        public IReadOnlyList<RemoteInfo> Others => others;
+
+        /// <summary>El nombre de un jugador (el que mandó el servidor).</summary>
+        public string NameOf(byte id) => client != null ? client.NameOf(id) : "";
+
+        public int RoundTripMs => client != null ? client.RoundTripMs : 0;
+
+        /// <summary>F3 parte C: lo del arresto que dice el servidor (null si no se juega en red).</summary>
+        public ArrestView Arrest => client?.Arrest;
+
+        private Litoral.Client.Police.ArrestController arrest;
+        private Litoral.Client.Custody.CustodyController custody;
 
         private readonly Dictionary<byte, Remote> remotes = new Dictionary<byte, Remote>();
         private readonly List<byte> gone = new List<byte>();
@@ -214,7 +246,18 @@ namespace Litoral.Client.Red
                 shoulderCamera.ExternalControl = true;
                 Debug.Log($"[Red] títere con el guion \"{puppet.Name}\"");
             }
+            if (puppet != null || heistPuppet != null || playback != null)
+            {
+                // Los títeres no esperan la sincronía vertical (con la pantalla apagada o tapada frena a pocos cuadros por
+                // segundo); tope de 60 para no gastar de más.
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = 60;
+            }
             recorder = new NetInputRecorder(source);
+            // F3 parte C: el arresto (en red lo decide el servidor) y, rendido o esposado, quieto como en el servidor.
+            custody = FindAnyObjectByType<Litoral.Client.Custody.CustodyController>();
+            arrest = gameObject.AddComponent<Litoral.Client.Police.ArrestController>();
+            recorder.Frozen = () => custody != null && custody.State != null && custody.State.Immobile;
             player.SetInputSource(recorder);
             player.Teleported += OnTeleported;
 
@@ -318,6 +361,19 @@ namespace Litoral.Client.Red
         {
             Litoral.Client.Police.PoliceDesk station = Litoral.Client.Police.PoliceDesk.Instance;
             if (station == null) return;
+            if (place != null && place.Contains(","))
+            {
+                // F3 parte C: "ir=x,z[,rumbo]": a un punto del mapa, parado en el piso.
+                string[] xyz = place.Split(',');
+                float x = float.Parse(xyz[0], CultureInfo.InvariantCulture);
+                float z = float.Parse(xyz[1], CultureInfo.InvariantCulture);
+                float yaw = xyz.Length > 2 ? float.Parse(xyz[2], CultureInfo.InvariantCulture) : player.State.FacingYaw;
+                Vector3 at = new Vector3(x, player.transform.position.y + 1f, z);
+                if (Physics.Raycast(new Vector3(x, 80f, z), Vector3.down, out RaycastHit hit, 200f, ~0, QueryTriggerInteraction.Ignore)) at.y = hit.point.y + 0.05f;
+                player.Teleport(at, yaw);
+                monitor?.Teleport(at);
+                return;
+            }
             if (place != null && place.StartsWith("comisaria"))
             {
                 string[] parts = place.Split(':');
@@ -348,6 +404,9 @@ namespace Litoral.Client.Red
                         : Litoral.Simulation.Parador.TravelDestination.Ciudad);
                 }
                 PuppetPolice(puppet.TakePlace(), puppet.TakeDesk());
+                if (custody != null) custody.DemoHoldSurrender = puppet.SurrenderHeld;
+                arrest.PuppetHold = puppet.ArrestHeld;
+                if (puppet.TakeOrder()) arrest.PuppetOrder = true;
                 string map = puppet.TakeMap();
                 if (map != null && Litoral.Client.Map.BigMap.Instance != null)
                 {
@@ -369,9 +428,12 @@ namespace Litoral.Client.Red
             var command = new PlayerCommand(recorder.Take())
             {
                 MaskHeld = roles != null && (roles.ForceHoldMask || (keyboard != null && keyboard.Active && Input.GetKey(PlayerRoleController.MaskKey))),
-                HeldOption = (sbyte)(heist != null ? heist.CurrentHeld : -1),
+                HeldOption = (sbyte)(heist != null && !arrest.MenuOpen ? heist.CurrentHeld : -1),
                 HasView = crowdHasView,
                 ViewTime = crowdView,
+                SurrenderHeld = custody != null && custody.HoldingSurrender,
+                ArrestHeld = arrest.HeldForCommand,
+                OrderPressed = arrest.TakeOrder(),
             };
             if (hasPendingTeleport)
             {
@@ -531,6 +593,7 @@ namespace Litoral.Client.Red
             crowdView = ServerWorld.ViewTimeOf(renderTime, tickSeconds);
             crowdHasView = crowdView > 0 && remotes.Count > 0;
             FillCrowd(crowdView);
+            others.Clear();
             foreach (Remote remote in remotes.Values)
             {
                 if (!remote.Buffer.Sample(renderTime, out PlayerSnapshot snapshot)) continue;
@@ -541,6 +604,10 @@ namespace Litoral.Client.Red
                 }
                 remote.Robber = snapshot.Robber;
                 remote.Police = snapshot.Police;
+                remote.Surrendered = snapshot.Surrendered;
+                remote.Detained = snapshot.Detained;
+                remote.Arrested = snapshot.Arrested;
+                if (remote.Hands != null) remote.Hands.Raised = snapshot.Surrendered || snapshot.Detained || snapshot.Arrested;
                 if (remote.UniformShown != snapshot.Police)
                 {
                     remote.UniformShown = snapshot.Police;
@@ -551,6 +618,11 @@ namespace Litoral.Client.Red
                     remote.MaskShown = snapshot.MaskOn;
                     remote.Balaclava.SetWorn(snapshot.MaskOn);
                 }
+                others.Add(new RemoteInfo
+                {
+                    Id = remote.View.Id, Position = remote.View.transform.position, Robber = remote.Robber, Police = remote.Police,
+                    Surrendered = remote.Surrendered, Detained = remote.Detained, Arrested = remote.Arrested,
+                });
             }
             if (puppet != null) shoulderCamera.Yaw = Mathf.LerpAngle(shoulderCamera.Yaw, puppet.Yaw, 1f - Mathf.Exp(-4f * Time.deltaTime));
             if (playback != null)
@@ -577,9 +649,13 @@ namespace Litoral.Client.Red
             }
         }
 
+        private int statsFrames;
+
         private void LogStats()
         {
-            Debug.Log($"[Red] cliente {client.Id}: ida y vuelta {client.RoundTripMs} ms; sube {upRate:0.0} kB/s, baja {downRate:0.0} kB/s; " +
+            int frames = Time.frameCount - statsFrames;
+            statsFrames = Time.frameCount;
+            Debug.Log($"[Red] cliente {client.Id}: {frames / 5f:0} cuadros/s; ida y vuelta {client.RoundTripMs} ms; sube {upRate:0.0} kB/s, baja {downRate:0.0} kB/s; " +
                 $"correcciones {prediction.Corrections} (error máx. {prediction.MaxError * 100f:0.#} cm); sin confirmar {prediction.Pending}; " +
                 $"perdidos simulados {client.SimulatedDrops}; frenadas contra otros {player.Crowd.Blocks}");
         }
@@ -600,13 +676,15 @@ namespace Litoral.Client.Red
             }
             model.TryGetComponent(out BalaclavaView balaclava);
             balaclava?.SetWorn(false);
+            // F3 parte C: las manos arriba (rendido o esposado) también se ven en los demás.
+            if (!model.TryGetComponent(out HandsUpPose hands)) hands = model.AddComponent<HandsUpPose>();
             var view = root.AddComponent<RemoteCharacter>();
             view.Id = id;
             view.Tuning = player.Tuning;
             var driver = root.AddComponent<CharacterAnimatorDriver>();
             driver.Bind(view, model.GetComponentInChildren<Animator>(true));
             root.SetActive(true);
-            return new Remote { View = view, Balaclava = balaclava };
+            return new Remote { View = view, Balaclava = balaclava, Hands = hands };
         }
 
         /// <summary>
