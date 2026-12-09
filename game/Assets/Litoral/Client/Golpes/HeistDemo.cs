@@ -344,11 +344,12 @@ namespace Litoral.Client.Heists
         private static void FillForCashDemo(GridInventory bag)
         {
             bag.Add(LootItem.Money, 40000);
-            bag.TryPlace(new LootItem("Lingote de oro", 60000, 1, 1, ItemRarity.Rare), 2, 0, false);
+            // El lingote ocupa 2×1 y se apila de a 5 (A9, sesión 21): la mochila sigue llena con una cadenita en el hueco
+            bag.TryPlace(new LootItem("Lingote de oro", 52000, 2, 1, ItemRarity.Legendary, 5), 3, 0, false);
+            bag.TryPlace(new LootItem("Cadenita de oro", 900, 1, 1, ItemRarity.Uncommon), 2, 0, false);
             bag.TryPlace(new LootItem("Notebook", 900, 3, 2, ItemRarity.Uncommon), 0, 1, false);
-            bag.TryPlace(new LootItem("Celular usado", 450, 1, 2, ItemRarity.Uncommon), 3, 0, false);
-            bag.TryPlace(new LootItem("Celular usado", 450, 1, 2, ItemRarity.Uncommon), 4, 0, false);
-            bag.TryPlace(new LootItem("Reloj de pulsera", 600, 1, 1, ItemRarity.Uncommon), 3, 2, false);
+            bag.TryPlace(new LootItem("Celular usado", 450, 1, 2, ItemRarity.Uncommon), 3, 1, false);
+            bag.TryPlace(new LootItem("Reloj de pulsera", 600, 1, 1, ItemRarity.Uncommon), 4, 1, false);
             bag.TryPlace(new LootItem("Encendedor de colección", 300), 4, 2, false);
         }
 

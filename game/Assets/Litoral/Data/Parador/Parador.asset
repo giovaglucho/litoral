@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0bd0cb4ca9032dd4d99349fa06904f5e, type: 3}
   m_Name: Parador
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Parador.ParadorSettings
-  DataVersion: 3
+  DataVersion: 4
   StashCapacity: 150000
   TravelSeconds: 2
   InteractDistance: 1.8
@@ -32,7 +32,7 @@ MonoBehaviour:
   RouletteResultSeconds: 8
   RouletteMaxBet: 200000
   ChipStack: 100
-  ChipRarities: 0000000001000000040000000300000005000000i
+  ChipRarities: 0000000001000000020000000300000005000000i
   StraightPayout: 36
   DozenPayout: 3
   EvenMoneyPayout: 2

@@ -17,7 +17,7 @@ Reemplaza a la hoja de ruta 3, que queda más abajo como historia. Sale del GDD 
 4. ADR 0005: librería de red.
 Resultado: una página para aprobar antes de tocar código. ✅ **Aprobado entero** (sesión 20), con las 4 cosas nuevas (reloj "RASTRILLAJE EN 40 MIN", rangos agente/sargento/oficial/comisario, ropa "Borrón y cuenta nueva", ruleta compartida). Lo que haga falta ajustar se ajusta sobre la marcha.
 
-**Entre F0 y F1: correcciones del catálogo y los íconos A1–A9** (aprobadas; no dependen de la red). Se hacen después de F0 porque el GDD 3.1 fija qué representa cada ícono (vehículos, armas, rarezas).
+**Entre F0 y F1: correcciones del catálogo y los íconos A1–A9** (aprobadas; no dependen de la red). Se hacen después de F0 porque el GDD 3.1 fija qué representa cada ícono (vehículos, armas, rarezas). **Hechas en la sesión 21, esperando el OK** (hojas en `builds/arte/iconos/`, resumen `resumen-a1-a9.jpg`).
 
 ## F1 — Prueba de red (chica y descartable)
 1. Con la librería del ADR 0005: un servidor y dos ventanas en la misma PC; **dos personajes que se ven y se mueven sincronizados** en el barrio, con el movimiento actual. El propio se mueve al instante (predicción) y los otros se ven suaves.

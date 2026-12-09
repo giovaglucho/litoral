@@ -108,7 +108,7 @@ namespace Litoral.Client.Pruebas
             bin.Hidden.Add(bin.Grid.TryPlace(new LootItem(TrashSystem.CashName, 800, 1, 1), 3, 0, false));
             bin.Hidden.Add(bin.Grid.TryPlace(new LootItem("Anillo", 4000, 1, 1, ItemRarity.Uncommon), 1, 1, false));
             bin.Hidden.Add(bin.Grid.TryPlace(new LootItem("Paquete", 0, 1, 1, ItemRarity.Uncommon, 5, true), 3, 2, false));
-            bin.Hidden.Add(bin.Grid.TryPlace(new LootItem("Historieta", 6000, 1, 2, ItemRarity.Rare), 4, 1, false));
+            bin.Hidden.Add(bin.Grid.TryPlace(new LootItem("Historieta", 600, 1, 2, ItemRarity.Uncommon), 4, 1, false));
         }
 
         private GridItem InBin(string name) => FindIn(Bin.Grid.Items, name);

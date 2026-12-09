@@ -21,39 +21,67 @@ MODELOS = {
                    vidrios=[[(0.12, 0.5), (0.22, 0.7), (0.33, 0.7), (0.33, 0.5)], [(0.37, 0.52), (0.37, 0.7),
                                                                                     (0.6, 0.7), (0.6, 0.52)]],
                    ruedas=(0.22, 0.8), r=0.12, faros=0.4, puertas=(0.35, 0.63), luz=0.47),
-    "hatch": dict(cuerpo=[(0.08, 0.2), (0.07, 0.38), (0.14, 0.45), (0.32, 0.48), (0.42, 0.66), (0.78, 0.67),
-                          (0.9, 0.48), (0.93, 0.2)],
-                  vidrios=[[(0.39, 0.5), (0.46, 0.63), (0.62, 0.63), (0.62, 0.5)], [(0.65, 0.5), (0.65, 0.63),
-                                                                                  (0.76, 0.63), (0.85, 0.5)]],
-                  ruedas=(0.24, 0.77), r=0.12, faros=0.38, puertas=(0.38, 0.64), luz=0.44),
     "sedan": dict(cuerpo=[(0.05, 0.2), (0.05, 0.36), (0.12, 0.42), (0.3, 0.45), (0.4, 0.6), (0.64, 0.61),
                           (0.76, 0.47), (0.94, 0.44), (0.96, 0.3), (0.95, 0.2)],
                   vidrios=[[(0.37, 0.46), (0.43, 0.57), (0.53, 0.57), (0.53, 0.46)], [(0.56, 0.46), (0.56, 0.57),
                                                                                     (0.63, 0.57), (0.72, 0.46)]],
                   ruedas=(0.22, 0.78), r=0.115, faros=0.36, puertas=(0.36, 0.55, 0.74), luz=0.41),
-    "pickup": dict(cuerpo=[(0.04, 0.22), (0.04, 0.42), (0.1, 0.48), (0.28, 0.5), (0.34, 0.7), (0.62, 0.7),
-                           (0.65, 0.5), (0.96, 0.5), (0.96, 0.22)],
-                   vidrios=[[(0.33, 0.52), (0.37, 0.67), (0.47, 0.67), (0.47, 0.52)], [(0.5, 0.52), (0.5, 0.67),
-                                                                                     (0.6, 0.67), (0.61, 0.52)]],
-                   ruedas=(0.2, 0.8), r=0.13, faros=0.42, puertas=(0.32, 0.485, 0.645), luz=0.46),
-    "4x4": dict(cuerpo=[(0.05, 0.27), (0.05, 0.46), (0.12, 0.52), (0.28, 0.54), (0.34, 0.76), (0.88, 0.76),
-                        (0.93, 0.54), (0.95, 0.27)],
-                vidrios=[[(0.34, 0.56), (0.38, 0.73), (0.56, 0.73), (0.56, 0.56)], [(0.59, 0.56), (0.59, 0.73),
-                                                                                  (0.86, 0.73), (0.89, 0.56)]],
-                ruedas=(0.21, 0.79), r=0.15, alto=0.27, faros=0.46, puertas=(0.32, 0.57, 0.76), luz=0.52),
-    "coupe": dict(cuerpo=[(0.05, 0.2), (0.05, 0.33), (0.12, 0.4), (0.35, 0.43), (0.46, 0.57), (0.62, 0.57),
-                          (0.8, 0.43), (0.95, 0.4), (0.96, 0.2)],
-                  vidrios=[[(0.44, 0.44), (0.49, 0.54), (0.6, 0.54), (0.73, 0.44)]],
-                  ruedas=(0.21, 0.79), r=0.11, faros=0.34, puertas=(0.42, 0.68), luz=0.38),
     "deportivo": dict(cuerpo=[(0.04, 0.2), (0.04, 0.29), (0.3, 0.38), (0.46, 0.51), (0.62, 0.51), (0.8, 0.42),
                               (0.96, 0.38), (0.96, 0.2)],
                       vidrios=[[(0.46, 0.4), (0.5, 0.49), (0.61, 0.49), (0.73, 0.41)]],
                       ruedas=(0.21, 0.79), r=0.11, faros=0.27, puertas=(0.44, 0.7), luz=0.34),
-    "gt": dict(cuerpo=[(0.04, 0.2), (0.04, 0.33), (0.1, 0.37), (0.46, 0.42), (0.56, 0.55), (0.71, 0.55),
-                       (0.86, 0.42), (0.96, 0.38), (0.96, 0.2)],
-               vidrios=[[(0.55, 0.43), (0.59, 0.52), (0.69, 0.52), (0.79, 0.43)]],
-               ruedas=(0.2, 0.8), r=0.11, faros=0.32, puertas=(0.52, 0.75), luz=0.37),
+    # A2–A5 (sesión 21, GDD 3.1 §8): la carrocería de cada auto según su función en el género
+    "sedan_chico": dict(cuerpo=[(0.08, 0.2), (0.08, 0.37), (0.14, 0.44), (0.31, 0.47), (0.41, 0.64), (0.65, 0.65),
+                                (0.75, 0.5), (0.9, 0.47), (0.92, 0.33), (0.91, 0.2)],
+                        vidrios=[[(0.39, 0.49), (0.44, 0.61), (0.53, 0.61), (0.53, 0.49)],
+                                 [(0.56, 0.49), (0.56, 0.61), (0.64, 0.61), (0.72, 0.49)]],
+                        ruedas=(0.24, 0.77), r=0.11, faros=0.38, puertas=(0.37, 0.545, 0.73), luz=0.43),
+    "suv": dict(cuerpo=[(0.04, 0.25), (0.04, 0.47), (0.1, 0.53), (0.27, 0.56), (0.35, 0.78), (0.9, 0.79),
+                        (0.95, 0.6), (0.96, 0.25)],
+                vidrios=[[(0.34, 0.58), (0.39, 0.75), (0.5, 0.75), (0.5, 0.58)],
+                         [(0.53, 0.58), (0.53, 0.75), (0.68, 0.75), (0.68, 0.58)],
+                         [(0.71, 0.58), (0.71, 0.75), (0.88, 0.75), (0.92, 0.6), (0.92, 0.58)]],
+                ruedas=(0.2, 0.8), r=0.14, alto=0.26, faros=0.47, puertas=(0.32, 0.515, 0.695), luz=0.51),
+    "pickup_simple": dict(cuerpo=[(0.04, 0.21), (0.04, 0.4), (0.1, 0.46), (0.31, 0.49), (0.39, 0.67), (0.55, 0.67),
+                                  (0.58, 0.49), (0.96, 0.49), (0.96, 0.21)],
+                          vidrios=[[(0.38, 0.51), (0.42, 0.64), (0.54, 0.64), (0.555, 0.51)]],
+                          ruedas=(0.2, 0.8), r=0.125, faros=0.41, puertas=(0.35, 0.575), luz=0.45),
+    "rural": dict(cuerpo=[(0.04, 0.2), (0.04, 0.35), (0.11, 0.41), (0.28, 0.44), (0.37, 0.61), (0.88, 0.62),
+                          (0.95, 0.46), (0.96, 0.2)],
+                  vidrios=[[(0.36, 0.46), (0.41, 0.58), (0.52, 0.58), (0.52, 0.46)],
+                           [(0.55, 0.46), (0.55, 0.58), (0.7, 0.58), (0.7, 0.46)],
+                           [(0.73, 0.46), (0.73, 0.58), (0.86, 0.58), (0.91, 0.46)]],
+                  ruedas=(0.2, 0.8), r=0.115, faros=0.36, puertas=(0.34, 0.535, 0.715), luz=0.4),
 }
+
+
+def helicoptero_capas(color, fondo=(0.32, 0.58, 0.86)):
+    """Foto del folleto del helicóptero (A1): cielo, plataforma, cabina con la parte de abajo más oscura, cola con
+    su rotor, rotor principal, esquíes y la sombra en el piso."""
+    oscuro = tuple(c * 0.45 for c in color)
+    claro = tuple(min(1.0, c * 1.6 + 0.15) for c in color)
+    cabina = [(0.1, 0.4), (0.14, 0.52), (0.25, 0.61), (0.5, 0.63), (0.58, 0.55), (0.61, 0.43), (0.53, 0.34),
+              (0.18, 0.33)]
+    cola = [(0.55, 0.53), (0.87, 0.55), (0.89, 0.51), (0.58, 0.43)]
+    deriva = [(0.84, 0.53), (0.89, 0.69), (0.94, 0.69), (0.91, 0.5)]
+    return [fondo,
+            ([("e", 0.2, 0.9, 0.16, 0.05, 0), ("e", 0.78, 0.84, 0.2, 0.05, 0)], tuple(c * 0.4 + 0.6 for c in fondo)),
+            ([("F", 0, 0, 1, 0.16)], (0.3, 0.31, 0.33)),
+            ([("c", 0.36, 0.08, 0.2, 0.012)], (0.85, 0.75, 0.2)),
+            ([("e", 0.38, 0.17, 0.3, 0.035, 0)], (0.03, 0.03, 0.035)),
+            ([("l", 0.12, 0.22, 0.58, 0.22, 0.016), ("l", 0.22, 0.22, 0.25, 0.34, 0.012),
+              ("l", 0.47, 0.22, 0.45, 0.34, 0.012)], (0.12, 0.12, 0.13)),
+            ([("P", cabina), ("P", cola), ("P", deriva)], color),
+            ([("P", cabina), ("P", cola), ("-", ("F", 0, 0.44, 1, 1))], oscuro),
+            ([("l", 0.16, 0.46, 0.86, 0.53, 0.012)], claro),
+            ([("P", [(0.13, 0.47), (0.23, 0.57), (0.33, 0.58), (0.33, 0.45), (0.14, 0.43)]),
+              ("P", [(0.36, 0.46), (0.36, 0.57), (0.47, 0.57), (0.47, 0.46)])], (0.06, 0.08, 0.12)),
+            ([("l", 0.17, 0.48, 0.25, 0.55, 0.012), ("l", 0.38, 0.48, 0.42, 0.55, 0.01)], (0.45, 0.55, 0.65)),
+            ([("F", 0.35, 0.62, 0.4, 0.67)], (0.15, 0.15, 0.16)),
+            ([("l", 0.03, 0.675, 0.74, 0.69, 0.014)], (0.08, 0.08, 0.09)),
+            ([("e", 0.91, 0.57, 0.022, 0.075, 0)], (0.4, 0.42, 0.45)),
+            ([("e", 0.11, 0.42, 0.014, 0.02, 0)], (1.0, 0.95, 0.7)),
+            ]
 
 
 def auto_capas(tipo, color, fondo=(0.25, 0.45, 0.75)):
@@ -107,18 +135,20 @@ def llave(col, acento, lugar, giro):
     return grupo(col, "Llave", partes, lugar, giro)
 
 
-def folleto(col, tipo, color, marca, modelo, acento=(0.05, 0.3, 0.7), fondo=(0.25, 0.45, 0.75)):
-    """Folleto de concesionaria: tapa oscura con la foto del auto, emblema y nombre; abajo la llave."""
+def folleto(col, tipo, color, marca, modelo, acento=(0.05, 0.3, 0.7), fondo=(0.25, 0.45, 0.75), casa=None):
+    """Folleto de concesionaria: tapa oscura con la foto del auto, emblema y nombre; abajo la llave. 'casa' es la
+    inicial de la fábrica en el emblema (los autos de la misma casa comparten emblema, como en el género)."""
     tapa = brillante("Tapa", (0.03, 0.03, 0.035), rug=0.45, cantos=0.2)
     cuero = tela("Lomo", (0.18, 0.08, 0.025), escala=80.0, rug=0.8, brillo=0.0)
     caja(col, "Contratapa", (0.025, -0.03, -0.03), (1.0, 0.84, 0.03), cuero, bisel=0.012)
     caja(col, "Hojas", (0.01, -0.015, -0.006), (0.95, 0.79, 0.03), papel("Hojas", (0.88, 0.87, 0.82)))
     caja(col, "Tapa", (0, 0, 0.012), (0.96, 0.8, 0.012), tapa, bisel=0.006)
-    foto(col, "Foto", auto_capas(tipo, color, fondo), (0.0, -0.025, 0.02), (0, 0, 0), ancho=0.88, alto=0.56,
+    capas = helicoptero_capas(color, fondo) if tipo == "helicoptero" else auto_capas(tipo, color, fondo)
+    foto(col, "Foto", capas, (0.0, -0.025, 0.02), (0, 0, 0), ancho=0.88, alto=0.56,
          borde=(0.85, 0.85, 0.83))
     oro = dorado("Emblema")
     cilindro(col, "Emblema", (-0.3, 0.315, 0.022), 0.045, 0.01, oro, lados=48, bisel=0.003)
-    texto(col, "Inicial", marca[0], 0.05, (-0.3, 0.315, 0.0275), mate("Inicial", (0.1, 0.05, 0.0)), negrita=True)
+    texto(col, "Inicial", casa or marca[0], 0.05, (-0.3, 0.315, 0.0275), mate("Inicial", (0.1, 0.05, 0.0)), negrita=True)
     texto(col, "Marca", marca, 0.06, (0.02, 0.315, 0.019), mate("Marca", (0.9, 0.9, 0.88)), negrita=True)
     texto(col, "Modelo", modelo, 0.04, (-0.26, -0.35, 0.019), mate("Modelo", (0.75, 0.75, 0.74)), negrita=True,
           alinear="LEFT")
@@ -383,20 +413,26 @@ _FOLLETO = ((0, 0, -14), 0, 58)
 OBJETOS = {
     "furgon_condor": (lambda c: folleto(c, "furgon", (0.72, 0.72, 0.68), "CÓNDOR", "FURGÓN UTILITARIO",
                                         (0.6, 0.6, 0.6)),) + _FOLLETO,
-    "hatch_tero": (lambda c: folleto(c, "hatch", (0.55, 0.04, 0.03), "TERO", "HATCH 1.4", (0.6, 0.06, 0.03)),)
-    + _FOLLETO,
+    # A2: sedán chico de cuatro puertas, casi igual al de alquiler (abre la línea rápida)
+    "sedan_tero": (lambda c: folleto(c, "sedan_chico", (0.55, 0.04, 0.03), "TERO", "SEDÁN 1.4 · 4 PUERTAS",
+                                     (0.6, 0.06, 0.03)),) + _FOLLETO,
     "sedan_nandu": (lambda c: folleto(c, "sedan", (0.35, 0.36, 0.38), "ÑANDÚ", "SEDÁN 2.0", (0.6, 0.6, 0.62)),)
     + _FOLLETO,
-    "camioneta_carpincho": (lambda c: folleto(c, "pickup", (0.1, 0.25, 0.08), "CARPINCHO", "DOBLE CABINA",
-                                              (0.05, 0.35, 0.1), (0.65, 0.42, 0.25)),) + _FOLLETO,
-    "44_yaguarete": (lambda c: folleto(c, "4x4", (0.55, 0.42, 0.24), "YAGUARETÉ", "4×4 TODO TERRENO",
-                                       (0.6, 0.45, 0.2), (0.55, 0.35, 0.2)),) + _FOLLETO,
-    "coupe_benteveo": (lambda c: folleto(c, "coupe", (0.85, 0.6, 0.02), "BENTEVEO", "COUPÉ 3.0",
-                                         (0.85, 0.6, 0.02)),) + _FOLLETO,
+    # A3: camioneta SUV grande de carga rápida, de la casa del furgón
+    "camioneta_carpincho": (lambda c: folleto(c, "suv", (0.1, 0.25, 0.08), "CARPINCHO", "CÓNDOR · SUV 7 ASIENTOS",
+                                              (0.05, 0.35, 0.1), (0.65, 0.42, 0.25), casa="C"),) + _FOLLETO,
+    # A4: pick-up deportiva de cabina simple, dos asientos, de la casa del furgón
+    "pickup_yaguarete": (lambda c: folleto(c, "pickup_simple", (0.8, 0.32, 0.04), "YAGUARETÉ",
+                                           "CÓNDOR · PICK-UP CABINA SIMPLE", (0.8, 0.35, 0.05), (0.3, 0.42, 0.55),
+                                           casa="C"),) + _FOLLETO,
+    # A5: rural (familiar) grande, de la casa del sedán Ñandú
+    "rural_benteveo": (lambda c: folleto(c, "rural", (0.85, 0.6, 0.02), "BENTEVEO", "ÑANDÚ · RURAL 3.0",
+                                         (0.85, 0.6, 0.02), casa="Ñ"),) + _FOLLETO,
     "deportivo_surubi": (lambda c: folleto(c, "deportivo", (0.2, 0.55, 0.85), "SURUBÍ", "DEPORTIVO V8",
                                            (0.2, 0.55, 0.85), (0.75, 0.35, 0.2)),) + _FOLLETO,
-    "gran_turismo_dorado": (lambda c: folleto(c, "gt", (0.7, 0.48, 0.1), "DORADO", "GRAN TURISMO V12",
-                                              (0.75, 0.55, 0.15), (0.18, 0.12, 0.3)),) + _FOLLETO,
+    # A1: el Dorado es un helicóptero chico (se guarda en el helipuerto de la base)
+    "helicoptero_dorado": (lambda c: folleto(c, "helicoptero", (0.62, 0.38, 0.03), "DORADO", "HELICÓPTERO LIVIANO",
+                                             (0.75, 0.55, 0.15)),) + _FOLLETO,
     "computadora_del_motor": (lambda c: computadora(c, metal("Cuerpo", (0.7, 0.71, 0.74), 0.3, parejo=True),
                                                     (0.05, 0.2, 0.65), "MX-40"), (0, 0, -22), 0, 42),
     "computadora_del_motor_mejorada": (lambda c: computadora(c, metal("Cuerpo", (0.7, 0.71, 0.74), 0.3, parejo=True),

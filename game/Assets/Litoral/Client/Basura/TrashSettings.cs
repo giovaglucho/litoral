@@ -32,6 +32,8 @@ namespace Litoral.Client.Trash
             };
         }
 
+        [Tooltip("versión de los datos (la completa el constructor de datos)")] public int DataVersion;
+
         [Header("Contenedor")]
         [Tooltip("m para tocar E")] public float InteractDistance = 2.2f;
         [Tooltip("m: más lejos se cierra solo")] public float CloseDistance = 3f;

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b044b206a905c274c964a619aab58ad3, type: 3}
   m_Name: Basura
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Trash.TrashSettings
+  DataVersion: 1
   InteractDistance: 2.2
   CloseDistance: 3
   RevealSeconds: 1.1
@@ -72,7 +73,7 @@ MonoBehaviour:
     MaxValue: 600
     Width: 1
     Height: 2
-    Rarity: 2
+    Rarity: 1
     StackLimit: 1
     MinCount: 1
     MaxCount: 1
@@ -83,7 +84,7 @@ MonoBehaviour:
     MaxValue: 5000
     Width: 1
     Height: 1
-    Rarity: 3
+    Rarity: 2
     StackLimit: 1
     MinCount: 1
     MaxCount: 1
@@ -106,7 +107,7 @@ MonoBehaviour:
     MaxValue: 500
     Width: 1
     Height: 1
-    Rarity: 0
+    Rarity: 1
     StackLimit: 1
     MinCount: 1
     MaxCount: 1
@@ -150,7 +151,7 @@ MonoBehaviour:
     MaxValue: 600
     Width: 1
     Height: 1
-    Rarity: 2
+    Rarity: 1
     StackLimit: 1
     MinCount: 1
     MaxCount: 1

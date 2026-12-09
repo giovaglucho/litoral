@@ -380,7 +380,8 @@ def revolver_lechuza(col, mk=1):
 
 
 def garza(col, mk=1):
-    """Fusil de batalla moderno color arena: cajón superior largo con riel, inferior negro, culata plegable."""
+    """Fusil de asalto color arena (A7): cajón superior largo con riel, inferior negro, cargador curvo y culata
+    plegable."""
     m = _m()
     tan = m["tan"]
     P(col, "Superior", [(-0.62, 0.12), (0.42, 0.12), (0.42, 0.24), (-0.62, 0.24)], 0.11, tan)
@@ -390,18 +391,18 @@ def garza(col, mk=1):
     P(col, "Inferior", [(-0.05, 0.12), (0.42, 0.12), (0.4, 0.02), (0.0, 0.02)], 0.1, m["poli"])
     cano(col, -0.9, -0.62, 0.18, 0.026, m["oscuro"])
     boca(col, -0.9, 0.18, 0.026, m)
-    cargador(col, 0.05, 0.03, m, largo=0.27, ancho=0.1, curva_=0.04, mat=m["poli"])
+    cargador(col, 0.05, 0.03, m, largo=0.3, ancho=0.11, curva_=0.11, mat=m["poli"])
     empunadura(col, 0.3, 0.03, m, alto=0.24)
     guardamonte(col, 0.24, 0.03, m)
     P(col, "Culata", [(0.42, 0.24), (0.9, 0.24), (0.95, 0.2), (0.95, -0.06), (0.88, -0.07), (0.8, 0.06),
                       (0.42, 0.13)], 0.09, tan, bisel=0.014)
     caja(col, "Carrillera", (0.7, 0, 0.26), (0.18, 0.07, 0.04), m["poli"], bisel=0.01)
     extras(col, mk, m, -0.9, 0.18, -0.05, 0.27, r=0.026, larga=True, grip_x=-0.42,
-           cfg={2: ("larga",), 3: ("larga", "silenciador", "vertical")})
+           cfg={2: ("punto",), 3: ("punto", "silenciador", "vertical")})
 
 
 def picaflor(col, mk=1):
-    """Arma personal compacta: cajón alto con riel, cargador largo en la empuñadura, empuñadura plegable adelante."""
+    """Subfusil compacto (A7): cajón alto con riel, cargador en la empuñadura, empuñadura plegable adelante."""
     m = _m()
     P(col, "Cajon", [(-0.42, 0.02), (0.3, 0.02), (0.32, 0.2), (-0.3, 0.22), (-0.42, 0.16)], 0.1, m["liso"])
     riel(col, -0.25, 0.28, 0.225, m)
@@ -453,24 +454,6 @@ def fusil_zorzal(col, mk=1):
     culata_tubo(col, 0.42, 0.18, m, largo=0.46)
     extras(col, mk, m, -0.95, 0.18, -0.05 if mk < 3 else 0.05, 0.27, r=0.024, larga=True, grip_x=-0.45,
            cfg={2: ("punto", "vertical"), 3: ("larga", "silenciador", "vertical")})
-
-
-def tatu(col, mk=1):
-    """Fusil de batalla en chasis: caño largo, cargador recto, culata regulable con carrillera."""
-    m = _m()
-    P(col, "Chasis", [(-0.7, 0.04), (0.45, 0.04), (0.45, 0.2), (-0.7, 0.2)], 0.11, m["liso"], bisel=0.015)
-    for k in range(8):
-        caja(col, "Agujero", (-0.65 + k * 0.07, -0.056, 0.12), (0.035, 0.004, 0.06), m["negro"], bisel=0.008)
-    riel(col, -0.7, 0.45, 0.215, m)
-    cano(col, -1.15, -0.7, 0.13, 0.027, m["oscuro"])
-    boca(col, -1.15, 0.13, 0.027, m)
-    cargador(col, 0.05, 0.04, m, largo=0.2, ancho=0.12)
-    empunadura(col, 0.35, 0.04, m, alto=0.24)
-    guardamonte(col, 0.28, 0.04, m)
-    culata_tubo(col, 0.45, 0.14, m, largo=0.5)
-    caja(col, "Carrillera", (0.78, 0, 0.22), (0.2, 0.07, 0.05), m["poli"], bisel=0.012)
-    extras(col, mk, m, -1.15, 0.13, -0.15, 0.23, r=0.027, larga=True,
-           cfg={2: ("larga",), 3: ("larga", "silenciador", "bipode")})
 
 
 def yacare_50(col, mk=1):
@@ -526,8 +509,8 @@ def subfusil_dorado(col, mk=1):
     extras(col, mk, m, -0.6, 0.16, 0.0, 0.27, r=0.022, cfg={2: ("punto",), 3: ("punto", "silenciador")})
 
 
-def fusil_de_precision_puma(col, mk=1):
-    """Fusil de cerrojo con mira larga, caño pesado y culata de tirador."""
+def tatu(col, mk=1):
+    """Fusil de tirador de un tiro (A7): cerrojo, mira larga, caño pesado y culata de tirador; para lejos."""
     m = _m()
     P(col, "Culata", [(-0.55, 0.05), (0.2, 0.05), (0.32, -0.02), (0.38, -0.2), (0.5, -0.14), (0.9, 0.0),
                       (0.92, 0.18), (0.62, 0.18), (0.42, 0.14), (0.2, 0.13), (-0.55, 0.12)], 0.1, m["liso"],
@@ -545,6 +528,35 @@ def fusil_de_precision_puma(col, mk=1):
         silenciador(col, -1.25, 0.165, 0.055, 0.42, m)
     if mk >= 3:
         bipode(col, -0.45, 0.06, m)
+
+
+def fusil_puma(col, mk=1):
+    """Fusil automático de calibre grande (A6): cajón de acero, guardamanos perforado, cargador recto de 20, freno de
+    boca, asa de transporte con el alza y culata fija."""
+    m = _m()
+    P(col, "Cajon", [(-0.2, 0.02), (0.45, 0.02), (0.47, 0.2), (-0.2, 0.2)], 0.11, m["acero"])
+    P(col, "Guardamanos", [(-0.76, 0.05), (-0.2, 0.05), (-0.2, 0.19), (-0.73, 0.19)], 0.12, m["poli"], bisel=0.02)
+    for k in range(6):
+        cilindro(col, "Agujero", (-0.68 + k * 0.08, -0.061, 0.12), 0.022, 0.004, m["negro"], eje="Y", lados=20)
+    cano(col, -1.1, -0.74, 0.12, 0.032, m["oscuro"])
+    freno = caja(col, "Freno", (-1.15, 0, 0.12), (0.12, 0.085, 0.085), m["oscuro"], bisel=0.01)
+    for k in range(3):
+        cortar(freno, caja(col, "RanuraFreno", (-1.19 + k * 0.035, 0, 0.12), (0.014, 0.2, 0.05), m["oscuro"]))
+    cilindro(col, "Anima", (-1.212, 0, 0.12), 0.018, 0.004, m["negro"], eje="X", lados=16)
+    caja(col, "Guion", (-0.66, 0, 0.24), (0.04, 0.035, 0.1), m["oscuro"], bisel=0.005)
+    asa = P(col, "Asa", [(-0.08, 0.2), (0.32, 0.2), (0.32, 0.3), (0.28, 0.33), (-0.04, 0.33), (-0.08, 0.3)], 0.05,
+            m["oscuro"], bisel=0.008)
+    cortar(asa, caja(col, "HuecoAsa", (0.12, 0, 0.25), (0.3, 0.2, 0.06), m["oscuro"]))
+    caja(col, "Palanca", (0.0, -0.065, 0.15), (0.16, 0.012, 0.025), m["oscuro"], bisel=0.004)
+    caja(col, "Selector", (0.3, -0.062, 0.13), (0.05, 0.01, 0.03), m["oscuro"], bisel=0.004)
+    cargador(col, 0.08, 0.02, m, largo=0.3, ancho=0.13)
+    empunadura(col, 0.37, 0.02, m, alto=0.24)
+    guardamonte(col, 0.3, 0.02, m, m["acero"], largo=0.14)
+    culata_fija(col, 0.47, 0.18, m, m["poli"], largo=0.6, caida=0.06)
+    if mk >= 2:
+        mira_punto(col, 0.12, 0.33, m)
+    if mk >= 3:
+        bipode(col, -0.6, 0.05, m)
 
 
 def escopeta_automatica_pira(col, mk=1):
@@ -572,7 +584,7 @@ _ARMAS = {
     "pistola_bigua": pistola, "subfusil_avispa": subfusil_avispa, "halcon_45": halcon_45,
     "escopeta_carancho": escopeta_carancho, "fusil_chaja": fusil_chaja, "revolver_lechuza": revolver_lechuza,
     "garza": garza, "picaflor": picaflor, "escopeta_hornero": escopeta_hornero, "fusil_zorzal": fusil_zorzal,
-    "tatu": tatu, "yacare_50": yacare_50, "dorado": subfusil_dorado, "fusil_de_precision_puma": fusil_de_precision_puma,
+    "tatu": tatu, "yacare_50": yacare_50, "dorado": subfusil_dorado, "fusil_puma": fusil_puma,
     "escopeta_automatica_pira": escopeta_automatica_pira,
 }
 OBJETOS = {}

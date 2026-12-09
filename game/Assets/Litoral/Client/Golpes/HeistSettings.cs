@@ -18,8 +18,9 @@ namespace Litoral.Client.Heists
             [Tooltip("celdas de ancho en la grilla")] public int Width = 1;
             [Tooltip("celdas de alto en la grilla")] public int Height = 1;
             [Tooltip("color en la grilla y en el mapa")] public ItemRarity Rarity;
+            [Tooltip("cuántos entran en una pila (1 = no se apila; el lingote, de a 5)")] public int StackLimit = 1;
 
-            public LootItem ToItem() => new LootItem(Name, Value, Width, Height, Rarity);
+            public LootItem ToItem() => new LootItem(Name, Value, Width, Height, Rarity, StackLimit);
         }
 
         [Serializable]

@@ -15,7 +15,7 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Golpes/GolpesChicos.asset";
 
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
 
         public static HeistSettings GetOrCreate()
         {
@@ -137,6 +137,21 @@ namespace Litoral.Editor
                 settings.RegisterSeconds = 3.1f;
                 settings.RegisterPickSeconds = 3.1f;
             }
+            if (settings.DataVersion < 9)
+            {
+                // Versión 9 (sesión 21, A8–A9): cinco rarezas como en el género y cada objeto en la que le toca por su valor
+                // (reloj de oro y lingote legendarios; álbum y whisky exóticos; tablet épica a $ 2.200; parlante y tarjetas
+                // poco comunes); el lingote pasa a 2×1, $ 52.000 y pila de 5.
+                foreach (HeistSettings.FixtureLoot loot in settings.Loot)
+                {
+                    foreach (HeistSettings.ItemData item in loot.Items) ApplyFidelity(item);
+                    foreach (HeistSettings.DrawData draw in loot.Table)
+                    {
+                        if (draw.HasItem) ApplyFidelity(draw.Item);
+                    }
+                }
+                foreach (HeistSettings.ItemData item in settings.BonusItems) ApplyFidelity(item);
+            }
             settings.DataVersion = CurrentVersion;
             if (!save) return;
             EditorUtility.SetDirty(settings);
@@ -171,8 +186,8 @@ namespace Litoral.Editor
                 Draw(30f, 500, 1500),
                 Draw(15f, item: Item("Cadenita de oro", 900, 1, 1, ItemRarity.Uncommon)),
                 Draw(6f, item: Item("Fajo de dólares", 4000, 1, 1, ItemRarity.Uncommon)),
-                Draw(0.75f, item: Item("Reloj de oro", 27000, 1, 1, ItemRarity.Rare)),
-                Draw(0.3f, item: Item("Lingote de oro", 60000, 1, 1, ItemRarity.Rare)),
+                Draw(0.75f, item: Item("Reloj de oro", 27000, 1, 1, ItemRarity.Epic)),
+                Draw(0.3f, item: Item("Lingote de oro", 60000, 1, 1, ItemRarity.Epic)),
                 Draw(0.08f, item: Item("Álbum de figuritas completo", 150000, 1, 2, ItemRarity.Legendary)),
                 Draw(0.05f, item: Item("Whisky de reserva", 200000, 1, 2, ItemRarity.Legendary)),
             };
@@ -181,8 +196,17 @@ namespace Litoral.Editor
                 Item("Cadenita de oro", 900, 1, 1, ItemRarity.Uncommon),
                 Item("Perfume importado", 600, 1, 1, ItemRarity.Uncommon),
                 Item("Parlante portátil", 500),
-                Item("Tablet", 1600, 2, 1, ItemRarity.Rare),
+                Item("Tablet", 1600, 2, 1, ItemRarity.Epic),
             };
+        }
+
+        private static void ApplyFidelity(HeistSettings.ItemData item)
+        {
+            if (item == null || !LootFidelity.TryGet(item.Name, out LootFidelity.Entry e)) return;
+            item.Rarity = e.Rarity;
+            if (e.Value > 0) item.Value = e.Value;
+            if (e.Width > 0) (item.Width, item.Height) = (e.Width, e.Height);
+            if (e.Stack > 0) item.StackLimit = e.Stack;
         }
 
         private static HeistSettings.FixtureLoot Fixture(string id, int cash, int cashMax, int width, int height,
@@ -217,23 +241,9 @@ namespace Litoral.Editor
             }
         }
 
-        /// <summary>Rareza de cada objeto conocido: común gris, poco común verde, raro violeta, legendario amarillo.</summary>
-        public static ItemRarity RarityOf(string name)
-        {
-            switch (name)
-            {
-                case "Celular usado":
-                case "Cadenita de oro":
-                case "Perfume importado":
-                    return ItemRarity.Uncommon;
-                case "Reloj de pulsera":
-                case "Notebook":
-                case "Tablet":
-                    return ItemRarity.Rare;
-                default:
-                    return ItemRarity.Common;
-            }
-        }
+        /// <summary>Rareza de cada objeto conocido (las cinco del género, A8).</summary>
+        public static ItemRarity RarityOf(string name) =>
+            LootFidelity.TryGet(name, out LootFidelity.Entry e) ? e.Rarity : ItemRarity.Common;
 
         private static HeistSettings.FixtureLoot Loot(string id, int cash, params (string name, int value)[] items)
         {

@@ -8,8 +8,11 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Parador/Parador.asset";
 
-        /// <summary>2: tarea 2 de la sesión 19 (ganzúa de un solo uso, ruleta por tiradas). 3: tarea 3 (ruleta con fichas).</summary>
-        private const int CurrentVersion = 3;
+        /// <summary>
+        /// 2: tarea 2 de la sesión 19 (ganzúa de un solo uso, ruleta por tiradas). 3: tarea 3 (ruleta con fichas).
+        /// 4: sesión 21 (A8), la ficha de $ 25.000 es épica violeta (el épico rosa ya no existe).
+        /// </summary>
+        private const int CurrentVersion = 4;
 
         public static ParadorSettings GetOrCreate()
         {
@@ -26,11 +29,12 @@ namespace Litoral.Editor
                 if (settings.DataVersion < CurrentVersion)
                 {
                     if (settings.DataVersion < 2) FillVersion2(settings);
-                    FillVersion3(settings);
+                    if (settings.DataVersion < 3) FillVersion3(settings);
+                    else FillChipRarities(settings);
                     settings.DataVersion = CurrentVersion;
                     EditorUtility.SetDirty(settings);
                     AssetDatabase.SaveAssets();
-                    Debug.Log("[Litoral] Datos del Parador: versión 3 (ruleta con fichas)");
+                    Debug.Log("[Litoral] Datos del Parador: versión " + CurrentVersion);
                 }
                 return settings;
             }
@@ -94,17 +98,23 @@ namespace Litoral.Editor
         private static void FillVersion3(ParadorSettings settings)
         {
             settings.Chips = new[] { 1000, 5000, 25000, 50000, 100000 };
+            FillChipRarities(settings);
+            settings.ChipStack = 100;
+            settings.RouletteBettingSeconds = 20f;
+            settings.SpinSeconds = 15f;
+            settings.RouletteResultSeconds = 8f;
+            settings.RouletteMaxBet = 200000;
+        }
+
+        /// <summary>Fichas común, poco común, épica (violeta), legendaria y exótica (A8).</summary>
+        private static void FillChipRarities(ParadorSettings settings)
+        {
             settings.ChipRarities = new[]
             {
                 Litoral.Simulation.Inventory.ItemRarity.Common, Litoral.Simulation.Inventory.ItemRarity.Uncommon,
                 Litoral.Simulation.Inventory.ItemRarity.Epic, Litoral.Simulation.Inventory.ItemRarity.Legendary,
                 Litoral.Simulation.Inventory.ItemRarity.Exotic,
             };
-            settings.ChipStack = 100;
-            settings.RouletteBettingSeconds = 20f;
-            settings.SpinSeconds = 15f;
-            settings.RouletteResultSeconds = 8f;
-            settings.RouletteMaxBet = 200000;
         }
     }
 }

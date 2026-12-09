@@ -13,7 +13,8 @@ from iconos_catalogo import ICONOS  # noqa: E402
 ICONOS_DIR = os.path.join(RAIZ, "builds", "arte", "iconos")
 FUENTE = os.path.join(RAIZ, "game", "Assets", "Litoral", "Art", "Terceros", "Fuentes", "Resources", "Archivo.ttf")
 # Mismos colores que ItemColors.For del juego, abajo de la casilla; arriba, gris oscuro
-RAREZA = {"común": (92, 94, 102), "poco común": (51, 117, 69), "raro": (107, 74, 158), "épico": (168, 56, 128),
+# Cinco rarezas, como en el género (A8, sesión 21): sin "raro"; el épico es violeta y ya no hay rosa
+RAREZA = {"común": (92, 94, 102), "poco común": (51, 117, 69), "épico": (107, 74, 158),
           "legendario": (178, 135, 26), "exótico": (168, 36, 31)}
 ARRIBA = (40, 42, 37)
 
