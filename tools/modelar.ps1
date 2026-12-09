@@ -13,7 +13,9 @@
 #   modelar.ps1 -Que contenedor -> contenedor de basura verde en game/Assets/Litoral/Art/Propio/Ciudad/Contenedor/,
 #                               fotos de control en builds/arte/contenedor/
 param(
-    [ValidateSet('auto', 'esquina', 'personaje', 'barrio', 'furgon', 'contenedor', 'parador', 'iconos')] [string] $Que = 'auto'
+    [ValidateSet('auto', 'esquina', 'personaje', 'barrio', 'furgon', 'contenedor', 'parador', 'iconos')] [string] $Que = 'auto',
+    # Solo para -Que iconos: qué objetos renderizar (sin nada, todos)
+    [string[]] $Solo = @()
 )
 . (Join-Path $PSScriptRoot 'blender-common.ps1')
 
@@ -27,7 +29,7 @@ switch ($Que) {
     'furgon'  { Invoke-Blender -Script 'furgon.py' -Arguments @($salida) }
     'contenedor' { Invoke-Blender -Script 'contenedor.py' -Arguments @($salida) }
     'parador' { Invoke-Blender -Script 'parador.py' -Arguments @($salida) }
-    'iconos'  { Invoke-Blender -Script 'iconos.py' -Arguments @($salida) }
+    'iconos'  { Invoke-Blender -Script 'iconos.py' -Arguments (@($salida) + $Solo) }
     'personaje' { Invoke-Blender -Script 'personaje.py' -Arguments @($salida) -ConComplementos }
 }
 

@@ -1,251 +1,871 @@
-# Íconos de los objetos: cada objeto se modela con piezas simples y se fotografía en 3/4, con luz de estudio y fondo
-# transparente, como las fichas del inventario del género. Prueba de estilo (sesión 19, tarea 4): 5 objetos.
-# Uso: modelar.ps1 -Que iconos  ->  builds/arte/iconos/<nombre>.png (512×512, con alfa)
+# Íconos de los objetos, semirrealistas: cada objeto se modela con detalle (biseles, cortes, costuras, cierres, tramas)
+# y materiales procedurales (tela con trama, metal con desgaste en los cantos, polímero granulado, papel con fibras),
+# y se fotografía en un estudio con cajas de luz, con fondo transparente. Es la misma imagen que se ve en la grilla
+# de la mochila, en los muebles y en el árbol de Envíos.
+# Uso: modelar.ps1 -Que iconos  ->  builds/arte/iconos/<nombre>.png (768×768, con alfa)
+#      (después del nombre de la carpeta se pueden pasar los objetos a renderizar; sin nada, todos)
 import math
 import os
 import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 import comun  # noqa: E402
 import horneado  # noqa: E402
 
+FUENTES = os.path.join(comun.RAIZ_REPO, "game", "Assets", "Litoral", "Art", "Terceros", "Fuentes", "Resources")
 
-# ---------------------------------------------------------------- piezas
 
-def contorno(bm, puntos, grosor, mat=0, y0=0.0):
-    """Extruye un contorno plano (x, z) en el eje Y."""
-    vs = [bm.verts.new((x, y0, z)) for x, z in puntos]
+# ================================================================ materiales
+
+def _mat(nombre):
+    mat = bpy.data.materials.new(nombre)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    return mat, nt, nt.nodes["Principled BSDF"]
+
+
+def _coord(nt):
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    return tc.outputs["Object"]
+
+
+def _ruido(nt, vec, escala, detalle=6.0, rug=0.55):
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = escala
+    n.inputs["Detail"].default_value = detalle
+    n.inputs["Roughness"].default_value = rug
+    nt.links.new(vec, n.inputs["Vector"])
+    return n.outputs["Fac"]
+
+
+def _mate(nt, op, a, b):
+    m = nt.nodes.new("ShaderNodeMath")
+    m.operation = op
+    for i, v in enumerate((a, b)):
+        if isinstance(v, (int, float)):
+            m.inputs[i].default_value = v
+        else:
+            nt.links.new(v, m.inputs[i])
+    return m.outputs[0]
+
+
+def _rango(nt, valor, de0, de1, a0=0.0, a1=1.0):
+    m = nt.nodes.new("ShaderNodeMapRange")
+    m.inputs["From Min"].default_value = de0
+    m.inputs["From Max"].default_value = de1
+    m.inputs["To Min"].default_value = a0
+    m.inputs["To Max"].default_value = a1
+    nt.links.new(valor, m.inputs["Value"])
+    return m.outputs["Result"]
+
+
+def _mezcla(nt, fac, a, b, modo="MIX"):
+    m = nt.nodes.new("ShaderNodeMix")
+    m.data_type = "RGBA"
+    m.blend_type = modo
+    if isinstance(fac, (int, float)):
+        m.inputs["Factor"].default_value = fac
+    else:
+        nt.links.new(fac, m.inputs["Factor"])
+    for entrada, v in ((6, a), (7, b)):
+        if isinstance(v, tuple):
+            m.inputs[entrada].default_value = (*v, 1.0) if len(v) == 3 else v
+        else:
+            nt.links.new(v, m.inputs[entrada])
+    return m.outputs[2]
+
+
+def _gris(nt, valor):
+    comb = nt.nodes.new("ShaderNodeCombineColor")
+    for i in range(3):
+        nt.links.new(valor, comb.inputs[i])
+    return comb.outputs[0]
+
+
+def _bump(nt, alto, fuerza, distancia, normal=None):
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = fuerza
+    b.inputs["Distance"].default_value = distancia
+    nt.links.new(alto, b.inputs["Height"])
+    if normal is not None:
+        nt.links.new(normal, b.inputs["Normal"])
+    return b.outputs["Normal"]
+
+
+def _bisel(nt, radio):
+    b = nt.nodes.new("ShaderNodeBevel")
+    b.samples = 8
+    b.inputs["Radius"].default_value = radio
+    return b.outputs["Normal"]
+
+
+def _cavidad(nt, distancia):
+    """1 en lo abierto, baja en rincones y pliegues."""
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 12
+    ao.inputs["Distance"].default_value = distancia
+    return ao.outputs["AO"]
+
+
+def _cantos(nt, distancia):
+    """Sube en los cantos vivos (para el desgaste)."""
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 12
+    ao.inside = True
+    ao.inputs["Distance"].default_value = distancia
+    return _mate(nt, "SUBTRACT", 1.0, ao.outputs["AO"])
+
+
+def tela(nombre, color, escala=160.0, rug=0.86, brillo=0.35, variacion=0.18, pliegues=0.0):
+    """Nylon tipo cordura: trama cruzada, pelusa y tono que varía; más oscuro en los pliegues."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    ondas = []
+    for direccion in ("X", "Y", "Z"):
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.wave_type = "BANDS"
+        w.bands_direction = direccion
+        w.inputs["Scale"].default_value = escala
+        w.inputs["Distortion"].default_value = 1.5
+        w.inputs["Detail"].default_value = 1.0
+        nt.links.new(vec, w.inputs["Vector"])
+        ondas.append(w.outputs["Fac"])
+    trama = _mate(nt, "MULTIPLY", _mate(nt, "MAXIMUM", ondas[0], ondas[1]), ondas[2])
+    pelusa = _ruido(nt, vec, escala * 2.2, 3.0)
+    alto = _mate(nt, "ADD", _mate(nt, "MULTIPLY", trama, 0.7), _mate(nt, "MULTIPLY", pelusa, 0.3))
+    manchas = _rango(nt, _ruido(nt, vec, 3.0, 4.0), 0.3, 0.7, 1.0 - variacion, 1.0)
+    cav = _rango(nt, _cavidad(nt, 0.06), 0.0, 1.0, 0.45, 1.0)
+    tono = _gris(nt, _mate(nt, "MULTIPLY", manchas, cav))
+    nt.links.new(_mezcla(nt, 1.0, color, tono, "MULTIPLY"), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rug
+    bsdf.inputs["Sheen Weight"].default_value = brillo
+    bsdf.inputs["Sheen Roughness"].default_value = 0.45
+    normal = _bisel(nt, 0.012)
+    if pliegues > 0:
+        # Arrugas suaves de la tela: ruido grande estirado en una dirección
+        estirar = nt.nodes.new("ShaderNodeMapping")
+        estirar.inputs["Scale"].default_value = (1.0, 2.5, 4.0)
+        nt.links.new(vec, estirar.inputs["Vector"])
+        arrugas = _ruido(nt, estirar.outputs["Vector"], 4.0, 3.0, 0.5)
+        normal = _bump(nt, arrugas, pliegues, 0.03, normal)
+    nt.links.new(_bump(nt, alto, 0.35, 0.002, normal), bsdf.inputs["Normal"])
+    return mat
+
+
+def cinta(nombre, color, escala=420.0):
+    """Cinta de nylon (correas, molle): nervaduras finas."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    w = nt.nodes.new("ShaderNodeTexWave")
+    w.wave_type = "BANDS"
+    w.bands_direction = "Z"
+    w.inputs["Scale"].default_value = escala
+    w.inputs["Distortion"].default_value = 0.4
+    nt.links.new(vec, w.inputs["Vector"])
+    cav = _gris(nt, _rango(nt, _cavidad(nt, 0.04), 0.0, 1.0, 0.5, 1.0))
+    nt.links.new(_mezcla(nt, 1.0, color, cav, "MULTIPLY"), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.72
+    bsdf.inputs["Sheen Weight"].default_value = 0.25
+    nt.links.new(_bump(nt, w.outputs["Fac"], 0.25, 0.001, _bisel(nt, 0.004)), bsdf.inputs["Normal"])
+    return mat
+
+
+def metal(nombre, color, rug=0.32, gastado=(0.62, 0.62, 0.62), desgaste=0.6, rayas=True, bisel=0.006):
+    """Metal con los cantos gastados (asoma el metal claro) y rayones finos."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    cantos = _cantos(nt, 0.02)
+    ruido = _ruido(nt, vec, 40.0, 8.0, 0.6)
+    gasto = _rango(nt, _mate(nt, "ADD", _mate(nt, "MULTIPLY", cantos, 1.6 * desgaste), _mate(nt, "MULTIPLY", ruido, 0.35)),
+                   0.55, 0.75)
+    nt.links.new(_mezcla(nt, gasto, color, gastado), bsdf.inputs["Base Color"])
+    rugosidad = _rango(nt, _ruido(nt, vec, 9.0, 4.0), 0.2, 0.8, rug - 0.08, rug + 0.1)
+    nt.links.new(_mate(nt, "SUBTRACT", rugosidad, _mate(nt, "MULTIPLY", gasto, 0.12)), bsdf.inputs["Roughness"])
+    bsdf.inputs["Metallic"].default_value = 1.0
+    normal = _bisel(nt, bisel)
+    if rayas:
+        estirar = nt.nodes.new("ShaderNodeMapping")
+        estirar.inputs["Scale"].default_value = (1.0, 1.0, 14.0)
+        nt.links.new(vec, estirar.inputs["Vector"])
+        v = nt.nodes.new("ShaderNodeTexVoronoi")
+        v.feature = "DISTANCE_TO_EDGE"
+        v.inputs["Scale"].default_value = 60.0
+        nt.links.new(estirar.outputs["Vector"], v.inputs["Vector"])
+        raya = _rango(nt, v.outputs["Distance"], 0.0, 0.025, 1.0, 0.0)
+        normal = _bump(nt, raya, 0.08, 0.0005, normal)
+    nt.links.new(normal, bsdf.inputs["Normal"])
+    return mat
+
+
+def polimero(nombre, color, granulado=0.0, rug=0.55, granulado_hasta=None):
+    """Plástico duro (armazón, hebillas): tono parejo; con granulado (empuñadura), opcionalmente solo por debajo
+    de una altura del objeto."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    cav = _gris(nt, _rango(nt, _cavidad(nt, 0.03), 0.0, 1.0, 0.55, 1.0))
+    nt.links.new(_mezcla(nt, 1.0, color, cav, "MULTIPLY"), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rug
+    normal = _bisel(nt, 0.006)
+    fino = _ruido(nt, vec, 220.0, 2.0)
+    if granulado > 0:
+        v = nt.nodes.new("ShaderNodeTexVoronoi")
+        v.inputs["Scale"].default_value = granulado
+        nt.links.new(vec, v.inputs["Vector"])
+        alto = v.outputs["Distance"]
+        if granulado_hasta is not None:
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(vec, sep.inputs[0])
+            zona = _rango(nt, sep.outputs["Z"], granulado_hasta, granulado_hasta - 0.01, 0.0, 1.0)
+            alto = _mate(nt, "MULTIPLY", alto, zona)
+        normal = _bump(nt, alto, 0.6, 0.002, normal)
+    else:
+        normal = _bump(nt, fino, 0.08, 0.0005, normal)
+    nt.links.new(normal, bsdf.inputs["Normal"])
+    return mat
+
+
+def goma(nombre, color=(0.025, 0.025, 0.027)):
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Roughness"].default_value = 0.62
+    bsdf.inputs["Coat Weight"].default_value = 0.1
+    nt.links.new(_bump(nt, _ruido(nt, vec, 300.0, 2.0), 0.4, 0.001, _bisel(nt, 0.008)), bsdf.inputs["Normal"])
+    return mat
+
+
+def papel(nombre, color=(0.86, 0.83, 0.74)):
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    fibras = _ruido(nt, vec, 260.0, 10.0, 0.7)
+    amarillo = _rango(nt, _ruido(nt, vec, 2.5, 3.0), 0.35, 0.7, 0.0, 0.5)
+    nt.links.new(_mezcla(nt, amarillo, color, (0.8, 0.72, 0.56)), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.78
+    bsdf.inputs["Sheen Weight"].default_value = 0.15
+    nt.links.new(_bump(nt, fibras, 0.12, 0.001), bsdf.inputs["Normal"])
+    return mat
+
+
+def tinta(nombre, color, rug=0.6):
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    lavado = _rango(nt, _ruido(nt, vec, 45.0, 6.0), 0.3, 0.75, 0.0, 0.55)
+    nt.links.new(_mezcla(nt, lavado, color, (0.78, 0.74, 0.66)), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rug
+    return mat
+
+
+def dorado(nombre):
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    v = nt.nodes.new("ShaderNodeTexVoronoi")
+    v.inputs["Scale"].default_value = 90.0
+    nt.links.new(vec, v.inputs["Vector"])
+    bsdf.inputs["Base Color"].default_value = (1.0, 0.72, 0.3, 1)
+    bsdf.inputs["Metallic"].default_value = 1.0
+    bsdf.inputs["Roughness"].default_value = 0.22
+    nt.links.new(_bump(nt, v.outputs["Distance"], 0.25, 0.001), bsdf.inputs["Normal"])
+    return mat
+
+
+def hilo(nombre, color):
+    mat, nt, bsdf = _mat(nombre)
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Roughness"].default_value = 0.8
+    bsdf.inputs["Sheen Weight"].default_value = 0.5
+    return mat
+
+
+# ================================================================ piezas
+
+def _objeto(col, nombre, bm, mat):
+    me = bpy.data.meshes.new(nombre)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(nombre, me)
+    col.objects.link(ob)
+    return ob
+
+
+def suave(ob, angulo=32):
+    ob.data.shade_smooth()
+    ob.data.set_sharp_from_angle(angle=math.radians(angulo))
+    return ob
+
+
+def biselado(ob, ancho, segmentos=3, angulo=35):
+    m = ob.modifiers.new("Bisel", "BEVEL")
+    m.width = ancho
+    m.segments = segmentos
+    m.limit_method = "ANGLE"
+    m.angle_limit = math.radians(angulo)
+    m.harden_normals = True
+    return suave(ob, 60)
+
+
+def subdividido(ob, niveles=2):
+    m = ob.modifiers.new("Sub", "SUBSURF")
+    m.levels = m.render_levels = niveles
+    ob.data.shade_smooth()
+    return ob
+
+
+def caja(col, nombre, centro, medidas, mat, bisel=0.0, segmentos=3, giro=None):
+    bm = bmesh.new()
+    res = bmesh.ops.create_cube(bm, size=1.0)
+    for v in res["verts"]:
+        v.co = Vector((v.co.x * medidas[0], v.co.y * medidas[1], v.co.z * medidas[2]))
+    ob = _objeto(col, nombre, bm, mat)
+    ob.location = centro
+    if giro:
+        ob.rotation_euler = tuple(math.radians(a) for a in giro)
+    if bisel > 0:
+        biselado(ob, bisel, segmentos)
+    return ob
+
+
+def cilindro(col, nombre, centro, radio, largo, mat, eje="Z", lados=32, bisel=0.0):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=lados, radius1=radio, radius2=radio, depth=largo)
+    ob = _objeto(col, nombre, bm, mat)
+    ob.location = centro
+    if eje == "X":
+        ob.rotation_euler = (0, math.radians(90), 0)
+    elif eje == "Y":
+        ob.rotation_euler = (math.radians(90), 0, 0)
+    if bisel > 0:
+        biselado(ob, bisel, 2)
+    else:
+        suave(ob, 40)
+    return ob
+
+
+def perfil(col, nombre, puntos, grosor, mat, plano="XZ", centro=0.0, bisel=0.0, segmentos=3):
+    """Extruye un contorno 2D. Plano XZ: grosor en Y; plano XY: grosor en Z."""
+    bm = bmesh.new()
+    if plano == "XZ":
+        vs = [bm.verts.new((a, centro - grosor / 2, b)) for a, b in puntos]
+        paso = Vector((0, grosor, 0))
+    else:
+        vs = [bm.verts.new((a, b, centro - grosor / 2)) for a, b in puntos]
+        paso = Vector((0, 0, grosor))
     cara = bm.faces.new(vs)
-    cara.material_index = mat
     res = bmesh.ops.extrude_face_region(bm, geom=[cara])
-    nuevos = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
-    for v in nuevos:
-        v.co.y += grosor
+    for g in res["geom"]:
+        if isinstance(g, bmesh.types.BMVert):
+            g.co += paso
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    return vs + nuevos
+    ob = _objeto(col, nombre, bm, mat)
+    if bisel > 0:
+        biselado(ob, bisel, segmentos)
+    return ob
 
 
-def biselar(bm, offset, segmentos=2):
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=offset, segments=segmentos, affect="EDGES", profile=0.5,
-                    clamp_overlap=True)
+def curva(col, nombre, puntos, mat, radio=0.0, ancho=0.0, grosor=0.0, cerrada=False, orden=3, ejes=None):
+    """Caño (radio) o cinta (ancho + grosor) que pasa suave por los puntos.
+    Las cintas se dibujan en un plano: puntos (a, b) y 'ejes' = (eje de a, eje de b) en el mundo; el ancho va por
+    el tercer eje."""
+    cu = bpy.data.curves.new(nombre, "CURVE")
+    cu.dimensions = "2D" if ejes else "3D"
+    sp = cu.splines.new("NURBS")
+    sp.points.add(len(puntos) - 1)
+    for p, c in zip(sp.points, puntos):
+        p.co = (c[0], c[1], 0.0 if ejes else c[2], 1.0)
+    sp.order_u = min(orden, len(puntos))
+    sp.use_endpoint_u = not cerrada
+    sp.use_cyclic_u = cerrada
+    sp.resolution_u = 24
+    if radio:
+        cu.bevel_depth = radio
+        cu.bevel_resolution = 6
+        cu.use_fill_caps = True
+    if ancho:
+        cu.extrude = ancho / 2
+    cu.materials.append(mat)
+    ob = bpy.data.objects.new(nombre, cu)
+    col.objects.link(ob)
+    if ejes:
+        base = {"X": Vector((1, 0, 0)), "Y": Vector((0, 1, 0)), "Z": Vector((0, 0, 1))}
+        a, b = base[ejes[0][-1]], base[ejes[1][-1]]
+        if ejes[0].startswith("-"):
+            a = -a
+        if ejes[1].startswith("-"):
+            b = -b
+        c = a.cross(b)
+        ob.matrix_world = Matrix((a, b, c)).transposed().to_4x4()
+        if len(ejes) > 2:
+            ob.location = c * ejes[2]
+    if grosor:
+        s = ob.modifiers.new("Grosor", "SOLIDIFY")
+        s.thickness = grosor
+        s.offset = 0
+    return ob
 
 
-def girar(ob, x=0.0, y=0.0, z=0.0):
-    ob.rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
+def fila(ob, cantidad, paso):
+    a = ob.modifiers.new("Fila", "ARRAY")
+    a.count = cantidad
+    a.use_relative_offset = False
+    a.use_constant_offset = True
+    a.constant_offset_displace = paso
+    ob.modifiers.move(len(ob.modifiers) - 1, 0)
+    return ob
 
 
-def tubo(bm, puntos, radio, mat=0, lados=10):
-    """Un alambre que pasa por una lista de puntos."""
-    for a, b in zip(puntos, puntos[1:]):
-        a, b = Vector(a), Vector(b)
-        eje = b - a
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=lados, radius1=radio, radius2=radio, depth=eje.length)
-        rot = Vector((0, 0, 1)).rotation_difference(eje.normalized()).to_matrix().to_4x4()
-        bmesh.ops.transform(bm, matrix=rot, verts=res["verts"])
-        bmesh.ops.translate(bm, vec=(a + b) / 2, verts=res["verts"])
-        for v in res["verts"]:
-            for f in v.link_faces:
-                f.material_index = mat
-        esfera = bmesh.ops.create_uvsphere(bm, u_segments=lados, v_segments=6, radius=radio)
-        bmesh.ops.translate(bm, vec=b, verts=esfera["verts"])
-        for v in esfera["verts"]:
-            for f in v.link_faces:
-                f.material_index = mat
+def cortar(ob, cortador):
+    cortador.hide_render = True
+    cortador.display_type = "WIRE"
+    m = ob.modifiers.new("Corte", "BOOLEAN")
+    m.operation = "DIFFERENCE"
+    m.object = cortador
+    m.solver = "EXACT"
+    # El corte va antes del bisel, así los bordes cortados también quedan redondeados
+    ob.modifiers.move(len(ob.modifiers) - 1, 0)
+    return ob
 
 
-# ---------------------------------------------------------------- objetos
+def costura(col, nombre, desde, hasta, mat, puntada=0.018, grosor=0.004):
+    """Puntadas en fila entre dos puntos."""
+    desde, hasta = Vector(desde), Vector(hasta)
+    tramo = hasta - desde
+    n = max(2, int(tramo.length / (puntada * 1.8)))
+    ob = caja(col, nombre, desde, (puntada, grosor, grosor), mat)
+    ob.rotation_euler = Vector((1, 0, 0)).rotation_difference(tramo.normalized()).to_euler()
+    fila(ob, n, (tramo.length / (n - 1), 0, 0))
+    ob.data.shade_smooth()
+    return ob
+
+
+def texto(col, nombre, cadena, tam, centro, mat, fuente="Archivo.ttf", negrita=False, giro=0.0, alinear="CENTER",
+          grosor=0.0):
+    cu = bpy.data.curves.new(nombre, "FONT")
+    cu.body = cadena
+    cu.font = bpy.data.fonts.load(os.path.join(FUENTES, fuente), check_existing=True)
+    cu.size = tam
+    cu.align_x = alinear
+    cu.align_y = "CENTER"
+    cu.extrude = grosor
+    cu.offset = tam * 0.025 if negrita else 0.0
+    cu.materials.append(mat)
+    ob = bpy.data.objects.new(nombre, cu)
+    ob.location = centro
+    ob.rotation_euler = (0, 0, math.radians(giro))
+    col.objects.link(ob)
+    return ob
+
+
+def grupo(col, nombre, obs, lugar=(0, 0, 0), giro=(0, 0, 0)):
+    raiz = bpy.data.objects.new(nombre, None)
+    col.objects.link(raiz)
+    for ob in obs:
+        ob.parent = raiz
+    raiz.location = lugar
+    raiz.rotation_euler = tuple(math.radians(a) for a in giro)
+    return raiz
+
+
+# ================================================================ objetos
+
+def pistola(col):
+    """Pistola Biguá: corredera de acero pavonado, armazón de polímero con empuñadura granulada."""
+    acero = metal("Pavonado", (0.045, 0.045, 0.048), 0.3, gastado=(0.42, 0.42, 0.43), desgaste=0.5)
+    piezas = metal("PiezasAcero", (0.05, 0.05, 0.052), 0.3, gastado=(0.5, 0.5, 0.5), desgaste=0.3, rayas=False)
+    armazon = polimero("Polimero", (0.022, 0.022, 0.024), 520.0, 0.58, granulado_hasta=0.0)
+    blanco = polimero("Punto", (0.85, 0.85, 0.8), 0.0, 0.4)
+    negro = polimero("Hueco", (0.004, 0.004, 0.004), 0.0, 0.9)
+
+    corredera = perfil(col, "Corredera", [(-0.47, 0.17), (0.48, 0.17), (0.48, 0.305), (0.455, 0.33), (-0.445, 0.33),
+                                          (-0.47, 0.305)], 0.13, acero, bisel=0.01)
+    # Estrías de atrás y de adelante, a los dos lados
+    for lado, y in (("Izq", -0.073), ("Der", 0.073)):
+        e = caja(col, "EstriaAtras" + lado, (0.315, y, 0.255), (0.012, 0.03, 0.13), acero)
+        fila(e, 9, (0.02, 0, 0))
+        cortar(corredera, e)
+        e2 = caja(col, "EstriaAdelante" + lado, (-0.405, y, 0.265), (0.01, 0.03, 0.1), acero)
+        fila(e2, 4, (0.02, 0, 0))
+        cortar(corredera, e2)
+    cortar(corredera, caja(col, "Ventana", (0.06, -0.07, 0.31), (0.2, 0.05, 0.08), acero))
+    cortar(corredera, cilindro(col, "Boca", (-0.48, 0, 0.255), 0.03, 0.05, acero, eje="X"))
+    # Cañón que se ve por la ventana y en la boca
+    cilindro(col, "Canon", (-0.12, 0, 0.255), 0.034, 0.66, piezas, eje="X")
+    cilindro(col, "Anima", (-0.455, 0, 0.255), 0.017, 0.012, negro, eje="X")
+    # Miras: alza con muesca y guión con punto blanco
+    alza = caja(col, "Alza", (0.43, 0, 0.345), (0.05, 0.1, 0.035), piezas, bisel=0.005)
+    cortar(alza, caja(col, "Muesca", (0.43, 0, 0.36), (0.07, 0.022, 0.03), piezas))
+    caja(col, "Guion", (-0.42, 0, 0.343), (0.03, 0.025, 0.03), piezas, bisel=0.004)
+    cilindro(col, "PuntoGuion", (-0.42, 0.0, 0.352), 0.006, 0.026, blanco, eje="Y", lados=16)
+    for y in (-0.03, 0.03):
+        cilindro(col, "PuntoAlza", (0.43, y, 0.352), 0.005, 0.042, blanco, eje="X", lados=16)
+
+    # Armazón: guardamonte, cola de castor y empuñadura inclinada con apoyo para los dedos
+    contorno = [(-0.44, 0.175), (0.47, 0.175), (0.47, 0.15), (0.505, 0.13), (0.485, 0.1), (0.44, 0.075),
+                (0.53, -0.36), (0.52, -0.395), (0.245, -0.395), (0.232, -0.35), (0.195, -0.295), (0.205, -0.24),
+                (0.172, -0.175), (0.185, -0.12), (0.155, -0.055), (0.15, 0.015), (0.11, 0.03), (-0.1, 0.03),
+                (-0.14, 0.06), (-0.15, 0.1), (-0.44, 0.1)]
+    marco = perfil(col, "Armazon", contorno, 0.112, armazon, bisel=0.012)
+    cortar(marco, perfil(col, "Guarda", [(0.12, 0.062), (-0.075, 0.062), (-0.105, 0.085), (-0.1, 0.14), (0.12, 0.14),
+                                         (0.14, 0.1)], 0.3, armazon))
+    riel = caja(col, "Riel", (-0.3, 0, 0.085), (0.025, 0.2, 0.035), armazon)
+    fila(riel, 3, (0.055, 0, 0))
+    cortar(marco, riel)
+    caja(col, "BaseCargador", (0.385, 0, -0.41), (0.29, 0.1, 0.035), piezas, bisel=0.008)
+    # Cola del disparador con su seguro
+    perfil(col, "Disparador", [(0.075, 0.13), (0.1, 0.13), (0.085, 0.09), (0.055, 0.055), (0.04, 0.062), (0.065, 0.095)],
+           0.03, armazon, bisel=0.006)
+    perfil(col, "Seguro", [(0.068, 0.1), (0.078, 0.1), (0.07, 0.07), (0.061, 0.072)], 0.034, piezas)
+    # Retén de la corredera, palanca de desarme, pernos y botón del cargador
+    caja(col, "Reten", (0.17, -0.06, 0.155), (0.16, 0.012, 0.022), piezas, bisel=0.004)
+    caja(col, "Desarme", (-0.02, -0.06, 0.14), (0.05, 0.012, 0.028), piezas, bisel=0.004)
+    for x, z in ((0.0, 0.12), (0.27, 0.13), (0.4, 0.11)):
+        cilindro(col, "Perno", (x, -0.057, z), 0.011, 0.008, piezas, eje="Y", lados=20)
+    caja(col, "Boton", (0.175, -0.06, 0.0), (0.04, 0.012, 0.04), piezas, bisel=0.006)
+
 
 def ganzua(col):
-    acero = comun.material("Acero", (0.72, 0.73, 0.75), 0.28, 1.0)
-    goma = comun.material("Goma", (0.08, 0.08, 0.09), 0.7)
-    # La ganzúa: mango forrado y punta con gancho
-    bm = bmesh.new()
-    comun.caja(bm, (-0.36, 0, 0), (0.42, 0.06, 0.11), mat=1, bisel=0.025)
-    comun.caja(bm, (0.17, 0, 0), (0.66, 0.025, 0.035), mat=0, bisel=0.006)
-    tubo(bm, [(0.49, 0, 0), (0.55, 0, 0.03), (0.6, 0, 0.065), (0.64, 0, 0.06)], 0.016, mat=0, lados=8)
-    gz = comun.objeto_desde_bmesh("Ganzua", bm, [acero, goma], col, suave_angulo=40)
-    gz.location = (0, 0.08, 0.05)
-    girar(gz, z=-8)
-    # El tensor: una L plana
-    bm = bmesh.new()
-    comun.caja(bm, (-0.05, 0, 0), (0.68, 0.025, 0.05), mat=0, bisel=0.008)
-    comun.caja(bm, (-0.38, 0, -0.07), (0.05, 0.025, 0.17), mat=0, bisel=0.008)
-    tn = comun.objeto_desde_bmesh("Tensor", bm, [acero], col, suave_angulo=40)
-    tn.location = (0.02, -0.12, -0.08)
-    girar(tn, z=-8, x=8)
+    """Juego de ganzúas: gancho y rastrillo de acero pulido con mango de goma, y el tensor."""
+    acero = metal("AceroPulido", (0.78, 0.78, 0.8), 0.18, gastado=(0.55, 0.55, 0.57), desgaste=0.3, bisel=0.002)
+    negro = goma("MangoNegro", (0.02, 0.02, 0.022))
+    rojo = goma("MangoRojo", (0.16, 0.012, 0.01))
+    g = 0.012  # espesor de la chapa
+
+    def herramienta(nombre, punta, fin, y, giro, mat_mango):
+        cuerpo = ([(-0.5, -0.022), (-0.05, -0.02), (0.0, -0.009), (fin, -0.009)] + punta +
+                  [(fin, 0.009), (0.0, 0.009), (-0.05, 0.02), (-0.5, 0.022)])
+        hoja = perfil(col, nombre, cuerpo, g, acero, plano="XY", bisel=0.002, segmentos=2)
+        funda = perfil(col, nombre + "Mango", [(-0.52, -0.034), (-0.09, -0.032), (-0.06, -0.026), (-0.06, 0.026),
+                                               (-0.09, 0.032), (-0.52, 0.034)], 0.03, mat_mango, plano="XY")
+        biselado(funda, 0.012, 4)
+        anillos = []
+        for i in range(6):  # anillos de agarre
+            anillos.append(caja(col, f"{nombre}Anillo{i}", (-0.44 + i * 0.06, 0, 0.016), (0.012, 0.1, 0.008), mat_mango))
+            cortar(funda, anillos[-1])
+        pieza = grupo(col, nombre + "Pieza", [hoja, funda] + anillos, (0, y, 0), (0, 0, giro))
+        pieza.scale = (1.0, 1.45, 1.3)  # más gruesas que las reales, para que se lean en la casilla
+        return pieza
+
+    gancho = [(0.43, -0.009), (0.46, 0.0), (0.475, 0.028), (0.468, 0.045), (0.452, 0.044), (0.456, 0.026),
+              (0.44, 0.009)]
+    rastrillo = [(0.47, -0.009), (0.485, 0.0)] + [(0.47 - k * 0.025, 0.025 if k % 2 == 0 else 0.009) for k in range(7)]
+    herramienta("Gancho", gancho, 0.4, 0.1, 6, negro)
+    herramienta("Rastrillo", rastrillo, 0.3, -0.07, -4, rojo)
+    # Tensor: chapa plana doblada en L
+    t = perfil(col, "Tensor", [(-0.32, -0.014), (0.26, -0.014), (0.26, 0.014), (-0.32, 0.014)], 0.01, acero,
+               plano="XY", bisel=0.002, segmentos=2)
+    pata = perfil(col, "TensorPata", [(0.25, -0.014), (0.27, -0.014), (0.27, 0.014), (0.25, 0.014)], 0.09, acero,
+                  plano="XY", bisel=0.002, segmentos=2)
+    pata.location = (0.0, 0.0, -0.04)
+    tensor = grupo(col, "TensorPieza", (t, pata), (0.08, -0.22, -0.02), (0, 0, -10))
+    tensor.scale = (1.0, 1.45, 1.3)
 
 
 def rinonera(col):
-    tela = comun.material("TelaGris", (0.2, 0.21, 0.22), 0.85)
-    oscura = comun.material("TelaNegra", (0.04, 0.04, 0.045), 0.8)
-    metal = comun.material("Hebilla", (0.55, 0.55, 0.57), 0.35, 1.0)
-    bm = bmesh.new()
-    # Cuerpo: medialuna de 0,8 × 0,4 con 0,24 de fondo, bien redondeada
-    puntos = []
-    for k in range(21):
-        t = k / 20
-        puntos.append((-0.4 + 0.8 * t, -0.2 + 0.06 * (2 * t - 1) ** 2))
-    for k in range(21):
-        t = k / 20
-        puntos.append((0.4 - 0.8 * t, 0.2 - 0.09 * (2 * t - 1) ** 2))
-    contorno(bm, puntos, 0.24, mat=0, y0=-0.12)
-    biselar(bm, 0.09, 4)
-    cuerpo = comun.objeto_desde_bmesh("Rinonera", bm, [tela], col, suave_angulo=50)
-    bm = bmesh.new()
-    comun.caja(bm, (0, -0.128, 0.09), (0.66, 0.02, 0.024), mat=0, bisel=0.006)  # cierre
-    comun.caja(bm, (0.05, -0.13, -0.04), (0.36, 0.03, 0.17), mat=0, bisel=0.025)  # bolsillo
-    for lado in (-1, 1):  # correas que se van hacia atrás
-        tubo(bm, [(0.36 * lado, 0.02, 0.0), (0.52 * lado, 0.1, 0.0), (0.62 * lado, 0.26, 0.0)], 0.035, mat=0, lados=6)
-    comun.caja(bm, (-0.47, 0.06, 0.0), (0.08, 0.06, 0.1), mat=1, bisel=0.012)  # hebilla
-    detalles = comun.objeto_desde_bmesh("RinoneraDetalles", bm, [oscura, metal], col, suave_angulo=40)
-    tirador = bmesh.new()
-    comun.caja(tirador, (0.24, -0.14, 0.08), (0.05, 0.02, 0.045), mat=0, bisel=0.008)
-    comun.objeto_desde_bmesh("Tirador", tirador, [metal], col, suave_angulo=40)
-    return cuerpo, detalles
+    """Riñonera de cordura gris oscura con forma de banana: bolsillo con cierre, costuras, franja reflectiva, ribete
+    y correa en lazo con hebilla."""
+    cuerpo_t = tela("Cordura", (0.045, 0.048, 0.052), escala=170.0, pliegues=0.3)
+    acento = tela("CorduraNegra", (0.02, 0.02, 0.022), escala=170.0)
+    correa = cinta("Correa", (0.03, 0.03, 0.032))
+    cierre = cinta("CintaCierre", (0.015, 0.015, 0.017), escala=900.0)
+    tirador = metal("Tirador", (0.2, 0.2, 0.21), 0.3, gastado=(0.6, 0.6, 0.6), desgaste=0.4)
+    plast = polimero("Hebilla", (0.025, 0.025, 0.027), 0.0, 0.5)
+    hilo_c = hilo("Hilo", (0.16, 0.16, 0.17))
+    reflex = metal("Reflectivo", (0.55, 0.55, 0.57), 0.45, rayas=False, desgaste=0.0)
+
+    def arriba(x, mitad=0.43, alto=0.2, baja=0.07):
+        return alto - baja * (x / mitad) ** 2
+
+    def abajo(x, mitad=0.43, alto=0.2, sube=0.14):
+        return -alto + sube * (x / mitad) ** 2
+
+    def banana(mitad, alto, baja, sube, n=16):
+        xs = [-mitad + 2 * mitad * k / n for k in range(n + 1)]
+        return ([(x, abajo(x, mitad, alto, sube)) for x in xs] +
+                [(x, arriba(x, mitad, alto, baja)) for x in reversed(xs[1:-1])])
+
+    cuerpo = perfil(col, "Cuerpo", banana(0.43, 0.2, 0.07, 0.14), 0.3, cuerpo_t)
+    biselado(cuerpo, 0.1, 6, 25)
+    subdividido(cuerpo, 2)
+    bolsillo = perfil(col, "Bolsillo", banana(0.25, 0.12, 0.03, 0.05), 0.1, cuerpo_t, centro=-0.145)
+    bolsillo.location = (0.07, 0, -0.055)
+    biselado(bolsillo, 0.045, 5, 25)
+    subdividido(bolsillo, 2)
+    # Cierre principal: cinta que sigue la curva de arriba, con su tirador y cordón
+    xs = [-0.34 + 0.68 * k / 10 for k in range(11)]
+    curva(col, "CierreArriba", [(x, arriba(x) + 0.005) for x in xs], cierre, ancho=0.032, grosor=0.008,
+          ejes=("X", "Z", 0.0), orden=4)
+    x1 = 0.3
+    caja(col, "TiradorArriba", (x1, -0.03, arriba(x1) + 0.0), (0.03, 0.07, 0.012), tirador, bisel=0.004,
+         giro=(-20, 0, 0))
+    curva(col, "CordonArriba", [(x1, -0.065, arriba(x1) - 0.005), (x1 - 0.01, -0.12, arriba(x1) - 0.03),
+                                (x1 + 0.01, -0.16, arriba(x1) - 0.08)], acento, radio=0.009)
+    # Cierre del bolsillo: cinta, dientes, tirador y cordón
+    y, z, x0, x1 = -0.198, 0.04, -0.13, 0.27
+    caja(col, "CierreBolsilloCinta", ((x0 + x1) / 2, y, z), (x1 - x0, 0.016, 0.026), cierre, bisel=0.004)
+    dientes = caja(col, "CierreBolsilloDientes", (x0 + 0.004, y - 0.004, z), (0.0035, 0.012, 0.009), plast)
+    fila(dientes, int((x1 - x0) / 0.0062), (0.0062, 0, 0))
+    caja(col, "TiradorBolsillo", (x1 - 0.04, y - 0.03, z - 0.04), (0.03, 0.012, 0.07), tirador, bisel=0.004,
+         giro=(-25, 0, 0))
+    curva(col, "CordonBolsillo", [(x1 - 0.04, y - 0.035, z - 0.07), (x1 - 0.05, y - 0.06, z - 0.13),
+                                  (x1 - 0.03, y - 0.06, z - 0.17)], acento, radio=0.009)
+    costura(col, "Costura", (-0.13, -0.2, 0.012), (0.27, -0.2, 0.012), hilo_c)
+    caja(col, "Franja", (0.07, -0.2, -0.09), (0.36, 0.012, 0.016), reflex, bisel=0.003)
+    caja(col, "Parche", (-0.08, -0.2, -0.04), (0.08, 0.012, 0.045), plast, bisel=0.008)
+    # Correa: un lazo que sale de las puntas y da la vuelta por atrás (plano XY, ancho en Z)
+    lazo = [(0.44, 0.0), (0.56, 0.12), (0.6, 0.38), (0.45, 0.62), (0.0, 0.7), (-0.45, 0.62), (-0.6, 0.38),
+            (-0.56, 0.12), (-0.44, 0.0)]
+    curva(col, "Correa", lazo, correa, ancho=0.085, grosor=0.008, ejes=("X", "Y", 0.04), orden=4)
+    caja(col, "HebillaMacho", (-0.575, 0.27, 0.04), (0.034, 0.11, 0.1), plast, bisel=0.012, giro=(0, 0, -8))
+    caja(col, "HebillaHembra", (-0.59, 0.39, 0.04), (0.04, 0.12, 0.11), plast, bisel=0.014, giro=(0, 0, -2))
+    caja(col, "Regulador", (0.57, 0.3, 0.04), (0.03, 0.06, 0.1), plast, bisel=0.01, giro=(0, 0, 10))
 
 
 def chaleco(col):
-    tela = comun.material("ChalecoTela", (0.11, 0.12, 0.1), 0.85)
-    cinta = comun.material("Abrojo", (0.06, 0.065, 0.06), 0.9)
-    mitad = [(0.42, 0.0), (0.44, 0.4), (0.36, 0.47), (0.29, 0.55), (0.26, 0.67), (0.25, 0.86), (0.13, 0.88),
-             (0.11, 0.74), (0.07, 0.62), (0.0, 0.52)]
-    puntos = [(-0.42, 0.0)] + mitad + [(-x, z) for x, z in reversed(mitad[1:-1])]
-    bm = bmesh.new()
-    contorno(bm, puntos, 0.12, mat=0, y0=-0.06)
-    biselar(bm, 0.03, 3)
-    comun.objeto_desde_bmesh("Chaleco", bm, [tela], col, suave_angulo=50)
-    bm = bmesh.new()
-    comun.caja(bm, (0, -0.075, 0.3), (0.5, 0.03, 0.2), mat=0, bisel=0.015)  # placa del frente
-    comun.caja(bm, (0, -0.095, 0.36), (0.3, 0.02, 0.05), mat=1, bisel=0.008)  # abrojo para el parche
-    for x in (-0.3, 0.3):
-        comun.caja(bm, (x, -0.075, 0.14), (0.16, 0.035, 0.14), mat=0, bisel=0.02)  # bolsillos
-    for z in (0.08, 0.2):
-        comun.caja(bm, (0, -0.07, z), (0.86, 0.02, 0.035), mat=1, bisel=0.006)  # cintas
-    comun.objeto_desde_bmesh("ChalecoDetalles", bm, [tela, cinta], col, suave_angulo=40)
+    """Chaleco liviano portaplacas: panel de adelante con filas de cinta molle y parche de abrojo, panel de atrás,
+    hombreras acolchadas que los unen y fajas laterales que abrazan."""
+    cordura = tela("Coyote", (0.14, 0.1, 0.05), escala=150.0, pliegues=0.35)
+    molle_t = cinta("Molle", (0.12, 0.088, 0.045))
+    abrojo = tela("Abrojo", (0.11, 0.08, 0.042), escala=520.0, rug=0.95, brillo=0.5)
+    hilo_c = hilo("HiloCoyote", (0.1, 0.075, 0.04))
+    plast = polimero("Plastico", (0.03, 0.03, 0.03), 0.0, 0.5)
+    fondo = 0.42  # distancia entre el panel de adelante y el de atrás
 
+    def panel(nombre, y, cuello):
+        contorno = [(-0.32, -0.36), (0.32, -0.36), (0.33, 0.22), (0.27, 0.3), (0.2, 0.31), (0.2, 0.4), (0.11, 0.4),
+                    (0.11, cuello + 0.05), (0.05, cuello), (-0.05, cuello), (-0.11, cuello + 0.05), (-0.11, 0.4),
+                    (-0.2, 0.4), (-0.2, 0.31), (-0.27, 0.3), (-0.33, 0.22)]
+        ob = perfil(col, nombre, contorno, 0.1, cordura, centro=y)
+        biselado(ob, 0.035, 4, 40)
+        return ob
 
-def pistola(col):
-    negro = comun.material("Pavonado", (0.045, 0.045, 0.05), 0.35, 0.8)
-    polimero = comun.material("Polimero", (0.07, 0.07, 0.075), 0.65)
-    bm = bmesh.new()
-    comun.caja(bm, (0.04, 0, 0.12), (0.78, 0.12, 0.13), mat=0, bisel=0.012)  # corredera
-    for k in range(7):
-        comun.caja(bm, (-0.3 + k * 0.03, -0.062, 0.12), (0.01, 0.006, 0.1), mat=0)  # estrías
-    comun.caja(bm, (0.43, 0, 0.12), (0.04, 0.05, 0.05), mat=0, bisel=0.008)  # boca
-    comun.caja(bm, (0.08, 0, 0.025), (0.6, 0.11, 0.07), mat=1, bisel=0.012)  # armazón
-    grip = comun.caja(bm, (0, 0, 0), (0.17, 0.12, 0.36), mat=1)
-    rot = Vector((0, 0, 1)).rotation_difference(Vector((-0.28, 0, -1)).normalized()).to_matrix().to_4x4()
-    bmesh.ops.transform(bm, matrix=rot, verts=grip)
-    bmesh.ops.translate(bm, vec=(-0.24, 0, -0.14), verts=grip)
-    bmesh.ops.bevel(bm, geom=list({e for v in grip for e in v.link_edges}), offset=0.025, segments=2,
-                    affect="EDGES", profile=0.5)
-    tubo(bm, [(0.08, 0, -0.01), (0.12, 0, -0.09), (0.0, 0, -0.11), (-0.06, 0, -0.06)], 0.012, mat=1, lados=8)
-    comun.caja(bm, (0.02, 0, -0.04), (0.02, 0.025, 0.06), mat=0)  # cola del disparador
-    comun.objeto_desde_bmesh("Pistola", bm, [negro, polimero], col, suave_angulo=35)
+    panel("Frente", 0.0, 0.24)
+    panel("Espalda", fondo, 0.32)
+    for i, z in enumerate((-0.27, -0.19, -0.11, -0.03)):
+        caja(col, f"Molle{i}", (0, -0.058, z), (0.6, 0.014, 0.042), molle_t, bisel=0.004)
+        for k in range(8):
+            caja(col, f"Presilla{i}_{k}", (-0.27 + k * 0.077, -0.067, z), (0.008, 0.005, 0.04), hilo_c)
+    caja(col, "AbrojoParche", (0, -0.056, 0.12), (0.34, 0.012, 0.14), abrojo, bisel=0.008)
+    for z in (0.185, 0.055):
+        costura(col, "CosturaAbrojo", (-0.165, -0.063, z), (0.165, -0.063, z), hilo_c, puntada=0.014)
+    for a, b in (((-0.3, -0.054, -0.34), (0.3, -0.054, -0.34)), ((-0.31, -0.054, -0.33), (-0.31, -0.054, 0.2)),
+                 ((0.31, -0.054, -0.33), (0.31, -0.054, 0.2))):
+        costura(col, "CosturaBorde", a, b, hilo_c)
+    for lado in (-1, 1):
+        # Hombrera: de la punta del panel de adelante a la de atrás, por arriba del hombro
+        curva(col, "Hombrera", [(0.0, 0.39), (0.08, 0.43), (fondo - 0.08, 0.43), (fondo, 0.39)], cordura, ancho=0.095,
+              grosor=0.03, ejes=("Y", "Z", 0.155 * lado))
+        # Faja lateral: abraza de un panel al otro por el costado (dibujada en el plano XY, ancho en Z)
+        faja = [(0.31 * lado, 0.0), (0.4 * lado, 0.08), (0.42 * lado, fondo / 2), (0.4 * lado, fondo - 0.08),
+                (0.31 * lado, fondo)]
+        curva(col, "Faja", faja, cordura, ancho=0.26, grosor=0.028, ejes=("X", "Y", -0.2))
+        for zz in (-0.28, -0.2, -0.12):
+            curva(col, "FajaMolle", [(x * 1.04, y) for x, y in faja], molle_t, ancho=0.034, grosor=0.008,
+                  ejes=("X", "Y", zz))
+        caja(col, "HebillaFaja", (0.33 * lado, -0.01, -0.2), (0.03, 0.04, 0.07), plast, bisel=0.008)
+    # Manija de arrastre arriba de la espalda
+    curva(col, "Manija", [(-0.07, fondo, 0.3), (-0.05, fondo, 0.37), (0.05, fondo, 0.37), (0.07, fondo, 0.3)], molle_t,
+          radio=0.014)
 
 
 def titulo(col):
-    papel = comun.material("Papel", (0.86, 0.82, 0.7), 0.8)
-    tinta = comun.material("Tinta", (0.12, 0.13, 0.18), 0.6)
-    sello = comun.material("Lacre", (0.55, 0.06, 0.05), 0.4)
-    verde = comun.material("Terreno", (0.35, 0.5, 0.3), 0.8)
+    """Título de parcela: hoja con guarda, encabezado, plano del lote, firmas, sello de tinta y estampilla dorada."""
+    hoja = papel("Papel", (0.74, 0.69, 0.56))
+    azul = tinta("TintaAzul", (0.06, 0.12, 0.3))
+    negra = tinta("TintaNegra", (0.05, 0.05, 0.06))
+    violeta = tinta("Sello", (0.32, 0.12, 0.45), 0.5)
+    verde = tinta("Lote", (0.36, 0.5, 0.33))
+    oro = dorado("Estampilla")
+
+    ancho, alto = 0.74, 1.0
     bm = bmesh.new()
-    res = bmesh.ops.create_grid(bm, x_segments=12, y_segments=16, size=0.5)
-    for v in res["verts"]:
-        x, y = v.co.x * 1.4, v.co.y * 1.9
-        v.co = Vector((x, y, 0.025 * math.sin((y + 0.5) * 3.0) + 0.04 * max(0.0, y - 0.62) ** 2 * 40))
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.008)
-    comun.objeto_desde_bmesh("Titulo", bm, [papel], col, suave_angulo=60)
-    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=40, y_segments=54, size=0.5)
+    for v in bm.verts:
+        v.co.x *= ancho
+        v.co.y *= alto
+    hoja_ob = _objeto(col, "Hoja", bm, hoja)
+    s = hoja_ob.modifiers.new("Espesor", "SOLIDIFY")
+    s.thickness = 0.004
+    s.offset = -1
+    suave(hoja_ob, 80)
 
-    def z_de(y):
-        return 0.025 * math.sin((y + 0.5) * 3.0) + 0.04 * max(0.0, y - 0.62) ** 2 * 40 + 0.014
+    z = 0.0006
+    # Guarda ancha azul (como la de un diploma) y un filete fino por dentro
+    for m, gros in ((0.034, 0.03), (0.062, 0.003)):
+        for (x, y, w, h) in ((0, alto / 2 - m, ancho - 2 * m + gros, gros), (0, -alto / 2 + m, ancho - 2 * m + gros, gros),
+                             (-ancho / 2 + m, 0, gros, alto - 2 * m + gros), (ancho / 2 - m, 0, gros, alto - 2 * m + gros)):
+            caja(col, "Guarda", (x, y, z), (w, h, 0.0004), azul)
+    texto(col, "Encabezado", "REGISTRO DEL CORDÓN", 0.028, (0, 0.425, z), azul, "ArchivoNarrow.ttf")
+    texto(col, "Titulo", "TÍTULO DE PARCELA", 0.062, (0, 0.37, z), azul, negrita=True)
+    texto(col, "Nivel", "NIVEL 1  ·  N.º 00417", 0.03, (0, 0.322, z), negra, "ArchivoNarrow.ttf")
+    lineas = ["Se otorga al titular el derecho de ocupar y edificar",
+              "la parcela descripta, dentro de un asentamiento del",
+              "distrito, con las obligaciones que fija este registro.",
+              "Superficie: 20 × 40 m  ·  Frente al camino vecinal"]
+    for i, l in enumerate(lineas):
+        texto(col, "Texto", l, 0.021, (-0.31, 0.268 - i * 0.03, z), negra, "ArchivoNarrow.ttf", alinear="LEFT")
+    # Plano del lote: terreno verde, medianeras, casilla y cotas
+    caja(col, "Lote", (-0.08, -0.06, z), (0.34, 0.26, 0.0004), verde)
+    for (x, y, w, h) in ((-0.08, 0.07, 0.34, 0.005), (-0.08, -0.19, 0.34, 0.005), (-0.25, -0.06, 0.005, 0.265),
+                         (0.09, -0.06, 0.005, 0.265)):
+        caja(col, "Medianera", (x, y, z + 0.0003), (w, h, 0.0004), negra)
+    caja(col, "Casilla", (-0.15, 0.0, z + 0.0003), (0.08, 0.05, 0.0004), negra)
+    for (x, y, w, h) in ((-0.08, 0.095, 0.34, 0.002), (0.12, -0.06, 0.002, 0.26)):
+        caja(col, "Cota", (x, y, z), (w, h, 0.0004), azul)
+    texto(col, "CotaA", "20 m", 0.018, (-0.08, 0.108, z), azul, "ArchivoNarrow.ttf")
+    texto(col, "CotaB", "40 m", 0.018, (0.135, -0.06, z), azul, "ArchivoNarrow.ttf", giro=90)
+    texto(col, "Lado", "CAMINO", 0.016, (-0.08, -0.215, z), negra, "ArchivoNarrow.ttf")
+    for i in range(5):  # renglones escritos a mano
+        caja(col, "Renglon", (0.22, 0.03 - i * 0.045, z), (0.17, 0.0016, 0.0004), negra)
+    caja(col, "LineaFirma", (0.13, -0.37, z), (0.2, 0.002, 0.0004), negra)
+    texto(col, "Aclaracion", "Firma del registro", 0.016, (0.13, -0.388, z), negra, "ArchivoNarrow.ttf")
+    curva(col, "Firma2", [(0.05, -0.355, z), (0.08, -0.33, z), (0.1, -0.36, z), (0.14, -0.335, z), (0.2, -0.355, z),
+                          (0.22, -0.34, z)], negra, radio=0.0018, orden=4)
+    # Sello redondo de tinta violeta, apenas girado
+    partes = []
+    for r, gr in ((0.085, 0.006), (0.068, 0.003)):
+        partes.append(curva(col, "SelloAro", [(r * math.cos(k * math.pi / 8), r * math.sin(k * math.pi / 8), z)
+                                              for k in range(16)], violeta, radio=gr / 2, cerrada=True))
+    partes.append(texto(col, "SelloA", "REGISTRO", 0.02, (0, 0.016, z), violeta, "ArchivoNarrow.ttf"))
+    partes.append(texto(col, "SelloB", "DEL CORDÓN", 0.02, (0, -0.016, z), violeta, "ArchivoNarrow.ttf"))
+    grupo(col, "Sello", partes, (0.22, -0.2, 0.0003), (0, 0, -14))
+    # Sello dorado dentado en relieve, con dos cintas rojas, abajo a la izquierda
+    cintas = tinta("Cintas", (0.42, 0.03, 0.03), 0.45)
+    for ang, dx in ((-18, -0.02), (14, 0.025)):
+        cola = perfil(col, "Cinta", [(-0.022, 0.0), (0.022, 0.0), (0.022, -0.17), (0.0, -0.145), (-0.022, -0.17)],
+                      0.002, cintas, plano="XY")
+        cola.location = (-0.22 + dx, -0.27, 0.003)
+        cola.rotation_euler = (0, 0, math.radians(ang))
+    dientes = [(0.095 * (1 if k % 2 == 0 else 0.88) * math.cos(k * math.pi / 18),
+                0.095 * (1 if k % 2 == 0 else 0.88) * math.sin(k * math.pi / 18)) for k in range(36)]
+    est = perfil(col, "SelloOro", dientes, 0.006, oro, plano="XY", bisel=0.002, segmentos=2)
+    est.location = (-0.22, -0.26, 0.006)
+    aro = curva(col, "SelloOroAro", [(0.07 * math.cos(k * math.pi / 8), 0.07 * math.sin(k * math.pi / 8), 0.0)
+                                     for k in range(16)], oro, radio=0.004, cerrada=True)
+    aro.location = (-0.22, -0.26, 0.0095)
+    texto(col, "SelloOroN", "1", 0.075, (-0.22, -0.262, 0.009), oro, negrita=True, grosor=0.003)
 
-    for k, (ancho, y) in enumerate([(0.5, 0.78), (0.36, 0.7), (0.56, 0.6), (0.56, 0.55), (0.44, 0.5)]):
-        comun.caja(bm, (-0.05 if k else 0, y, z_de(y)), (ancho, 0.018 if k else 0.035, 0.004), mat=0)
-    # El plano de la parcela: un lote verde con el borde marcado
-    comun.caja(bm, (-0.12, 0.05, z_de(0.05)), (0.36, 0.48, 0.004), mat=2)
-    for dx, dy, w, h in ((-0.12, 0.29, 0.38, 0.015), (-0.12, -0.19, 0.38, 0.015), (-0.31, 0.05, 0.015, 0.49),
-                         (0.07, 0.05, 0.015, 0.49)):
-        comun.caja(bm, (dx, dy, z_de(dy) + 0.002), (w, h, 0.004), mat=0)
-    comun.caja(bm, (0.0, -0.75, z_de(-0.75)), (0.4, 0.012, 0.004), mat=0)  # firma
-    comun.objeto_desde_bmesh("TituloTinta", bm, [tinta, sello, verde], col)
-    bm = bmesh.new()
-    res = bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.12, radius2=0.11, depth=0.03)
-    bmesh.ops.translate(bm, vec=(0.3, -0.5, z_de(-0.5) + 0.01), verts=res["verts"])
-    comun.objeto_desde_bmesh("Sello", bm, [sello], col, suave_angulo=40)
 
-
+# nombre: (función, giro del objeto, azimut y elevación de la cámara)
 OBJETOS = {
-    "ganzua": (ganzua, (12, 0, 0)),
-    "rinonera": (rinonera, (0, 0, 0)),
-    "chaleco": (chaleco, (0, 0, 0)),
-    "pistola": (pistola, (0, 0, 0)),
-    "titulo": (titulo, (58, 0, 8)),
+    "pistola": (pistola, (0, 0, 0), 12, 14),
+    "ganzua": (ganzua, (0, 0, 32), 0, 60),
+    "rinonera": (rinonera, (0, 0, -8), 28, 18),
+    "chaleco": (chaleco, (0, 0, 0), 24, 12),
+    "titulo": (titulo, (0, 0, 9), 10, 58),
 }
 
-# ---------------------------------------------------------------- estudio
 
+# ================================================================ estudio
 
 def estudio(escena):
     mundo = bpy.data.worlds.new("Estudio")
     escena.world = mundo
     mundo.use_nodes = True
-    fondo = mundo.node_tree.nodes["Background"]
-    fondo.inputs["Color"].default_value = (0.42, 0.43, 0.46, 1)
-    fondo.inputs["Strength"].default_value = 0.3
-    luces = [("Clave", 140, 2.5, (-2.2, -3.0, 3.2), (1.0, 0.96, 0.9)),
-             ("Relleno", 35, 3.0, (3.0, -2.0, 1.0), (0.85, 0.9, 1.0)),
-             ("Contra", 160, 1.5, (0.8, 3.0, 2.5), (1.0, 1.0, 1.0))]
-    for nombre, energia, tam, pos, color in luces:
-        dato = bpy.data.lights.new(nombre, "AREA")
-        dato.energy, dato.size, dato.color = energia, tam, color
-        luz = bpy.data.objects.new(nombre, dato)
-        luz.location = pos
-        luz.rotation_euler = (Vector((0, 0, 0)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-        escena.collection.objects.link(luz)
+    wn = mundo.node_tree
+    fondo = wn.nodes["Background"]
+    # Cielo de estudio: claro arriba, oscuro abajo (reflejos suaves en el metal)
+    coord = wn.nodes.new("ShaderNodeTexCoord")
+    sep = wn.nodes.new("ShaderNodeSeparateXYZ")
+    rampa = wn.nodes.new("ShaderNodeValToRGB")
+    rampa.color_ramp.elements[0].position = 0.35
+    rampa.color_ramp.elements[0].color = (0.08, 0.08, 0.085, 1)
+    rampa.color_ramp.elements[1].position = 0.8
+    rampa.color_ramp.elements[1].color = (0.75, 0.76, 0.8, 1)
+    mapa = wn.nodes.new("ShaderNodeMapRange")
+    mapa.inputs["From Min"].default_value = -1.0
+    wn.links.new(coord.outputs["Generated"], sep.inputs[0])
+    wn.links.new(sep.outputs["Z"], mapa.inputs["Value"])
+    wn.links.new(mapa.outputs["Result"], rampa.inputs["Fac"])
+    wn.links.new(rampa.outputs["Color"], fondo.inputs["Color"])
+    fondo.inputs["Strength"].default_value = 0.45
+
     cam = bpy.data.objects.new("Camara", bpy.data.cameras.new("Camara"))
-    cam.data.type = "ORTHO"
     escena.collection.objects.link(cam)
     escena.camera = cam
-    return cam
+    # Cajas de luz fijas respecto de la cámara: clave arriba a la izquierda, relleno a la derecha, contraluces y una
+    # tira arriba que dibuja el brillo largo en el metal
+    luces = []
+    for nombre, energia, tam, local, color in (
+            ("Clave", 260, 2.4, (-2.4, 2.6, 2.2), (1.0, 0.97, 0.92)),
+            ("Relleno", 60, 3.5, (3.0, 0.2, 1.5), (0.9, 0.94, 1.0)),
+            ("Contra", 220, 1.6, (1.4, 2.4, -3.2), (1.0, 1.0, 1.0)),
+            ("ContraIzq", 110, 1.2, (-2.6, -0.6, -2.6), (1.0, 0.98, 0.95)),
+            ("Tira", 90, 0.4, (0.0, 3.2, 0.4), (1.0, 1.0, 1.0))):
+        dato = bpy.data.lights.new(nombre, "AREA")
+        dato.energy, dato.color = energia, color
+        if nombre == "Tira":
+            dato.shape = "RECTANGLE"
+            dato.size, dato.size_y = 4.0, tam
+        else:
+            dato.size = tam
+        luz = bpy.data.objects.new(nombre, dato)
+        escena.collection.objects.link(luz)
+        luces.append((luz, Vector(local)))
+    return cam, luces
 
 
-def encuadrar(cam, col):
+def _puntos(col):
+    dg = bpy.context.evaluated_depsgraph_get()
     puntos = []
     for ob in col.all_objects:
-        if ob.type == "MESH":
-            puntos += [ob.matrix_world @ Vector(c) for c in ob.bound_box]
-    centro = sum(puntos, Vector()) / len(puntos)
-    direccion = Vector((0.55, -1.0, 0.62)).normalized()
-    cam.location = centro + direccion * 6
+        if ob.hide_render or ob.type not in ("MESH", "CURVE", "FONT"):
+            continue
+        ev = ob.evaluated_get(dg)
+        me = ev.to_mesh()
+        puntos += [ev.matrix_world @ v.co for v in me.vertices]
+        ev.to_mesh_clear()
+    return puntos
+
+
+def encuadrar(cam, luces, col, azimut, elevacion, margen=0.86, distancia=6.0):
+    puntos = _puntos(col)
+    lo = Vector((min(p.x for p in puntos), min(p.y for p in puntos), min(p.z for p in puntos)))
+    hi = Vector((max(p.x for p in puntos), max(p.y for p in puntos), max(p.z for p in puntos)))
+    centro = (lo + hi) / 2
+    az, el = math.radians(azimut), math.radians(elevacion)
+    direccion = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+    cam.location = centro + direccion * distancia
     cam.rotation_euler = (-direccion).to_track_quat("-Z", "Y").to_euler()
+    cam.data.shift_x = cam.data.shift_y = 0
     bpy.context.view_layer.update()
     inversa = cam.matrix_world.inverted()
-    xs = [(inversa @ p).x for p in puntos]
-    ys = [(inversa @ p).y for p in puntos]
-    cam.data.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.12
-    cam.data.shift_x = (max(xs) + min(xs)) / 2 / cam.data.ortho_scale
-    cam.data.shift_y = (max(ys) + min(ys)) / 2 / cam.data.ortho_scale
+    xs, ys = [], []
+    for p in puntos:
+        q = inversa @ p
+        xs.append(q.x / -q.z)
+        ys.append(q.y / -q.z)
+    ancho = max(max(xs) - min(xs), max(ys) - min(ys)) / margen
+    cam.data.sensor_fit = "AUTO"
+    cam.data.angle = 2 * math.atan(ancho / 2)
+    cam.data.shift_x = (max(xs) + min(xs)) / 2 / ancho
+    cam.data.shift_y = (max(ys) + min(ys)) / 2 / ancho
+    for luz, local in luces:
+        luz.location = cam.matrix_world @ (local + Vector((0, 0, -distancia)))
+        luz.rotation_euler = (centro - luz.location).to_track_quat("-Z", "Y").to_euler()
 
 
 def main():
-    salida = comun.argumentos()[0]
+    args = comun.argumentos()
+    salida = args[0]
+    solo = [n for a in args[1:] for n in a.split(",") if n] or list(OBJETOS)
     os.makedirs(salida, exist_ok=True)
     escena = comun.escena_vacia()
-    horneado.preparar_cycles(96)
+    horneado.preparar_cycles(256)
     escena.cycles.use_denoising = True
+    escena.cycles.max_bounces = 8
     escena.render.film_transparent = True
-    escena.render.resolution_x = escena.render.resolution_y = 512
+    escena.render.resolution_x = escena.render.resolution_y = 768
     escena.view_settings.view_transform = "AgX"
     escena.view_settings.look = "AgX - Medium High Contrast"
-    cam = estudio(escena)
+    escena.view_settings.exposure = 0.45
+    cam, luces = estudio(escena)
     cols = {}
-    for nombre, (hacer, giro) in OBJETOS.items():
+    for nombre in solo:
+        hacer, giro, _, _ = OBJETOS[nombre]
         col = comun.coleccion(nombre)
         hacer(col)
         raiz = bpy.data.objects.new(nombre + "_raiz", None)
@@ -253,13 +873,14 @@ def main():
         for ob in col.objects:
             if ob is not raiz and ob.parent is None:
                 ob.parent = raiz
-        girar(raiz, *giro)
+        raiz.rotation_euler = tuple(math.radians(a) for a in giro)
         cols[nombre] = col
     for nombre, col in cols.items():
         for otra in cols.values():
             otra.hide_render = otra is not col
         bpy.context.view_layer.update()
-        encuadrar(cam, col)
+        _, _, azimut, elevacion = OBJETOS[nombre]
+        encuadrar(cam, luces, col, azimut, elevacion)
         escena.render.filepath = os.path.join(salida, nombre + ".png")
         bpy.ops.render.render(write_still=True)
         print(f"LITORAL ícono {nombre}")
