@@ -135,6 +135,15 @@ $lista = [ordered]@{
     'demo-cacho.mp4'                          = 'h3-2-cacho.mp4'
     'demo-ganzua.mp4'                         = 'h3-2-ganzua.mp4'
     'demo-arresto-equipo.mp4'                 = 'h3-2-arresto-equipo.mp4'
+    # Sesión 19: la plata como objeto y la ruleta con fichas (tarea 3)
+    'demo-fichas.mp4@31'                      = 'h3-2-fichas-cambio.jpg'
+    'demo-fichas.mp4@80'                      = 'h3-2-fichas-gano.jpg'
+    'demo-fichas.mp4@96'                      = 'h3-2-plata-pilas.jpg'
+    'demo-plata-mesa.mp4@45.5'                = 'h3-2-plata-mesa.jpg'
+    'demo-cajero-lleno.mp4@17'                = 'h3-2-cajero-lleno.jpg'
+    'demo-fichas.mp4'                         = 'h3-2-fichas.mp4'
+    'demo-plata-mesa.mp4'                     = 'h3-2-plata-mesa.mp4'
+    'demo-cajero-lleno.mp4'                   = 'h3-2-cajero-lleno.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
