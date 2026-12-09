@@ -79,6 +79,34 @@ namespace Litoral.Client.Red
 9 adelante=1
 0.1 viajar=parador
 3.5",
+            // F3 parte A (con "choque-b" a su derecha y "quieto" a su izquierda, que mira): caminan juntos, se dan vuelta
+            // y se van al encuentro (quedan cara a cara); se aleja y vuelve corriendo contra el otro, que está quieto
+            // (se frena); y lo pasa en diagonal (resbala por al lado).
+            ["choque-a"] = @"
+2
+3 adelante=1 caminar
+1 giro=90
+2.5 adelante=1 caminar
+1.5
+1 giro=180
+2 adelante=1 caminar
+1 giro=180
+2 adelante=1 correr
+1.5
+3 adelante=1 derecha=1 caminar
+60",
+            ["choque-b"] = @"
+2
+3 adelante=1 caminar
+1 giro=-90
+2.5 adelante=1 caminar
+60",
+            // El que filma: camina un poco detrás de los otros dos y se queda mirando.
+            ["quieto"] = @"
+2.5
+1 adelante=1 caminar
+1 giro=20
+60",
             // En el lugar: salta cada 2 s y se agacha de vez en cuando (para medir la demora).
             ["saltos"] = @"
 2 saltar

@@ -46,6 +46,9 @@ namespace Litoral.Net
             LastInput = lastInput,
         };
 
+        /// <summary>Altura del cuerpo según la postura (para chocar, F3 parte A).</summary>
+        public float BodyHeight(MovementTuning tuning) => Stance == Stance.Crouching ? tuning.CrouchingHeight : tuning.StandingHeight;
+
         public static PlayerSnapshot From(ServerPlayer player)
         {
             PlayerSnapshot snapshot = From(player.Id, player.State, player.Jumps, player.LastInput);

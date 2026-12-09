@@ -3,7 +3,8 @@
 #        [-Latencia 150] [-Perdida 2] [-Segundos 60] [-Grabar builds\red\red.mp4] [-Medir] [-Numeros] [-Puente]
 #   -Clientes  ventanas que maneja una persona (teclado y mouse; se juega en la ventana que tiene el foco). Cada una
 #              abre la pantalla de entrada: se pone un nombre y se entra (aparece en el Parador).
-#   -Titere    una ventana más por cada guion (de fábrica: ladron, vecino, recorrido, vaiven, saltos; o un archivo de
+#   -Titere    una ventana más por cada guion (de fábrica: ladron, vecino, recorrido, vaiven, saltos, choque-a, choque-b,
+#              quieto; o un archivo de
 #              texto). Entran solos con el nombre "Títere <guion>". Con "golpe" el títere da el golpe chico al kiosco
 #              (F2 parte C) y con "mirar" un vecino lo mira desde la calle; los dos viajan al kiosco al entrar.
 #              También puede ser una grabación de controles (F2 parte D): el títere repite lo que hizo esa ventana.
@@ -11,6 +12,7 @@
 #   -Semilla   fija el azar del servidor (el botín del kiosco): con la misma semilla, una grabación se repite igual.
 #   -Numeros   muestra en cada ventana el recuadro con los números de la red (también con F8).
 #   -Puente    arranca en el Puente en vez del Parador (como en F1).
+#   -SinChoques  los jugadores se atraviesan como antes de F3 (para comparar).
 #   -Latencia  ida y vuelta simulada en ms en cada cliente; -Perdida  porcentaje de paquetes perdidos.
 #   -Segundos  cierra todo solo después de ese tiempo (si no, se cierra al cerrar todas las ventanas).
 #   -Grabar    graba la pantalla con las ventanas (necesita ffmpeg y -Segundos).
@@ -26,6 +28,7 @@ param(
     [switch]$Medir,
     [switch]$Numeros,
     [switch]$Puente,
+    [switch]$SinChoques,
     [switch]$GrabarControles,
     [int]$Semilla = 0,
     [int]$Puerto = 7777
@@ -62,6 +65,7 @@ New-Item -ItemType Directory -Force $folder | Out-Null
 Get-ChildItem $folder -Filter '*.log' | Remove-Item
 $common = @('-sin-mision')
 if ($Puente) { $common += '-inicio-puente' }
+if ($SinChoques) { $common += '-sin-choques' }
 
 $serverLog = Join-Path $folder 'servidor.log'
 $serverArgs = @('-batchmode', '-nographics', '-servidor', '-puerto', $Puerto, '-logFile', "`"$serverLog`"") + $common

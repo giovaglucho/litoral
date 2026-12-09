@@ -60,6 +60,8 @@ namespace Litoral.Client.Red
                 RemoveBody = RemoveBody,
             };
             server.World.RespawnBelowY = player.RespawnBelowY;
+            // F3 parte A: los jugadores chocan entre sí ("-sin-choques" los deja atravesarse, para comparar).
+            server.World.BodyRadius = CommandLine.Has("-sin-choques") ? 0f : player.Body.radius;
             if (parador != null)
             {
                 Vector3[] arrivals = parador.ArrivalPoints;

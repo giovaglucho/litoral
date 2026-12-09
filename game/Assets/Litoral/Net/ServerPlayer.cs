@@ -14,6 +14,12 @@ namespace Litoral.Net
         public CharacterState State;
         public ICharacterCollision Collision;
 
+        /// <summary>F3 parte A: los choques con el mundo más los otros jugadores (envuelve a <see cref="Collision"/>).</summary>
+        public CrowdCollision Crowd;
+
+        /// <summary>F3 parte A: las fotos de este jugador del último segundo (para chocar con él donde lo veía otro).</summary>
+        public readonly RemoteBuffer History = new RemoteBuffer();
+
         /// <summary>Dónde reaparece si se cae del mapa (el último lugar al que lo llevaron).</summary>
         public Vec3 Spawn;
         public float SpawnYaw;

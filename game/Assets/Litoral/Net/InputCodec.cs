@@ -6,7 +6,8 @@ using Litoral.Simulation.Mathematics;
 namespace Litoral.Net
 {
     /// <summary>
-    /// Cómo viaja lo que manda un jugador en un tick: 6 bytes (más 16 si hubo un viaje). El cliente predice con los
+    /// Cómo viaja lo que manda un jugador en un tick: 7 bytes (más 2 con el momento en que veía a los demás, F3, y 16 si
+    /// hubo un viaje). El cliente predice con los
     /// controles ya redondeados (<see cref="Quantize"/>), así el servidor, que recibe exactamente lo mismo, llega al mismo
     /// resultado.
     /// </summary>
@@ -14,6 +15,10 @@ namespace Litoral.Net
     {
         public const int Size = 7;
         public const int TeleportSize = 16;
+        public const int ViewSize = 2;
+
+        /// <summary>En el byte de la opción mantenida (que usa 4 bits): viene el momento en que veía a los demás.</summary>
+        private const byte HasViewBit = 128;
 
         private const byte Sprint = 1, Walk = 2, Aim = 4, Jump = 8, Crouch = 16, Mask = 32, Teleport = 64, TeleportFirst = 128;
 
@@ -36,7 +41,10 @@ namespace Litoral.Net
             if (command.Teleport) flags |= Teleport;
             if (command.Teleport && command.TeleportFirst) flags |= TeleportFirst;
             writer.Put(flags);
-            writer.Put((byte)Math.Clamp(command.HeldOption + 1, 0, 15));
+            byte held = (byte)Math.Clamp(command.HeldOption + 1, 0, 15);
+            if (command.HasView) held |= HasViewBit;
+            writer.Put(held);
+            if (command.HasView) writer.Put((ushort)(command.ViewTime & 0xFFFF));
             if (!command.Teleport) return;
             writer.Put(command.TeleportPosition.X);
             writer.Put(command.TeleportPosition.Y);
@@ -64,7 +72,14 @@ namespace Litoral.Net
             input.CrouchPressed = (flags & Crouch) != 0;
             command.Input = input;
             command.MaskHeld = (flags & Mask) != 0;
-            command.HeldOption = (sbyte)(reader.GetByte() - 1);
+            byte held = reader.GetByte();
+            command.HeldOption = (sbyte)((held & 15) - 1);
+            if ((held & HasViewBit) != 0)
+            {
+                if (reader.AvailableBytes < ViewSize) return false;
+                command.HasView = true;
+                command.ViewTime = reader.GetUShort();
+            }
             if ((flags & Teleport) == 0) return true;
             if (reader.AvailableBytes < TeleportSize) return false;
             command.Teleport = true;

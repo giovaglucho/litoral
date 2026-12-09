@@ -21,6 +21,7 @@ namespace Litoral.Client.Characters
         private CharacterState state;
         private MovementTuning tuning;
         private UnityCharacterCollision collision;
+        private CrowdCollision crowd;
         private ICharacterInputSource input;
         private Vector3 spawnPosition;
         private float spawnYaw;
@@ -28,6 +29,9 @@ namespace Litoral.Client.Characters
         private float previousYaw;
 
         public CharacterState State => state;
+
+        /// <summary>F3 parte A: los otros jugadores con los que choca (la red los pone en cada tick; sin red, ninguno).</summary>
+        public CrowdCollision Crowd => crowd;
         public MovementTuning Tuning => tuning;
         public CharacterController Body => body;
         public MovementSettings Settings => settings;
@@ -59,7 +63,7 @@ namespace Litoral.Client.Characters
         /// </summary>
         public void Resimulate(in CharacterInput command, float deltaTime)
         {
-            CharacterMovementSystem.Tick(state, command, tuning, collision, deltaTime);
+            CharacterMovementSystem.Tick(state, command, tuning, crowd, deltaTime);
             if (state.Position.Y < respawnBelowY) ResetToSpawn();
         }
 
@@ -107,6 +111,7 @@ namespace Litoral.Client.Characters
             input ??= inputSource as ICharacterInputSource;
             collision = new UnityCharacterCollision(body);
             body.radius = settings.Radius;
+            crowd = new CrowdCollision(collision, settings.Radius);
             spawnPosition = transform.position;
             spawnYaw = transform.eulerAngles.y;
             ResetToSpawn();
@@ -141,7 +146,7 @@ namespace Litoral.Client.Characters
                 ? input.NextTick(state, shoulderCamera.Yaw, shoulderCamera.Pitch)
                 : new CharacterInput { LookYaw = shoulderCamera.Yaw };
             float fallSpeed = -state.Velocity.Y;
-            CharacterMovementSystem.Tick(state, command, tuning, collision, deltaTime);
+            CharacterMovementSystem.Tick(state, command, tuning, crowd, deltaTime);
             if (state.JustLanded)
             {
                 Landings++;

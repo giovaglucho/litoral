@@ -17,6 +17,9 @@ namespace Litoral.Net
     {
         private const float MaxBudget = 10f;
 
+        /// <summary>Lo más atrás que se acepta "donde los veía" (más es trampa o un corte largo).</summary>
+        public const float MaxViewAge = 0.75f;
+
         private readonly Dictionary<byte, ServerPlayer> players = new Dictionary<byte, ServerPlayer>();
         private readonly MovementTuning tuning;
         private readonly float tickDuration;
@@ -48,6 +51,12 @@ namespace Litoral.Net
         public int BagWidth { get; set; } = 5;
         public int BagHeight { get; set; } = 3;
 
+        /// <summary>F3 parte A: radio del cuerpo de cada jugador para chocar entre ellos (0: se atraviesan).</summary>
+        public float BodyRadius { get; set; }
+
+        /// <summary>Número del tick (el mismo de las fotos que reciben los clientes).</summary>
+        public uint TickNumber { get; private set; }
+
         public ServerPlayer Get(byte id) => players.TryGetValue(id, out ServerPlayer p) ? p : null;
 
         public ServerPlayer Add(byte id, Vec3 spawn, float yaw, ICharacterCollision collision, string name = null)
@@ -58,6 +67,7 @@ namespace Litoral.Net
                 Name = name ?? $"Jugador {id}",
                 State = new CharacterState { Position = spawn, FacingYaw = yaw },
                 Collision = collision ?? throw new ArgumentNullException(nameof(collision)),
+                Crowd = new CrowdCollision(collision, BodyRadius) { SelfId = id },
                 Spawn = spawn,
                 SpawnYaw = yaw,
                 Budget = MaxBudget,
@@ -83,6 +93,7 @@ namespace Litoral.Net
         /// <summary>Un tick del servidor: recarga lo que cada jugador puede procesar (tope de controles por segundo).</summary>
         public void Tick()
         {
+            TickNumber++;
             float refill = NetProtocol.MaxInputsPerSecond * tickDuration;
             foreach (ServerPlayer p in players.Values) p.Budget = Math.Min(MaxBudget, p.Budget + refill);
             Heist?.Tick(players.Values, tickDuration);
@@ -115,7 +126,8 @@ namespace Litoral.Net
         {
             p.HeldOption = command.HeldOption;
             if (command.Teleport && command.TeleportFirst) Travel(p, command);
-            CharacterMovementSystem.Tick(p.State, command.Input, tuning, p.Collision, tickDuration);
+            FillCrowd(p, command);
+            CharacterMovementSystem.Tick(p.State, command.Input, tuning, p.Crowd, tickDuration);
             if (p.State.JustJumped) p.Jumps++;
             if (p.State.Position.Y < RespawnBelowY) Place(p, p.Spawn, p.SpawnYaw);
             if (command.Teleport && !command.TeleportFirst) Travel(p, command);
@@ -132,6 +144,47 @@ namespace Litoral.Net
             }
             bool holding = command.MaskHeld && (p.Role.MaskOn || !Roles.MaskBlocked(p.State.Position));
             Raise(p, p.Role.Tick(holding, p.State.Velocity.HorizontalLength, tickDuration));
+        }
+
+        /// <summary>Los demás jugadores, donde están ahora, para chocar con ellos (F3 parte A).</summary>
+        /// <remarks>
+        /// Si el comando dice en qué momento los veía su ventana, se los pone ahí (con las mismas fotos y la misma cuenta
+        /// que hizo la ventana): el que se mueve choca con lo que vio, y su predicción da igual que acá.
+        /// </remarks>
+        private void FillCrowd(ServerPlayer p, in PlayerCommand command)
+        {
+            p.Crowd.ClearOthers();
+            if (BodyRadius <= 0f) return;
+            double now = TickNumber * (double)tickDuration;
+            double view = command.HasView ? ViewSeconds(ExpandViewTime(command.ViewTime, TickNumber), tickDuration) : now;
+            bool past = command.HasView && view <= now && now - view <= MaxViewAge;
+            foreach (ServerPlayer other in players.Values)
+            {
+                if (other == p) continue;
+                if (past && other.History.Sample(view, out PlayerSnapshot seen))
+                {
+                    p.Crowd.AddOther(seen.Position, seen.BodyHeight(tuning), other.Id);
+                    continue;
+                }
+                p.Crowd.AddOther(other.State.Position, CharacterMovementSystem.HeightOf(other.State, tuning), other.Id);
+            }
+        }
+
+        /// <summary>Segundos del servidor de un momento en dieciseisavos de tick (la misma cuenta en la ventana y acá).</summary>
+        public static double ViewSeconds(uint viewTime, float tickDuration) => viewTime / 16.0 * tickDuration;
+
+        /// <summary>Dieciseisavos de tick de un momento en segundos del servidor (redondeado).</summary>
+        public static uint ViewTimeOf(double seconds, float tickDuration) =>
+            seconds <= 0 ? 0u : (uint)Math.Round(seconds / tickDuration * 16.0);
+
+        /// <summary>Completa los 16 bits que viajan con el valor más cercano al tick actual.</summary>
+        public static uint ExpandViewTime(uint low16, uint tickNumber)
+        {
+            long reference = (long)tickNumber * 16;
+            long candidate = (reference & ~0xFFFFL) | (low16 & 0xFFFF);
+            if (candidate - reference > 0x8000) candidate -= 0x10000;
+            else if (reference - candidate > 0x8000) candidate += 0x10000;
+            return candidate < 0 ? 0u : (uint)candidate;
         }
 
         /// <summary>Un viaje: si el lugar está permitido, lo lleva ahí (y ahí reaparece si se cae); si no, lo cuenta.</summary>
@@ -165,7 +218,13 @@ namespace Litoral.Net
         public void Snapshot(List<PlayerSnapshot> into)
         {
             into.Clear();
-            foreach (ServerPlayer p in players.Values) into.Add(PlayerSnapshot.From(p));
+            double time = TickNumber * (double)tickDuration;
+            foreach (ServerPlayer p in players.Values)
+            {
+                PlayerSnapshot snapshot = PlayerSnapshot.From(p);
+                p.History.Add(time, snapshot);
+                into.Add(snapshot);
+            }
         }
     }
 }

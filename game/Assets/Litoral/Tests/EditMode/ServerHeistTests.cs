@@ -125,6 +125,20 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
+        public void UnVecinoNoPuedeRobarAunqueSuVentanaLoPida()
+        {
+            // F3 parte A: el rol vale en el servidor. Un vecino solo frente a la caja, manteniendo la opción, no abre nada.
+            players = new List<ServerPlayer> { neighbor };
+            neighbor.State.Position = robber.State.Position;
+            neighbor.HeldOption = 0;
+            for (float t = 0f; t < 3f; t += Dt) heist.Tick(players, Dt);
+            Assert.AreSame(neighbor, heist.Actor);
+            Assert.IsFalse(heist.State.Fixtures[0].Opened, "la caja sigue cerrada");
+            Assert.IsFalse(heist.State.Started, "no empezó ningún golpe");
+            Assert.AreEqual(0, neighbor.Bag.Cash);
+        }
+
+        [Test]
         public void UnPedidoDeUnObjetoQueNoEstaSeRechaza()
         {
             OpenRegister();

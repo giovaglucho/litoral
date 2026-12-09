@@ -70,6 +70,9 @@ namespace Litoral.Client.Red
         private float requestTime;
         private float tickSeconds;
         private float renderDelay = 0.1f;
+        private bool collidePlayers = true;
+        private uint crowdView;
+        private bool crowdHasView;
         private int lagMs;
         private float lossPercent;
         private int ownJumps;
@@ -200,6 +203,7 @@ namespace Litoral.Client.Red
             player.Teleported += OnTeleported;
 
             if (int.TryParse(CommandLine.Get("-demora-dibujo"), out int delayMs)) renderDelay = delayMs / 1000f;
+            collidePlayers = !CommandLine.Has("-sin-choques");
             int.TryParse(CommandLine.Get("-latencia"), out lagMs);
             float.TryParse(CommandLine.Get("-perdida"), NumberStyles.Float, CultureInfo.InvariantCulture, out lossPercent);
             runner.Ticked += OnTick;
@@ -269,6 +273,7 @@ namespace Litoral.Client.Red
             playbackDone = false;
             StartControlLog(spawn);
             prediction.Reset();
+            player.Crowd.SelfId = id;
             ownJumps = 0;
             hasPendingTeleport = false;
             recorder.Enabled = true;
@@ -317,6 +322,8 @@ namespace Litoral.Client.Red
             {
                 MaskHeld = roles != null && (roles.ForceHoldMask || (keyboard != null && keyboard.Active && Input.GetKey(PlayerRoleController.MaskKey))),
                 HeldOption = (sbyte)(heist != null ? heist.CurrentHeld : -1),
+                HasView = crowdHasView,
+                ViewTime = crowdView,
             };
             if (hasPendingTeleport)
             {
@@ -370,6 +377,8 @@ namespace Litoral.Client.Red
         private void Replay(PlayerCommand command)
         {
             if (command.Teleport && command.TeleportFirst) ReplayTeleport(command);
+            if (command.HasView) FillCrowd(command.ViewTime);
+            else player.Crowd.ClearOthers();
             player.Resimulate(command.Input, tickSeconds);
             if (command.Teleport && !command.TeleportFirst) ReplayTeleport(command);
         }
@@ -381,8 +390,26 @@ namespace Litoral.Client.Red
             replaying = false;
         }
 
+        /// <summary>
+        /// F3 parte A: el propio choca con los otros donde se los ve (en el momento <paramref name="viewTime"/>, en
+        /// dieciseisavos de tick). Ese momento viaja con cada control y el servidor choca contra lo mismo.
+        /// </summary>
+        private void FillCrowd(uint viewTime)
+        {
+            player.Crowd.ClearOthers();
+            if (!collidePlayers) return;
+            double time = ServerWorld.ViewSeconds(viewTime, tickSeconds);
+            foreach (Remote remote in remotes.Values)
+            {
+                if (remote.Buffer.Sample(time, out PlayerSnapshot seen)) player.Crowd.AddOther(seen.Position, seen.BodyHeight(player.Tuning), remote.View.Id);
+            }
+        }
+
         private void OnSnapshot(uint tick, List<PlayerSnapshot> players)
         {
+            // Una foto que llega antes que la bienvenida (con internet simulada pasa): todavía no se sabe cuál es el propio,
+            // y se lo tomaría por otro (chocaría contra sí mismo).
+            if (!client.HasWelcome) return;
             double serverTime = tick * (double)tickSeconds;
             serverClock.Observe(serverTime);
             gone.Clear();
@@ -396,6 +423,7 @@ namespace Litoral.Client.Red
                     if (prediction.Reconcile(snapshot, player.State, Replay, () => player.State))
                     {
                         Debug.Log($"[Red] corrección {prediction.Corrections}: {prediction.LastError * 100f:0.#} cm");
+                        FillCrowd(crowdView); // al repetir se puso a los otros donde se los veía en cada control
                     }
                     continue;
                 }
@@ -440,6 +468,9 @@ namespace Litoral.Client.Red
             client.Poll();
             serverClock.Advance(Time.unscaledDeltaTime);
             double renderTime = serverClock.Time - renderDelay;
+            crowdView = ServerWorld.ViewTimeOf(renderTime, tickSeconds);
+            crowdHasView = crowdView > 0 && remotes.Count > 0;
+            FillCrowd(crowdView);
             foreach (Remote remote in remotes.Values)
             {
                 if (!remote.Buffer.Sample(renderTime, out PlayerSnapshot snapshot)) continue;
@@ -484,7 +515,7 @@ namespace Litoral.Client.Red
         {
             Debug.Log($"[Red] cliente {client.Id}: ida y vuelta {client.RoundTripMs} ms; sube {upRate:0.0} kB/s, baja {downRate:0.0} kB/s; " +
                 $"correcciones {prediction.Corrections} (error máx. {prediction.MaxError * 100f:0.#} cm); sin confirmar {prediction.Pending}; " +
-                $"perdidos simulados {client.SimulatedDrops}");
+                $"perdidos simulados {client.SimulatedDrops}; frenadas contra otros {player.Crowd.Blocks}");
         }
 
         private Remote Spawn(byte id)
