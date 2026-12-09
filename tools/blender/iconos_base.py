@@ -283,6 +283,30 @@ def hilo(nombre, color):
 
 # ================================================================ piezas
 
+def madera(nombre, color=(0.22, 0.08, 0.025), rug=0.35):
+    """Madera barnizada: vetas largas (ondas en bandas, torcidas con ruido) y cantos gastados más claros."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    estirar = nt.nodes.new("ShaderNodeMapping")
+    estirar.inputs["Scale"].default_value = (0.3, 3.0, 5.0)
+    nt.links.new(vec, estirar.inputs["Vector"])
+    onda = nt.nodes.new("ShaderNodeTexWave")
+    onda.wave_type = "BANDS"
+    onda.bands_direction = "Z"
+    onda.inputs["Scale"].default_value = 3.0
+    onda.inputs["Distortion"].default_value = 5.0
+    onda.inputs["Detail"].default_value = 5.0
+    nt.links.new(estirar.outputs["Vector"], onda.inputs["Vector"])
+    oscuro = tuple(c * 0.45 for c in color)
+    veta = _mezcla(nt, _rango(nt, onda.outputs["Fac"], 0.2, 0.9), oscuro, color)
+    claro = tuple(min(1.0, c * 1.9 + 0.03) for c in color)
+    nt.links.new(_mezcla(nt, _rango(nt, _cantos(nt, 0.02), 0.05, 0.45, 0.0, 0.5), veta, claro), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rug
+    bsdf.inputs["Coat Weight"].default_value = 0.4
+    nt.links.new(_bump(nt, onda.outputs["Fac"], 0.05, 0.001, _bisel(nt, 0.006)), bsdf.inputs["Normal"])
+    return mat
+
+
 def brillante(nombre, color, rug=0.25, cantos=0.35, distancia=0.015):
     """Plástico liso de aparato (carcasas, estuches): reflejo limpio y cantos un poco más claros."""
     mat, nt, bsdf = _mat(nombre)
