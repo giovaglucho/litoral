@@ -9,10 +9,11 @@
 #   modelar.ps1 -Que furgon  -> furgón del reducidor (H2.4) en game/Assets/Litoral/Art/Propio/Vehiculos/Furgon/,
 #                               fotos de control en builds/arte/furgon/
 #   modelar.ps1 -Que parador -> El Parador (H3.2) en game/Assets/Litoral/Art/Propio/Cordon/Parador/, fotos en builds/arte/parador/
+#   modelar.ps1 -Que iconos -> íconos de los objetos (fotos 3/4 con fondo transparente) en builds/arte/iconos/
 #   modelar.ps1 -Que contenedor -> contenedor de basura verde en game/Assets/Litoral/Art/Propio/Ciudad/Contenedor/,
 #                               fotos de control en builds/arte/contenedor/
 param(
-    [ValidateSet('auto', 'esquina', 'personaje', 'barrio', 'furgon', 'contenedor', 'parador')] [string] $Que = 'auto'
+    [ValidateSet('auto', 'esquina', 'personaje', 'barrio', 'furgon', 'contenedor', 'parador', 'iconos')] [string] $Que = 'auto'
 )
 . (Join-Path $PSScriptRoot 'blender-common.ps1')
 
@@ -26,6 +27,7 @@ switch ($Que) {
     'furgon'  { Invoke-Blender -Script 'furgon.py' -Arguments @($salida) }
     'contenedor' { Invoke-Blender -Script 'contenedor.py' -Arguments @($salida) }
     'parador' { Invoke-Blender -Script 'parador.py' -Arguments @($salida) }
+    'iconos'  { Invoke-Blender -Script 'iconos.py' -Arguments @($salida) }
     'personaje' { Invoke-Blender -Script 'personaje.py' -Arguments @($salida) -ConComplementos }
 }
 
