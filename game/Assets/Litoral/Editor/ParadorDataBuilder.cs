@@ -8,6 +8,9 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Parador/Parador.asset";
 
+        /// <summary>2: tarea 2 de la sesión 19 (ganzúa de un solo uso, ruleta por tiradas sin tope).</summary>
+        private const int CurrentVersion = 2;
+
         public static ParadorSettings GetOrCreate()
         {
             var settings = AssetDatabase.LoadAssetAtPath<ParadorSettings>(AssetPath);
@@ -20,19 +23,28 @@ namespace Litoral.Editor
                     AssetDatabase.SaveAssets();
                     Debug.Log("[Litoral] Datos del Parador: se agregaron el mercado negro y la ruleta");
                 }
+                if (settings.DataVersion < CurrentVersion)
+                {
+                    FillVersion2(settings);
+                    settings.DataVersion = CurrentVersion;
+                    EditorUtility.SetDirty(settings);
+                    AssetDatabase.SaveAssets();
+                    Debug.Log("[Litoral] Datos del Parador: versión 2 (ganzúa de un solo uso, ruleta por tiradas)");
+                }
                 return settings;
             }
 
             EditorFolders.Ensure("Assets/Litoral/Data/Parador");
             settings = ScriptableObject.CreateInstance<ParadorSettings>();
             // Valores de la propuesta aprobada (sesión 18): el supervisor los puede ajustar más adelante.
-            settings.LaunderCommission = 0.25f;
             settings.StashCapacity = 150000;
             settings.TravelSeconds = 2f;
             settings.InteractDistance = 1.8f;
             settings.AmountStep = 1000;
             settings.PassOfferRadius = 45f;
             FillPartB(settings);
+            FillVersion2(settings);
+            settings.DataVersion = CurrentVersion;
             AssetDatabase.CreateAsset(settings, AssetPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Datos del Parador creados: " + AssetPath);
@@ -49,14 +61,27 @@ namespace Litoral.Editor
             settings.BigBagHeight = 5;
             settings.BigBagPrice = 15000;
             settings.LockpicksPrice = 2500;
-            settings.LockpicksTimeFactor = 0.7f;
-            settings.RouletteMaxBet = 10000;
             settings.StraightPayout = 36;
             settings.DozenPayout = 3;
             settings.EvenMoneyPayout = 2;
             settings.SpinSeconds = 5f;
             settings.BigWin = 100000;
             settings.Chips = new[] { 500, 1000, 5000 };
+        }
+
+        /// <summary>
+        /// Sesión 19 (tarea 2, aprobada): la ganzúa es un objeto de la mochila de un solo uso ($ 100 cada una, como en el
+        /// género, que la vende a 40–99; el reducidor paga la mitad; 20 por casilla, de a 5 con Ctrl) y la ruleta gira sola
+        /// por tiradas de 40 s (35 de apuestas y 5 girando), sin tope.
+        /// </summary>
+        private static void FillVersion2(ParadorSettings settings)
+        {
+            settings.LockpicksPrice = 100;
+            settings.LockpickValue = 50;
+            settings.LockpickStack = 20;
+            settings.LockpickBulk = 5;
+            settings.RouletteBettingSeconds = 35f;
+            settings.SpinSeconds = 5f;
         }
     }
 }

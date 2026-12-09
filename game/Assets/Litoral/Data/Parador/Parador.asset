@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0bd0cb4ca9032dd4d99349fa06904f5e, type: 3}
   m_Name: Parador
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Parador.ParadorSettings
-  LaunderCommission: 0.25
+  DataVersion: 2
   StashCapacity: 150000
   TravelSeconds: 2
   InteractDistance: 1.8
@@ -24,9 +24,11 @@ MonoBehaviour:
   BigBagWidth: 7
   BigBagHeight: 5
   BigBagPrice: 15000
-  LockpicksPrice: 2500
-  LockpicksTimeFactor: 0.7
-  RouletteMaxBet: 10000
+  LockpicksPrice: 100
+  LockpickValue: 50
+  LockpickStack: 20
+  LockpickBulk: 5
+  RouletteBettingSeconds: 35
   StraightPayout: 36
   DozenPayout: 3
   EvenMoneyPayout: 2

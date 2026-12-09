@@ -9,11 +9,12 @@ namespace Litoral.Simulation.Heists
     /// <summary>
     /// Reglas de un golpe chico (GDD §5), un tick a la vez.
     /// - Panel de alarma afuera: manipularlo (lento) la anula; romperlo (rápido) también, pero un vecino avisa.
-    /// - Puerta de servicio: forzarla (rápido) dispara la cuenta regresiva de la alarma; la ganzúa es lenta y silenciosa.
+    /// - Puerta de servicio y caja registradora: romperlas dispara la cuenta regresiva de la alarma; con ganzúa (objeto de la
+    ///   mochila, de un solo uso) es silencioso y tarda lo mismo (como en el género). Sin ganzúa, solo romper.
     /// - La puerta de adelante está abierta (el local atiende): entrar por ahí no dispara la alarma, pero te ven.
     /// - Empleados: el que es apuntado levanta las manos; si no se lo controla a tiempo, aprieta el botón de pánico.
     /// - Clientes: al piso, o salen corriendo a avisar (si se les apunta antes de salir, se tiran al piso).
-    /// - Muebles: caja, vitrinas (romper el vidrio dispara la alarma; forzar la cerradura no), gabinetes y caja
+    /// - Muebles: caja, vitrinas (solo se rompen: el vidrio dispara la alarma), gabinetes y caja
     ///   fuerte (pide la llave, que tiene el encargado: hay que apuntarle y pedírsela).
     /// - Al abrir un mueble lo que hay (la plata como "Efectivo") queda tapado en su grilla, que se abre en pantalla y
     ///   se revela de a uno; se pasa a la mochila lo que sirva, de a uno (GDD §5.6 y §17). Se puede volver a revisar.
@@ -45,7 +46,7 @@ namespace Litoral.Simulation.Heists
             UpdateThief(state, thief, isRobber, layout);
             UpdateEmployees(state, thief, isRobber, tuning, layout, deltaTime);
             UpdateCustomers(state, thief, isRobber, tuning, layout, deltaTime);
-            BuildMenu(state, thief, isRobber, tuning, layout);
+            BuildMenu(state, thief, isRobber, bag, tuning, layout);
             UpdateAction(state, thief, input, bag, tuning, layout, deltaTime);
             UpdateBrowsing(state, thief, tuning, layout);
             UpdateReveal(state, tuning, deltaTime);
@@ -188,7 +189,7 @@ namespace Litoral.Simulation.Heists
 
         // ------------------------------------------------------------------ menú y acciones
 
-        private static void BuildMenu(HeistState state, CharacterState thief, bool isRobber, HeistTuning tuning,
+        private static void BuildMenu(HeistState state, CharacterState thief, bool isRobber, Backpack bag, HeistTuning tuning,
             ShopLayout layout)
         {
             HeistMenu menu = state.Menu;
@@ -241,6 +242,9 @@ namespace Litoral.Simulation.Heists
 
             if (menu.IsEmpty) return;
             BlockReason robber = isRobber ? BlockReason.None : BlockReason.NotRobber;
+            // La ganzúa es un objeto de la mochila: sin ninguna, solo queda romper.
+            BlockReason picks = robber != BlockReason.None ? robber
+                : bag.Grid.CountOf(LootItem.LockpickName) > 0 ? BlockReason.None : BlockReason.NeedsLockpick;
             if (menu.Index >= 0 && menu.Kind != HeistSpotKind.Employee && state.Fixtures[menu.Index].Opened)
             {
                 menu.Options.Add(new HeistOption(HeistAction.Browse, robber));
@@ -254,17 +258,17 @@ namespace Litoral.Simulation.Heists
                     break;
                 case HeistSpotKind.ServiceDoorOutside:
                     menu.Options.Add(new HeistOption(HeistAction.ForceDoor, robber));
-                    menu.Options.Add(new HeistOption(HeistAction.PickDoor, robber));
+                    menu.Options.Add(new HeistOption(HeistAction.PickDoor, picks));
                     break;
                 case HeistSpotKind.ServiceDoorInside:
                     menu.Options.Add(new HeistOption(HeistAction.OpenDoor, robber));
                     break;
                 case HeistSpotKind.Register:
-                    menu.Options.Add(new HeistOption(HeistAction.OpenRegister, robber));
+                    menu.Options.Add(new HeistOption(HeistAction.BreakRegister, robber));
+                    menu.Options.Add(new HeistOption(HeistAction.PickRegister, picks));
                     break;
                 case HeistSpotKind.DisplayCase:
                     menu.Options.Add(new HeistOption(HeistAction.SmashCase, robber));
-                    menu.Options.Add(new HeistOption(HeistAction.PickCase, robber));
                     break;
                 case HeistSpotKind.Cabinet:
                     menu.Options.Add(new HeistOption(HeistAction.SearchCabinet, robber));
@@ -344,8 +348,10 @@ namespace Litoral.Simulation.Heists
                     TripAlarm(state, tuning);
                     break;
                 case HeistAction.PickDoor:
+                    bag.Grid.TakeOne(LootItem.LockpickName);
                     state.ServiceDoor = DoorState.Open;
                     state.Events.Add(HeistEvent.DoorPicked);
+                    state.Events.Add(HeistEvent.LockpickUsed);
                     break;
                 case HeistAction.OpenDoor:
                     state.ServiceDoor = DoorState.Open;
@@ -357,8 +363,16 @@ namespace Litoral.Simulation.Heists
                     TripAlarm(state, tuning);
                     TakeLoot(state, index, bag, layout);
                     break;
-                case HeistAction.OpenRegister:
-                case HeistAction.PickCase:
+                case HeistAction.BreakRegister:
+                    state.Events.Add(HeistEvent.RegisterBroken);
+                    TripAlarm(state, tuning);
+                    TakeLoot(state, index, bag, layout);
+                    break;
+                case HeistAction.PickRegister:
+                    bag.Grid.TakeOne(LootItem.LockpickName);
+                    state.Events.Add(HeistEvent.LockpickUsed);
+                    TakeLoot(state, index, bag, layout);
+                    break;
                 case HeistAction.SearchCabinet:
                 case HeistAction.OpenSafeWithKey:
                     TakeLoot(state, index, bag, layout);

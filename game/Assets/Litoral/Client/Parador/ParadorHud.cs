@@ -6,7 +6,8 @@ using UnityEngine;
 namespace Litoral.Client.Parador
 {
     /// <summary>
-    /// Lo que se ve del Parador (H3.2): el menú junto a Cacho, sus dos ventanas (lavar y escondite), el "¿A dónde vas?" de la
+    /// Lo que se ve del Parador (H3.2): el menú junto a Cacho (Mercado negro, Envíos, Escondite, Hablar), la ventana del
+    /// escondite y la charla, el "¿A dónde vas?" de la
     /// ruta y de la punta del Puente, y la pantalla de carga del viaje. Las ventanas se usan con el teclado o el mouse.
     /// </summary>
     public sealed class ParadorHud : MonoBehaviour
@@ -50,16 +51,37 @@ namespace Litoral.Client.Parador
             if (view == null) return;
             Vector3 screen = view.WorldToScreenPoint(parador.CachoPosition + Vector3.up * 1.4f);
             if (screen.z <= 0f) return;
-            bool account = parador.BankState.Account.IsOpen;
-            Rect rect = ObjectMenu.Open(screen, "Cacho · el dueño", 3, account ? 0 : 1);
+            Rect rect = ObjectMenu.Open(screen, "Cacho · el dueño", ParadorController.CachoOptions.Length, 1);
             float y = ObjectMenu.FirstRow(rect);
             int selected = parador.Selected;
-            y = ObjectMenu.Row(rect, y, selected == 0, "Hablar", "qué hay para hacer", true);
-            int percent = Mathf.RoundToInt(parador.Tuning.LaunderCommission * 100f);
-            y = ObjectMenu.Row(rect, y, selected == 1, "Lavar plata",
-                account ? $"al instante · se queda el {percent} %" : "sin cuenta en el banco (se abre como vecino)", account);
-            ObjectMenu.Row(rect, y, selected == 2, "Escondite",
-                $"solo plata · {ParadorController.Money(parador.Stash.Amount)} de {ParadorController.Money(parador.Stash.Capacity)}", true);
+            for (int i = 0; i < ParadorController.CachoOptions.Length; i++)
+            {
+                ParadorController.CachoOption option = ParadorController.CachoOptions[i];
+                y = ObjectMenu.Row(rect, y, selected == i, Label(option), Detail(option), ParadorController.Enabled(option));
+            }
+        }
+
+        private static string Label(ParadorController.CachoOption option)
+        {
+            switch (option)
+            {
+                case ParadorController.CachoOption.Market: return "Mercado negro";
+                case ParadorController.CachoOption.Shipments: return "Envíos";
+                case ParadorController.CachoOption.Stash: return "Escondite";
+                default: return "Hablar";
+            }
+        }
+
+        private string Detail(ParadorController.CachoOption option)
+        {
+            switch (option)
+            {
+                case ParadorController.CachoOption.Market: return "equipo y herramientas";
+                case ParadorController.CachoOption.Shipments: return "llega con el árbol";
+                case ParadorController.CachoOption.Stash:
+                    return $"solo plata · {ParadorController.Money(parador.Stash.Amount)} de {ParadorController.Money(parador.Stash.Capacity)}";
+                default: return "qué hay para hacer";
+            }
         }
 
         // ------------------------------------------------------------------ ventanas
@@ -71,8 +93,7 @@ namespace Litoral.Client.Parador
                 DrawTalk();
                 return;
             }
-            bool launder = parador.Open == ParadorController.Window.Launder;
-            float height = launder ? 400f : 380f;
+            float height = 380f;
             var rect = new Rect((HudKit.W - WindowWidth) / 2f, (HudKit.H - height) / 2f, WindowWidth, height);
             HudKit.Frame(rect, HudKit.Orange, 12, HudKit.InkSolid);
             float x = rect.x + 28f, inner = WindowWidth - 56f, y = rect.y + 22f;
@@ -80,11 +101,9 @@ namespace Litoral.Client.Parador
             GUIStyle body = HudKit.Text(17, false, false, TextAnchor.UpperLeft, true);
             GUIStyle strong = HudKit.Text(18, true, false, TextAnchor.MiddleLeft);
             GUIStyle small = HudKit.Text(15, false, false, TextAnchor.MiddleLeft);
-            HudKit.Label(new Rect(x, y, inner, 30f), launder ? "LAVAR CON CACHO" : "EL ESCONDITE DE CACHO", title, HudKit.Orange);
+            HudKit.Label(new Rect(x, y, inner, 30f), "EL ESCONDITE DE CACHO", title, HudKit.Orange);
             y += 38f;
-            string intro = launder
-                ? "La plata sucia pasa a tu cuenta del Banco Ribereño al instante. Cacho se queda su parte."
-                : "Guarda solo plata. Lo que está acá no se pierde si caés preso.";
+            string intro = "Guarda solo plata. Lo que está acá no se pierde si caés preso.";
             float h = HudKit.Height(intro, body, inner);
             HudKit.Label(new Rect(x, y, inner, h), intro, body, HudKit.CreamDim);
             y += h + 14f;
@@ -92,10 +111,7 @@ namespace Litoral.Client.Parador
             // Lo que hay
             Pair(x, y, inner, "Efectivo encima", ParadorController.Money(parador.Bag.Cash), small, strong);
             y += 28f;
-            if (launder)
-                Pair(x, y, inner, "En la cuenta del banco", parador.BankState.Account.IsOpen ? ParadorController.Money(parador.BankState.Account.Balance) : "sin cuenta", small, strong);
-            else
-                Pair(x, y, inner, "En el escondite", $"{ParadorController.Money(parador.Stash.Amount)} de {ParadorController.Money(parador.Stash.Capacity)}", small, strong);
+            Pair(x, y, inner, "En el escondite", $"{ParadorController.Money(parador.Stash.Amount)} de {ParadorController.Money(parador.Stash.Capacity)}", small, strong);
             y += 40f;
 
             // El monto: − $ 10.000 +  [Todo]
@@ -110,15 +126,6 @@ namespace Litoral.Client.Parador
             HudKit.Label(new Rect(x, y, inner, 18f), "Flechas ← → de a $ 1.000 · ↑ ↓ de a $ 10.000", HudKit.Text(13, false, false, TextAnchor.MiddleLeft), HudKit.CreamDim);
             y += 26f;
 
-            if (launder)
-            {
-                int fee = ParadorSystem.Commission(parador.Amount, parador.Tuning);
-                HudKit.Label(new Rect(x, y, inner, 22f),
-                    $"Cacho se queda {ParadorController.Money(fee)} · a la cuenta van {ParadorController.Money(parador.Amount - fee)}",
-                    HudKit.Text(17, true, false, TextAnchor.MiddleLeft), HudKit.Cream);
-                y += 32f;
-            }
-
             // Lo que pasó con la última operación
             if (!string.IsNullOrEmpty(parador.Feedback))
             {
@@ -129,18 +136,9 @@ namespace Litoral.Client.Parador
             // Botones de abajo
             float by = rect.yMax - 62f;
             float bx = x;
-            if (launder)
-            {
-                if (Button(new Rect(bx, by, 170f, 42f), "Lavar", ParadorController.UseKey.ToString(), "lavar", true)) parador.Launder();
-                bx += 180f;
-            }
-            else
-            {
-                if (Button(new Rect(bx, by, 170f, 42f), "Guardar", ParadorController.UseKey.ToString(), "guardar", true)) parador.Deposit();
-                bx += 180f;
-                if (Button(new Rect(bx, by, 150f, 42f), "Sacar", null, "sacar")) parador.Withdraw();
-                bx += 160f;
-            }
+            if (Button(new Rect(bx, by, 170f, 42f), "Guardar", ParadorController.UseKey.ToString(), "guardar", true)) parador.Deposit();
+            bx += 180f;
+            if (Button(new Rect(bx, by, 150f, 42f), "Sacar", null, "sacar")) parador.Withdraw();
             if (Button(new Rect(rect.xMax - 28f - 130f, by, 130f, 42f), "Cerrar", "Esc", "cerrar")) parador.CloseWindow();
         }
 

@@ -7,17 +7,18 @@ namespace Litoral.Simulation.Heists
         TamperPanel,
         /// <summary>Panel de alarma: rápido, pero un vecino escucha y avisa a la policía.</summary>
         SmashPanel,
-        /// <summary>Puerta de servicio desde afuera: rápido, dispara la alarma.</summary>
+        /// <summary>Puerta de servicio desde afuera: romper (hace ruido y dispara la alarma).</summary>
         ForceDoor,
-        /// <summary>Puerta de servicio desde afuera: ganzúa, lento y silencioso.</summary>
+        /// <summary>Puerta de servicio desde afuera: con ganzúa, silencioso (gasta una; mismo tiempo que romper).</summary>
         PickDoor,
         /// <summary>Puerta de servicio desde adentro.</summary>
         OpenDoor,
-        OpenRegister,
-        /// <summary>Vitrina: romper el vidrio (rápido, dispara la alarma).</summary>
+        /// <summary>Caja registradora: romperla (hace ruido y dispara la alarma).</summary>
+        BreakRegister,
+        /// <summary>Caja registradora: con ganzúa, silencioso (gasta una; mismo tiempo que romper).</summary>
+        PickRegister,
+        /// <summary>Vitrina: romper el vidrio (rápido, dispara la alarma). Como en el género, no tiene ganzúa.</summary>
         SmashCase,
-        /// <summary>Vitrina: forzar la cerradura (lento y silencioso).</summary>
-        PickCase,
         SearchCabinet,
         /// <summary>Caja fuerte: pide la llave que tiene el encargado.</summary>
         OpenSafeWithKey,

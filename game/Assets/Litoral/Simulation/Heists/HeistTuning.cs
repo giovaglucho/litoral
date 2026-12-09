@@ -29,9 +29,11 @@ namespace Litoral.Simulation.Heists
         public float DoorForceSeconds;
         public float DoorPickSeconds;
         public float DoorOpenSeconds;
+        /// <summary>Romper la caja registradora.</summary>
         public float RegisterSeconds;
+        /// <summary>Abrir la caja registradora con ganzúa.</summary>
+        public float RegisterPickSeconds;
         public float CaseSmashSeconds;
-        public float CasePickSeconds;
         public float CabinetSeconds;
         /// <summary>Segundos para pasar cada objeto de un mueble a la mochila (de a uno, en fila).</summary>
         public float TakeItemSeconds;
@@ -40,12 +42,6 @@ namespace Litoral.Simulation.Heists
         public float SafeKeySeconds;
         public float AskKeySeconds;
 
-        /// <summary>
-        /// Cuánto tardan las ganzúas (abrir la puerta y las vitrinas sin romper): 1 sin el juego de ganzúas del mercado negro,
-        /// 0,7 con él (30 % más rápido).
-        /// </summary>
-        public float PickTimeFactor = 1f;
-
         public float Duration(HeistAction action)
         {
             switch (action)
@@ -53,18 +49,16 @@ namespace Litoral.Simulation.Heists
                 case HeistAction.TamperPanel: return PanelTamperSeconds;
                 case HeistAction.SmashPanel: return PanelSmashSeconds;
                 case HeistAction.ForceDoor: return DoorForceSeconds;
-                case HeistAction.PickDoor: return DoorPickSeconds * PickFactor;
+                case HeistAction.PickDoor: return DoorPickSeconds;
                 case HeistAction.OpenDoor: return DoorOpenSeconds;
-                case HeistAction.OpenRegister: return RegisterSeconds;
+                case HeistAction.BreakRegister: return RegisterSeconds;
+                case HeistAction.PickRegister: return RegisterPickSeconds;
                 case HeistAction.SmashCase: return CaseSmashSeconds;
-                case HeistAction.PickCase: return CasePickSeconds * PickFactor;
                 case HeistAction.SearchCabinet: return CabinetSeconds;
                 case HeistAction.OpenSafeWithKey: return SafeKeySeconds;
                 case HeistAction.AskForKey: return AskKeySeconds;
                 default: return 0f;
             }
         }
-
-        private float PickFactor => PickTimeFactor > 0f ? PickTimeFactor : 1f;
     }
 }

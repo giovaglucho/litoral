@@ -22,6 +22,19 @@ namespace Litoral.Simulation.Inventory
         public int Count => items.Count;
         public bool IsEmpty => items.Count == 0;
 
+        /// <summary>Si lleva botín: algo que no sea una herramienta (las ganzúas no cuentan).</summary>
+        public bool HasLoot
+        {
+            get
+            {
+                foreach (GridItem item in items)
+                {
+                    if (!item.Item.IsTool) return true;
+                }
+                return false;
+            }
+        }
+
         public int TotalValue
         {
             get
@@ -128,6 +141,46 @@ namespace Litoral.Simulation.Inventory
                 added += n;
             }
             return added;
+        }
+
+        /// <summary>
+        /// Cuántos de ese objeto entran todavía: lo que falta en sus pilas más las pilas nuevas que caben. Exacto para los
+        /// objetos de una casilla (ganzúas, basura); para los más grandes cuenta un solo lugar libre.
+        /// </summary>
+        public int RoomFor(LootItem item)
+        {
+            int room = 0;
+            foreach (GridItem stack in items)
+            {
+                if (stack.CanStack(item)) room += stack.Room;
+            }
+            if (item.Width == 1 && item.Height == 1) room += (Width * Height - UsedCells) * item.StackLimit;
+            else if (FindSpot(item.Width, item.Height, null, out _, out _) || FindSpot(item.Height, item.Width, null, out _, out _)) room += item.StackLimit;
+            return room;
+        }
+
+        /// <summary>Cuántos de ese objeto hay, sumando todas sus pilas.</summary>
+        public int CountOf(string name)
+        {
+            int count = 0;
+            foreach (GridItem item in items)
+            {
+                if (item.Item.Name == name) count += item.Count;
+            }
+            return count;
+        }
+
+        /// <summary>Gasta uno de ese objeto (de la pila más chica, para no dejar pilas sueltas). Devuelve si había.</summary>
+        public bool TakeOne(string name)
+        {
+            GridItem smallest = null;
+            foreach (GridItem item in items)
+            {
+                if (item.Item.Name == name && (smallest == null || item.Count < smallest.Count)) smallest = item;
+            }
+            if (smallest == null) return false;
+            Take(smallest, 1);
+            return true;
         }
 
         /// <summary>Saca <paramref name="count"/> de la pila (si quedan 0, el objeto se va de la grilla).</summary>

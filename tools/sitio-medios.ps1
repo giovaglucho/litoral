@@ -126,6 +126,15 @@ $lista = [ordered]@{
     'parador-parte-c/hoja.jpg'                = 'h3-2-mision-hoja.jpg'
     'demo-mision.mp4@142'                     = 'h3-2-mision.jpg'
     'demo-mision.mp4'                         = 'h3-2-mision.mp4'
+    # Sesión 19: todo con E y la rueda (tarea 1) y Cacho y lo decidido (tarea 2)
+    'sesion19/hoja.jpg'                       = 'h3-2-cacho-hoja.jpg'
+    'sesion19/mercado.jpg'                    = 'h3-2-cacho-mercado.jpg'
+    'sesion19/ruleta.jpg'                     = 'h3-2-cacho-ruleta.jpg'
+    'sesion19/puerta.jpg'                     = 'h3-2-ganzua-puerta.jpg'
+    'sesion19/rendido.jpg'                    = 'h3-2-rendido.jpg'
+    'demo-cacho.mp4'                          = 'h3-2-cacho.mp4'
+    'demo-ganzua.mp4'                         = 'h3-2-ganzua.mp4'
+    'demo-arresto-equipo.mp4'                 = 'h3-2-arresto-equipo.mp4'
 }
 
 foreach ($origen in $lista.Keys) {

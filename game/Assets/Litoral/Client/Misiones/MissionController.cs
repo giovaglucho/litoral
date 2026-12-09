@@ -130,7 +130,7 @@ namespace Litoral.Client.Missions
                 else if (e == MissionEvent.Completed)
                 {
                     Save(1);
-                    Say("VIDA NUEVA · COMPLETADA", "Cacho te espera en la barra: lavá la plata con él o guardala en el escondite (rueda para elegir, E para usar).");
+                    Say("VIDA NUEVA · COMPLETADA", "Cacho te espera en la barra: guardá la plata en el escondite o gastala en el mercado negro (rueda para elegir, E para usar).");
                     Debug.Log($"[Litoral] Misión: completada a los {Time.time:0.0} s");
                 }
             }
@@ -251,10 +251,10 @@ namespace Litoral.Client.Missions
             if (State.Current == MissionGoal.TalkToOwner)
                 return "«Así que querés empezar de cero. Arrancá por algo chico: el kiosco de la peatonal nunca tiene a nadie mirando. " +
                        "Ponete el pasamontañas recién en la Ciudad, llenate la mochila y vendéselo al reducidor del furgón. " +
-                       "Después volvé, que yo te lavo la plata.»";
+                       "Después volvé, que yo te guardo la plata.»";
             if (State.Completed && heist != null && heist.Bag != null && heist.Bag.Cash > 0)
-                return "«Bien ahí, te salió redondo. ¿Te lavo esa plata? Me quedo con una parte y el resto va a tu cuenta del banco. " +
-                       "Lo que no quieras lavar, te lo guardo en el escondite.»";
+                return "«Bien ahí, te salió redondo. Esa plata guardala en el escondite: lo que está acá no te lo saca la policía. " +
+                       "Lavarla, en tu casa, cuando tengas una. Y si querés equipo, pedímelo en el mercado negro.»";
             if (Active)
                 return "«Ya sabés: el kiosco de la peatonal, el reducidor y de vuelta para acá. No te hagas el vivo con la policía.»";
             return null;

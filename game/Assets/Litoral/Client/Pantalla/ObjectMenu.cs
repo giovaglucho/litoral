@@ -61,8 +61,10 @@ namespace Litoral.Client.Interface
             HudKit.Label(new Rect(menu.x + 56f, y, nameWidth + 4f, 32f), label, name, nameColor);
             if (!string.IsNullOrEmpty(detail))
             {
+                float room = menu.width - nameWidth - 80f;
+                if (enabled && HudKit.Width(detail, small) > room) small = HudKit.Text(14, false, false, TextAnchor.MiddleLeft);
                 if (enabled)
-                    HudKit.Label(new Rect(menu.x + 56f + nameWidth + 12f, y, menu.width - nameWidth - 80f, 32f), detail, small, HudKit.CreamDim);
+                    HudKit.Label(new Rect(menu.x + 56f + nameWidth + 12f, y, room, 32f), detail, small, HudKit.CreamDim);
                 else
                     HudKit.Label(new Rect(menu.x + 56f, y + 28f, menu.width - 72f, 22f), detail, small, new Color32(232, 200, 170, 210));
             }

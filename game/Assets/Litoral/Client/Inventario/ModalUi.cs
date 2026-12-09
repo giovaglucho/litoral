@@ -22,7 +22,7 @@ namespace Litoral.Client.Inventory
         /// <summary>El menú de Esc (Seguir / Opciones / Salir).</summary>
         public static bool Menu { get; set; }
 
-        /// <summary>Una ventana del Parador (lavar, escondite) o la carga de un viaje.</summary>
+        /// <summary>Una ventana del Parador (escondite, charla, mercado, ruleta) o la carga de un viaje.</summary>
         public static bool Panel { get; set; }
 
         /// <summary>Una pantalla grande que tapa el juego: el mapa (M) o el códex (K).</summary>

@@ -1,4 +1,5 @@
 using Litoral.Client.Inventory;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Heists;
 using Litoral.Simulation.Robbery;
 using Litoral.Client.Interface;
@@ -37,7 +38,8 @@ namespace Litoral.Client.Heists
                 HeistOption option = menu.Options[i];
                 float progress = state.Active != null && state.ActiveAction == option.Action ? state.Active.Progress : -1f;
                 row = ObjectMenu.Row(rect, row, i == heist.Selected, ActionName(option.Action),
-                    option.Enabled ? ActionDetail(option.Action) : Reason(option.Blocked), option.Enabled, progress);
+                    option.Enabled ? ActionDetail(option.Action, heist.Bag.Grid.CountOf(LootItem.LockpickName)) : Reason(option.Blocked),
+                    option.Enabled, progress);
             }
         }
 
@@ -86,12 +88,12 @@ namespace Litoral.Client.Heists
             {
                 case HeistAction.TamperPanel: return "Manipular";
                 case HeistAction.SmashPanel: return "Romper";
-                case HeistAction.ForceDoor: return "Forzar";
-                case HeistAction.PickDoor: return "Ganzúa";
+                case HeistAction.ForceDoor: return "Romper";
+                case HeistAction.PickDoor: return "Abrir con ganzúa";
                 case HeistAction.OpenDoor: return "Abrir";
-                case HeistAction.OpenRegister: return "Abrir la caja";
+                case HeistAction.BreakRegister: return "Romper";
+                case HeistAction.PickRegister: return "Abrir con ganzúa";
                 case HeistAction.SmashCase: return "Romper el vidrio";
-                case HeistAction.PickCase: return "Forzar la cerradura";
                 case HeistAction.SearchCabinet: return "Revisar";
                 case HeistAction.OpenSafeWithKey: return "Abrir con la llave";
                 case HeistAction.DrillSafe: return "Taladrar";
@@ -101,16 +103,17 @@ namespace Litoral.Client.Heists
             }
         }
 
-        private static string ActionDetail(HeistAction action)
+        private static string ActionDetail(HeistAction action, int lockpicks)
         {
             switch (action)
             {
-                case HeistAction.TamperPanel:
+                case HeistAction.TamperPanel: return "lento, sin ruido";
                 case HeistAction.PickDoor:
-                case HeistAction.PickCase: return "lento, sin ruido";
+                case HeistAction.PickRegister: return lockpicks == 1 ? "sin ruido · tu última ganzúa" : $"sin ruido · gasta 1 (tenés {lockpicks})";
                 case HeistAction.SmashPanel: return "rápido, un vecino avisa";
                 case HeistAction.ForceDoor:
-                case HeistAction.SmashCase: return "rápido, salta la alarma";
+                case HeistAction.BreakRegister:
+                case HeistAction.SmashCase: return "hace ruido, salta la alarma";
                 default: return "";
             }
         }
@@ -123,6 +126,7 @@ namespace Litoral.Client.Heists
                 case BlockReason.NeedsKey: return "falta la llave (la tiene el encargado)";
                 case BlockReason.NeedsTool: return "falta un taladro";
                 case BlockReason.NotControlled: return "primero apuntale (clic derecho)";
+                case BlockReason.NeedsLockpick: return "sin ganzúa en la mochila (en el mercado negro)";
                 default: return "";
             }
         }

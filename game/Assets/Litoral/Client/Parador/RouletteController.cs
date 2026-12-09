@@ -7,14 +7,14 @@ using UnityEngine;
 namespace Litoral.Client.Parador
 {
     /// <summary>
-    /// H3.2 parte B: la ruleta de la timba del Parador. Un cero; se apuesta con el efectivo encima (fichas de $ 500, $ 1.000 y
-    /// $ 5.000) hasta un tope por tiro; clic suma la ficha, clic derecho la saca, Espacio tira. Lo apostado queda puesto para
-    /// repetir. Premios grandes: cartel. Las reglas están en <see cref="RouletteSystem"/>.
+    /// H3.2 parte B (tiradas, sesión 19): la ruleta de la timba del Parador. Un cero; la mesa gira sola cada ~40 s: apuestas
+    /// abiertas con cuenta regresiva, al llegar a cero "no va más", gira, paga y el tablero queda limpio. Fichas de $ 500,
+    /// $ 1.000 y $ 5.000 que salen del efectivo encima al ponerlas (clic) y vuelven al sacarlas (clic derecho); sin tope.
+    /// Si te alejás con fichas puestas, igual juegan. Premios grandes: cartel. Las reglas están en <see cref="RouletteSystem"/>.
     /// </summary>
     public sealed class RouletteController : MonoBehaviour
     {
         public const KeyCode UseKey = KeyCode.E;
-        public const KeyCode SpinKey = KeyCode.Space;
         public const KeyCode ClearKey = KeyCode.Backspace;
 
         [SerializeField] private SimulationRunner runner;
@@ -29,7 +29,7 @@ namespace Litoral.Client.Parador
         private readonly Queue<int> forced = new Queue<int>();
 
         public RouletteTuning Tuning { get; private set; }
-        public RouletteState Table { get; } = new RouletteState();
+        public RouletteState Table { get; private set; }
         public bool IsOpen { get; private set; }
         public bool Near { get; private set; }
         public int ChipIndex { get; private set; } = 1;
@@ -47,6 +47,7 @@ namespace Litoral.Client.Parador
         private void Awake()
         {
             Tuning = parador.Settings.ToRouletteTuning();
+            Table = new RouletteState(Tuning.BettingSeconds);
             int seed = int.TryParse(CommandLine.Get("-semilla-ruleta"), out int fixedSeed) ? fixedSeed : System.Environment.TickCount;
             random = new System.Random(seed);
         }
@@ -92,7 +93,6 @@ namespace Litoral.Client.Parador
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) SetChip(i);
             }
-            if (Input.GetKeyDown(SpinKey)) Spin();
             if (Input.GetKeyDown(ClearKey)) ClearBets();
         }
 
@@ -104,7 +104,7 @@ namespace Litoral.Client.Parador
         /// <summary>Clic en el tablero: suma la ficha elegida a ese lugar.</summary>
         public void Bet(RouletteBet bet)
         {
-            RouletteRefusal refusal = RouletteSystem.Place(Table, bet, Chip, parador.Bag, Tuning);
+            RouletteRefusal refusal = RouletteSystem.Place(Table, bet, Chip, parador.Bag);
             if (refusal != RouletteRefusal.None)
             {
                 Tell(RefusalText(refusal), false);
@@ -117,36 +117,44 @@ namespace Litoral.Client.Parador
         /// <summary>Clic derecho: saca una ficha de ese lugar.</summary>
         public void Unbet(RouletteBet bet)
         {
-            if (RouletteSystem.Remove(Table, bet, Chip) > 0) Feedback = null;
+            if (RouletteSystem.Remove(Table, bet, Chip, parador.Bag) > 0) Feedback = null;
         }
 
         public void ClearBets()
         {
-            RouletteSystem.Clear(Table);
+            RouletteSystem.Clear(Table, parador.Bag);
             Feedback = null;
         }
 
         /// <summary>Demo grabada: el próximo número que sale (en vez del azar).</summary>
         public void ForceNext(int number) => forced.Enqueue(number);
 
-        public void Spin()
-        {
-            int number = forced.Count > 0 ? forced.Dequeue() : RouletteSystem.Draw(random);
-            RouletteRefusal refusal = RouletteSystem.Spin(Table, parador.Bag, Tuning, number);
-            if (refusal != RouletteRefusal.None)
-            {
-                Tell(RefusalText(refusal), false);
-                return;
-            }
-            Feedback = null;
-            if (wheel != null) wheel.Spin(number, Tuning.SpinSeconds);
-            Debug.Log($"[Litoral] Ruleta: tiró con {Table.Stake} apostado");
-        }
+        private int Draw() => forced.Count > 0 ? forced.Dequeue() : RouletteSystem.Draw(random);
 
         private void OnTick(float deltaTime)
         {
-            if (!RouletteSystem.Tick(Table, parador.Bag, Tuning, deltaTime)) return;
+            switch (RouletteSystem.Tick(Table, parador.Bag, Tuning, deltaTime, Draw))
+            {
+                case RouletteRound.BetsClosed:
+                    if (wheel != null) wheel.Spin(Table.Number, Tuning.SpinSeconds);
+                    if (Table.Stake > 0) Feedback = null;
+                    Debug.Log($"[Litoral] Ruleta: no va más, tirada {Table.Round + 1} con {Table.Stake} apostado");
+                    break;
+                case RouletteRound.Paid:
+                    Paid();
+                    break;
+            }
+        }
+
+        private void Paid()
+        {
             int n = Table.Number;
+            Debug.Log($"[Litoral] Ruleta: salió {n}, jugó {Table.Stake}, pagó {Table.Payout}, efectivo {parador.Bag.Cash}");
+            if (Table.Stake <= 0)
+            {
+                Feedback = null;
+                return;
+            }
             string result = $"Salió {n} {ColorName(n)}";
             if (Table.Payout > 0)
                 Tell($"{result} · ganaste {ParadorController.Money(Table.Payout)} (jugaste {ParadorController.Money(Table.Stake)}).", true);
@@ -159,17 +167,17 @@ namespace Litoral.Client.Parador
                 BigWinNumber = n;
             }
             if (!IsOpen) parador.Say(Table.Payout > 0 ? "GANASTE EN LA RULETA" : "PERDISTE EN LA RULETA", Feedback, Table.Payout > 0);
-            Debug.Log($"[Litoral] Ruleta: salió {n}, jugó {Table.Stake}, pagó {Table.Payout}, efectivo {parador.Bag.Cash}");
         }
+
+        /// <summary>Cuenta regresiva para mostrar: segundos enteros que faltan (redondeado para arriba).</summary>
+        public int SecondsLeft => Mathf.Max(0, Mathf.CeilToInt(Table.Countdown));
 
         public string RefusalText(RouletteRefusal refusal)
         {
             switch (refusal)
             {
-                case RouletteRefusal.OverLimit: return $"El tope es {ParadorController.Money(Tuning.MaxTotalBet)} por tiro, sumando todo.";
                 case RouletteRefusal.NoCash: return $"No te alcanza el efectivo encima ({ParadorController.Money(parador.Bag.Cash)}).";
-                case RouletteRefusal.NoBets: return "Poné fichas en el tablero (clic) y después tirá.";
-                case RouletteRefusal.Spinning: return "Esperá que pare la rueda.";
+                case RouletteRefusal.Closed: return "No va más: esperá que pare la rueda y apostá en la tirada siguiente.";
                 default: return "";
             }
         }

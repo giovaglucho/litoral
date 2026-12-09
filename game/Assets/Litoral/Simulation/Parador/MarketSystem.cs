@@ -3,45 +3,64 @@ using Litoral.Simulation.Inventory;
 namespace Litoral.Simulation.Parador
 {
     /// <summary>
-    /// Reglas del mercado negro del Parador (H3.2): se paga con el efectivo encima; las mochilas reemplazan a la actual
-    /// (lo que llevaba pasa a la nueva) y el juego de ganzúas acorta las ganzúas en los golpes.
+    /// Reglas del mercado negro del Parador (H3.2): se paga con el efectivo encima. Las mochilas son equipo y reemplazan a la
+    /// actual (lo que llevaba pasa a la nueva); la ganzúa es un objeto que va a la mochila, de a una o de a varias.
     /// </summary>
     public static class MarketSystem
     {
-        public static MarketRefusal CanBuy(MarketItem item, Backpack bag, Loadout loadout, MarketTuning tuning)
+        /// <summary>Si se pueden comprar <paramref name="count"/> (solo la ganzúa se compra de a varias).</summary>
+        public static MarketRefusal CanBuy(MarketItem item, Backpack bag, MarketTuning tuning, int count = 1)
         {
-            if (Owns(item, bag, loadout, tuning)) return MarketRefusal.Owned;
-            if (item != MarketItem.Lockpicks)
+            if (count < 1) count = 1;
+            if (item == MarketItem.Lockpick)
             {
-                Size(item, tuning, out int width, out int height);
-                if (width <= bag.Grid.Width && height <= bag.Grid.Height) return MarketRefusal.Smaller;
+                if (bag.Cash < tuning.LockpickPrice * count) return MarketRefusal.NoCash;
+                if (bag.Grid.RoomFor(tuning.Lockpick) < count) return MarketRefusal.NoRoom;
+                return MarketRefusal.None;
             }
+            if (Owns(item, bag, tuning)) return MarketRefusal.Owned;
+            Size(item, tuning, out int width, out int height);
+            if (width <= bag.Grid.Width && height <= bag.Grid.Height) return MarketRefusal.Smaller;
             if (bag.Cash < tuning.Price(item)) return MarketRefusal.NoCash;
             return MarketRefusal.None;
         }
 
-        /// <summary>Lo compra si se puede: cobra el efectivo y lo aplica.</summary>
-        public static MarketRefusal Buy(MarketItem item, Backpack bag, Loadout loadout, MarketTuning tuning)
+        /// <summary>
+        /// Cuántas ganzúas se pueden comprar de una vez, hasta <paramref name="wanted"/>: las que alcanzan con el efectivo y
+        /// entran en la mochila.
+        /// </summary>
+        public static int Affordable(Backpack bag, MarketTuning tuning, int wanted)
         {
-            MarketRefusal refusal = CanBuy(item, bag, loadout, tuning);
+            int byCash = tuning.LockpickPrice > 0 ? bag.Cash / tuning.LockpickPrice : wanted;
+            int byRoom = bag.Grid.RoomFor(tuning.Lockpick);
+            int n = wanted;
+            if (byCash < n) n = byCash;
+            if (byRoom < n) n = byRoom;
+            return n < 0 ? 0 : n;
+        }
+
+        /// <summary>Lo compra si se puede: cobra el efectivo y lo aplica (la mochila nueva, o las ganzúas a la mochila).</summary>
+        public static MarketRefusal Buy(MarketItem item, Backpack bag, MarketTuning tuning, int count = 1)
+        {
+            if (count < 1) count = 1;
+            MarketRefusal refusal = CanBuy(item, bag, tuning, count);
             if (refusal != MarketRefusal.None) return refusal;
+            if (item == MarketItem.Lockpick)
+            {
+                bag.TakeCash(tuning.LockpickPrice * count);
+                bag.Grid.Add(tuning.Lockpick, count);
+                return MarketRefusal.None;
+            }
             bag.TakeCash(tuning.Price(item));
-            if (item == MarketItem.Lockpicks)
-            {
-                loadout.Lockpicks = true;
-            }
-            else
-            {
-                Size(item, tuning, out int width, out int height);
-                bag.Upgrade(width, height);
-            }
+            Size(item, tuning, out int width, out int height);
+            bag.Upgrade(width, height);
             return MarketRefusal.None;
         }
 
-        /// <summary>Ya lo tiene (la mochila exacta, o el juego de ganzúas).</summary>
-        public static bool Owns(MarketItem item, Backpack bag, Loadout loadout, MarketTuning tuning)
+        /// <summary>Ya tiene esa mochila exacta (las ganzúas no se "tienen": se compran las que se quiera).</summary>
+        public static bool Owns(MarketItem item, Backpack bag, MarketTuning tuning)
         {
-            if (item == MarketItem.Lockpicks) return loadout.Lockpicks;
+            if (item == MarketItem.Lockpick) return false;
             Size(item, tuning, out int width, out int height);
             return bag.Grid.Width == width && bag.Grid.Height == height;
         }

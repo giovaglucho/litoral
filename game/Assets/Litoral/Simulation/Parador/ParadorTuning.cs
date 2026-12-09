@@ -3,9 +3,6 @@ namespace Litoral.Simulation.Parador
     /// <summary>Números del Parador (H3.2). Salen de los datos de diseño (ParadorSettings).</summary>
     public sealed class ParadorTuning
     {
-        /// <summary>Parte de lo que se lava que se queda Cacho (0,25 = 25 %).</summary>
-        public float LaunderCommission;
-
         /// <summary>$ que entran en el escondite (solo plata).</summary>
         public int StashCapacity;
 

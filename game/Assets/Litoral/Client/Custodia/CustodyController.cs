@@ -90,7 +90,10 @@ namespace Litoral.Client.Custody
 
         public bool Choose(RespawnPlace place) => CustodySystem.Choose(State, Tuning, place);
 
-        /// <summary>La policía lo esposó: pierde la mochila (y el golpe en curso, si había) y la fama.</summary>
+        /// <summary>
+        /// La policía lo esposó: pierde lo de la mochila (y el golpe en curso, si había) y la fama; si no se había rendido,
+        /// también el equipo (la mochila comprada).
+        /// </summary>
         public void Arrested()
         {
             if (State.InReport) return;
@@ -101,6 +104,7 @@ namespace Litoral.Client.Custody
                 FameBefore = fame.State.Level,
             };
             report.LostValue = heist.RobberArrested();
+            Equipment(report, CustodySystem.KeepsEquipment(State));
             fame.Arrested();
             report.FameAfter = fame.State.Level;
             CustodySystem.Cuff(State, report);
@@ -121,6 +125,7 @@ namespace Litoral.Client.Custody
                 case CustodyEvent.Fell:
                     var report = new ArrestReport { LostCash = heist.Bag.Cash, LostItems = heist.Bag.Grid.Count, FameBefore = fame.State.Level };
                     report.LostValue = heist.RobberArrested();
+                    Equipment(report, false);
                     fame.Arrested();
                     report.FameAfter = fame.State.Level;
                     CustodySystem.Fall(State, report);
@@ -129,6 +134,19 @@ namespace Litoral.Client.Custody
                     Respawn();
                     break;
             }
+        }
+
+        /// <summary>El equipo al caer preso: rendido lo conserva; si no, vuelve a la mochila de arranque.</summary>
+        private void Equipment(ArrestReport report, bool keep)
+        {
+            report.KeptEquipment = keep;
+            if (heist.Bag.Upgraded)
+            {
+                report.BagWidth = heist.Bag.Grid.Width;
+                report.BagHeight = heist.Bag.Grid.Height;
+            }
+            if (!keep) heist.Bag.LoseEquipment();
+            Debug.Log($"[Litoral] Custodia: equipo {(keep ? "conservado" : "perdido")} (mochila {report.BagWidth}x{report.BagHeight})");
         }
 
         private void Respawn()

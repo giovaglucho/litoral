@@ -35,9 +35,10 @@ namespace Litoral.Client.Custody
             float inner = Width - 64f;
 
             string lost = Lost(report);
+            string equipment = Equipment(report);
             string fame = report.FameAfter != report.FameBefore ? $"Fama: de {report.FameBefore} a {report.FameAfter}." : null;
             const string role = "Ya no sos ladrón: para volver a robar, ponete otra vez el pasamontañas en la Ciudad.";
-            float lostHeight = HudKit.Height(lost, body, inner) + (fame != null ? HudKit.Height(fame, body, inner) : 0f)
+            float lostHeight = HudKit.Height(lost, body, inner) + (equipment != null ? HudKit.Height(equipment, body, inner) : 0f) + (fame != null ? HudKit.Height(fame, body, inner) : 0f)
                 + HudKit.Height(role, body, inner);
             float height = 28f + 18f + 54f + 40f + 22f + lostHeight + 6f + 20f + 24f + (state.Choice == null ? 84f : 26f) + 28f;
             var rect = new Rect((HudKit.W - Width) / 2f, (HudKit.H - height) / 2f, Width, height);
@@ -55,6 +56,7 @@ namespace Litoral.Client.Custody
             HudKit.Label(new Rect(x, y, inner, 18f), "QUÉ PERDISTE", heading, HudKit.CreamDim);
             y += 22f;
             y = Paragraph(x, y, inner, lost, strong, HudKit.Cream);
+            if (equipment != null) y = Paragraph(x, y, inner, equipment, report.KeptEquipment ? body : strong, HudKit.Cream);
             if (fame != null) y = Paragraph(x, y, inner, fame, body, HudKit.Cream);
             y = Paragraph(x, y, inner, role, body, HudKit.CreamDim);
             y += 20f;
@@ -102,6 +104,16 @@ namespace Litoral.Client.Custody
                 case ArrestReason.Fell: return "Nadie te levantó a tiempo.";
                 default: return "La policía te alcanzó mientras escapabas.";
             }
+        }
+
+        /// <summary>Qué pasó con el equipo (hoy, la mochila comprada). Null si llevaba la de arranque.</summary>
+        private static string Equipment(ArrestReport report)
+        {
+            if (report.BagWidth <= 0) return null;
+            string bag = $"la mochila de {report.BagWidth} × {report.BagHeight}";
+            return report.KeptEquipment
+                ? $"Te rendiste: conservaste tu equipo ({bag})."
+                : $"No te rendiste: perdiste también tu equipo ({bag}). Volvés con la mochila de arranque.";
         }
 
         private static string Lost(ArrestReport report)

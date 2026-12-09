@@ -1,3 +1,5 @@
+using Litoral.Simulation.Inventory;
+
 namespace Litoral.Simulation.Parador
 {
     /// <summary>Precios y medidas del mercado negro del Parador (vienen de los datos de diseño).</summary>
@@ -9,17 +11,26 @@ namespace Litoral.Simulation.Parador
         public int BigBagWidth;
         public int BigBagHeight;
         public int BigBagPrice;
-        public int LockpicksPrice;
-        /// <summary>Cuánto tardan las ganzúas con el juego comprado (0,7 = 30 % más rápido).</summary>
-        public float LockpicksTimeFactor;
+        /// <summary>$ cada ganzúa.</summary>
+        public int LockpickPrice;
+        /// <summary>$ que paga el reducidor por cada una.</summary>
+        public int LockpickValue;
+        /// <summary>Ganzúas por casilla de la mochila.</summary>
+        public int LockpickStack;
+        /// <summary>Ganzúas que se compran de una vez con Ctrl.</summary>
+        public int LockpickBulk;
 
+        /// <summary>La ganzúa como objeto de la mochila (una casilla, se apila).</summary>
+        public LootItem Lockpick => new LootItem(LootItem.LockpickName, LockpickValue, 1, 1, ItemRarity.Common, LockpickStack);
+
+        /// <summary>Precio de uno.</summary>
         public int Price(MarketItem item)
         {
             switch (item)
             {
                 case MarketItem.MediumBag: return MediumBagPrice;
                 case MarketItem.BigBag: return BigBagPrice;
-                case MarketItem.Lockpicks: return LockpicksPrice;
+                case MarketItem.Lockpick: return LockpickPrice;
                 default: return 0;
             }
         }

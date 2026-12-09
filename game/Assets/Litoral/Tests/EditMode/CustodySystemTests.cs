@@ -162,5 +162,40 @@ namespace Litoral.Simulation.Tests
             Run(custody, tuning, 15.1f, false);
             Assert.AreEqual(RespawnPlace.Parador, custody.Choice);
         }
+
+        [Test]
+        public void Equipment_KeptOnlyWithHandsUp()
+        {
+            CustodyTuning tuning = Tuning();
+            var custody = new RobberCustody(tuning);
+            Assert.IsFalse(CustodySystem.KeepsEquipment(custody), "atrapado corriendo: pierde todo");
+            Run(custody, tuning, 1.1f, true);
+            Assert.AreEqual(CustodyStatus.Surrendered, custody.Status);
+            Assert.IsTrue(CustodySystem.KeepsEquipment(custody), "con las manos arriba conserva el equipo");
+
+            var downed = new RobberCustody(tuning);
+            CustodySystem.Damage(downed, tuning, 500f);
+            Assert.IsFalse(CustodySystem.KeepsEquipment(downed), "reducido en el piso sin rendirse: pierde todo");
+            Run(downed, tuning, 1.1f, true);
+            Assert.IsTrue(CustodySystem.KeepsEquipment(downed), "rendido desde el piso: lo conserva");
+        }
+
+        [Test]
+        public void Backpack_LosingEquipmentGoesBackToTheStartingBag()
+        {
+            var bag = new Litoral.Simulation.Inventory.Backpack(5, 3);
+            Assert.IsFalse(bag.Upgraded);
+            Assert.IsFalse(bag.LoseEquipment());
+            bag.Upgrade(7, 5);
+            bag.Grid.TryAutoPlace(new Litoral.Simulation.Inventory.LootItem("Ganzúa", 50, 1, 1, Litoral.Simulation.Inventory.ItemRarity.Common, 20));
+            bag.AddCash(900);
+            Assert.IsTrue(bag.Upgraded);
+            bag.Clear();
+            Assert.AreEqual(7, bag.Grid.Width, "rendido: pierde lo de adentro y conserva el bolso");
+            Assert.IsTrue(bag.LoseEquipment());
+            Assert.AreEqual(5, bag.Grid.Width);
+            Assert.AreEqual(3, bag.Grid.Height);
+            Assert.IsFalse(bag.Upgraded);
+        }
     }
 }

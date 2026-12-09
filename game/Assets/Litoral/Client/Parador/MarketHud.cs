@@ -131,8 +131,11 @@ namespace Litoral.Client.Parador
             bool hover = price.Contains(Event.current.mousePosition) || ParadorHud.Highlight == "comprar" + index;
             Color back = owned ? new Color(1f, 1f, 1f, 0.1f) : can ? (hover ? Color.Lerp(Money, Color.white, 0.18f) : Money) : new Color(0.35f, 0.18f, 0.14f, 0.7f);
             HudKit.Panel(price, back, 6);
-            string label = owned ? "LO TENÉS" : refusal == MarketRefusal.Smaller ? "TENÉS UNA MÁS GRANDE" : ParadorController.Money(market.Tuning.Price(item));
-            HudKit.Label(price, label, HudKit.Text(owned || refusal == MarketRefusal.Smaller ? 15 : 20, true, true, TextAnchor.MiddleCenter),
+            string label = owned ? "LO TENÉS" : refusal == MarketRefusal.Smaller ? "TENÉS UNA MÁS GRANDE"
+                : refusal == MarketRefusal.NoRoom ? "NO ENTRA EN LA MOCHILA"
+                : item == MarketItem.Lockpick ? $"{ParadorController.Money(market.Tuning.Price(item))} c/u" : ParadorController.Money(market.Tuning.Price(item));
+            bool note = owned || refusal == MarketRefusal.Smaller || refusal == MarketRefusal.NoRoom;
+            HudKit.Label(price, label, HudKit.Text(note ? 15 : 20, true, true, TextAnchor.MiddleCenter),
                 can ? HudKit.Cream : HudKit.CreamDim);
             if (GUI.Button(price, GUIContent.none, GUIStyle.none))
             {
@@ -149,17 +152,18 @@ namespace Litoral.Client.Parador
         private void DrawIcon(Rect area, MarketItem item)
         {
             if (area.height < 20f) return;
-            if (item == MarketItem.Lockpicks)
+            if (item == MarketItem.Lockpick)
             {
-                float cx = area.center.x, cy = area.center.y;
-                float top = cy - 24f;
-                for (int i = 0; i < 4; i++)
-                {
-                    float px = cx - 30f + i * 18f;
-                    HudKit.Panel(new Rect(px, top, 5f, 30f), new Color(0.78f, 0.8f, 0.82f, 0.9f), 2);
-                    HudKit.Panel(new Rect(px - 3f, top + 26f, 11f, 10f), new Color(0.45f, 0.18f, 0.12f, 1f), 3);
-                }
-                HudKit.Label(new Rect(area.x, top + 40f, area.width, 18f), "−30 % de tiempo", HudKit.Text(14, true, false, TextAnchor.MiddleCenter), HudKit.Orange);
+                // Una casilla de la mochila con la ganzúa y cuántas llevás (como se ve en la grilla).
+                float size = Mathf.Min(56f, area.height - 22f);
+                var slot = new Rect(area.center.x - size / 2f, area.y + 2f, size, size);
+                HudKit.Panel(slot, new Color(1f, 1f, 1f, 0.16f), 4);
+                float cx = slot.center.x, top = slot.y + 10f;
+                HudKit.Panel(new Rect(cx - 2f, top, 4f, size * 0.5f), new Color(0.78f, 0.8f, 0.82f, 0.95f), 2);
+                HudKit.Panel(new Rect(cx - 6f, top + size * 0.46f, 12f, 10f), new Color(0.45f, 0.18f, 0.12f, 1f), 3);
+                int have = parador.Bag.Grid.CountOf(Litoral.Simulation.Inventory.LootItem.LockpickName);
+                HudKit.Label(new Rect(area.x, slot.yMax + 2f, area.width, 18f), have > 0 ? $"en la mochila: {have}" : "no tenés ninguna",
+                    HudKit.Text(14, true, false, TextAnchor.MiddleCenter), have > 0 ? HudKit.Orange : HudKit.CreamDim);
                 return;
             }
             MarketSystem.Size(item, market.Tuning, out int gw, out int gh);
@@ -195,7 +199,7 @@ namespace Litoral.Client.Parador
             HudKit.Frame(rect, HudKit.Orange, 10, HudKit.InkSolid);
             float x = rect.x + 24f, w = rect.width - 48f;
             HudKit.Label(new Rect(x, rect.y + 20f, w, 28f), $"¿COMPRAR {MarketController.Title(item).ToUpperInvariant()}?", HudKit.Text(22, true, true), HudKit.Orange);
-            int price = market.Tuning.Price(item);
+            int price = market.Tuning.Price(item) * market.ConfirmingCount;
             HudKit.Label(new Rect(x, rect.y + 56f, w, 48f),
                 $"{ParadorController.Money(price)} en efectivo. Te quedan {ParadorController.Money(parador.Bag.Cash - price)} encima.",
                 HudKit.Text(17, false, false, TextAnchor.UpperLeft, true), HudKit.Cream);

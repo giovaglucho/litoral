@@ -13,5 +13,10 @@ namespace Litoral.Simulation.Custody
         /// <summary>Fama antes y después.</summary>
         public int FameBefore;
         public int FameAfter;
+        /// <summary>Se rindió: conserva el equipo (GDD §6).</summary>
+        public bool KeptEquipment;
+        /// <summary>Medidas de la mochila comprada que conservó o que perdió (0 si llevaba la de arranque).</summary>
+        public int BagWidth;
+        public int BagHeight;
     }
 }

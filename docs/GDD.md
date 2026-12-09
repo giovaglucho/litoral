@@ -98,7 +98,7 @@ Kiosco, almacén, farmacia, estación de servicio, joyería, locales de comida, 
 0. (Opcional) Planificar en la **pizarra** de tu base.
 1. Marcar como vecino: entrada, cámaras, **panel de alarma en la pared de afuera**, puerta de servicio, salida.
 2. Romper cámaras o manipular el panel (opcional, lleva tiempo o hace ruido).
-3. Entrar: en silencio (ganzúa, lento) o a la fuerza (rápido, dispara la alarma con cuenta regresiva).
+3. Entrar: en silencio (con una ganzúa de un solo uso, objeto de la mochila) o rompiendo (dispara la alarma con cuenta regresiva); las dos tardan lo mismo. La caja registradora también se abre con ganzúa o rompiéndola; la vitrina solo se rompe.
 4. **Controlar al personal**: el empleado apuntado levanta las manos y no avisa. Lastimar sube el pedido de captura.
 5. Abrir caja, vitrinas, gabinetes y cajas fuertes; cada mueble tiene su acción y su tiempo. Algunas cajas fuertes **piden su llave** o el **minitaladro**.
 6. Revisar un mueble abre su contenido en grilla (§17); pasás lo que sirve a la mochila.

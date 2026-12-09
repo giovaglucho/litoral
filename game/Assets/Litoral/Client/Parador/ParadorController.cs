@@ -16,8 +16,8 @@ namespace Litoral.Client.Parador
 {
     /// <summary>
     /// H3.2: el Parador, refugio común sobre la ruta del Cordón. Zona segura (sin roles ni policía), donde se arranca y se
-    /// reaparece. Cacho, en la barra, lava el efectivo al instante (se queda una comisión, el resto va a la cuenta del banco)
-    /// y guarda plata en su escondite. Para ir y volver: desde la punta del Puente (del lado del Cordón) o desde la ruta,
+    /// reaparece. Cacho, en la barra: Mercado negro (la misma pantalla que la computadora), Envíos (llega con el árbol),
+    /// Escondite (solo plata) y Hablar. Lavar no: se lava solo en la base (H9). Para ir y volver: desde la punta del Puente (del lado del Cordón) o desde la ruta,
     /// "¿A dónde vas?" y una carga corta. Las reglas están en <see cref="ParadorSystem"/> y <see cref="TravelSystem"/>.
     /// </summary>
     [DefaultExecutionOrder(-20)]
@@ -26,8 +26,10 @@ namespace Litoral.Client.Parador
         /// <summary>La E: usa la opción elegida con la rueda (GDD §17) y confirma en las ventanas.</summary>
         public const KeyCode UseKey = Litoral.Client.Interface.MenuCursor.UseKey;
 
-        /// <summary>Las opciones del menú de Cacho, en orden.</summary>
-        public static readonly Window[] CachoOptions = { Window.Talk, Window.Launder, Window.Stash };
+        /// <summary>Las opciones del menú de Cacho, en orden (como en el género: Mercado negro, Envíos, Escondite, Hablar).</summary>
+        public static readonly CachoOption[] CachoOptions = { CachoOption.Market, CachoOption.Shipments, CachoOption.Stash, CachoOption.Talk };
+
+        public enum CachoOption { Market, Shipments, Stash, Talk }
 
         private readonly Litoral.Client.Interface.MenuCursor cursor = new Litoral.Client.Interface.MenuCursor();
 
@@ -35,9 +37,12 @@ namespace Litoral.Client.Parador
         public int Selected => cursor.Index;
 
         /// <summary>Elige una opción del menú de Cacho (las demos, para que se vea en el video).</summary>
-        public void Select(Window window) => cursor.Set(System.Array.IndexOf(CachoOptions, window));
+        public void Select(CachoOption option) => cursor.Set(System.Array.IndexOf(CachoOptions, option));
 
-        public enum Window { None, Launder, Stash, Talk }
+        /// <summary>Se puede usar esa opción del menú de Cacho (Envíos llega con el árbol, tarea 4).</summary>
+        public static bool Enabled(CachoOption option) => option != CachoOption.Shipments;
+
+        public enum Window { None, Stash, Talk }
 
         [SerializeField] private SimulationRunner runner;
         [SerializeField] private PlayerCharacter player;
@@ -140,8 +145,8 @@ namespace Litoral.Client.Parador
             get
             {
                 string line = mission != null ? mission.OwnerLine() : null;
-                return line ?? "«¿Qué andás necesitando? Lavo plata al instante y te guardo efectivo en el escondite. " +
-                    "El equipo, en la computadora del fondo; y si te sobra, la timba.»";
+                return line ?? "«¿Qué andás necesitando? Equipo te consigo en el mercado negro, y la plata te la guardo en el escondite. " +
+                    "Lavar, no: eso se hace en tu casa, cuando tengas una. Y si te sobra, la timba del fondo.»";
             }
         }
 
@@ -161,7 +166,7 @@ namespace Litoral.Client.Parador
                 if (CommandLine.Has("-inicio-puente")) return false;
                 foreach (string arg in Environment.GetCommandLineArgs())
                 {
-                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador" && arg != "-demo-mercado" && arg != "-demo-mision") return false;
+                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador" && arg != "-demo-mercado" && arg != "-demo-cacho" && arg != "-demo-mision") return false;
                 }
                 return true;
             }
@@ -191,7 +196,7 @@ namespace Litoral.Client.Parador
         {
             if (!StartsHere) return;
             MoveTo(arrival.position, Heading(arrival.position, counter.position));
-            Say("EL PARADOR", "Zona segura: sin roles ni policía. Cacho lava y guarda plata; en la computadora, equipo; al fondo, la timba.", true);
+            Say("EL PARADOR", "Zona segura: sin roles ni policía. Cacho tiene el mercado negro y te guarda plata; al fondo, la timba.", true);
         }
 
         private void OnCrossed(PassCrossingKind kind, string pass)
@@ -211,7 +216,7 @@ namespace Litoral.Client.Parador
                 if (NearCacho && Free)
                 {
                     cursor.Update(this, CachoOptions.Length);
-                    if (Input.GetKeyDown(UseKey)) OpenWindow(CachoOptions[cursor.Index]);
+                    if (Input.GetKeyDown(UseKey)) Use(CachoOptions[cursor.Index]);
                 }
                 else if (OfferTravel && (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))) StartTravel(OfferDestination);
             }
@@ -223,11 +228,28 @@ namespace Litoral.Client.Parador
 
         // ------------------------------------------------------------------ ventanas de Cacho
 
+        /// <summary>Usa una opción del menú de Cacho (la E). Envíos todavía no hace nada.</summary>
+        public void Use(CachoOption option)
+        {
+            switch (option)
+            {
+                case CachoOption.Market:
+                    if (market != null) market.Open(atCacho: true);
+                    break;
+                case CachoOption.Stash:
+                    OpenWindow(Window.Stash);
+                    break;
+                case CachoOption.Talk:
+                    OpenWindow(Window.Talk);
+                    break;
+            }
+        }
+
         public void OpenWindow(Window window)
         {
             Open = window;
             Feedback = null;
-            Amount = window == Window.Launder ? Bag.Cash : (Bag.Cash > 0 ? Mathf.Min(Bag.Cash, Stash.Room) : Stash.Amount);
+            Amount = Bag.Cash > 0 ? Mathf.Min(Bag.Cash, Stash.Room) : Stash.Amount;
             clickSource?.Play();
             if (window == Window.Talk)
             {
@@ -246,7 +268,7 @@ namespace Litoral.Client.Parador
         }
 
         /// <summary>El monto más alto que tiene sentido en la ventana abierta.</summary>
-        public int MaxAmount => Open == Window.Launder ? Bag.Cash : Mathf.Max(Mathf.Min(Bag.Cash, Stash.Room), Stash.Amount);
+        public int MaxAmount => Mathf.Max(Mathf.Min(Bag.Cash, Stash.Room), Stash.Amount);
 
         public void SetAmount(int amount) => Amount = Mathf.Clamp(amount, 0, Mathf.Max(0, MaxAmount));
 
@@ -266,30 +288,7 @@ namespace Litoral.Client.Parador
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus)) SetAmount(Amount + AmountStep);
             if (Input.GetKeyDown(KeyCode.DownArrow)) SetAmount(Amount - AmountStep * 10);
             if (Input.GetKeyDown(KeyCode.UpArrow)) SetAmount(Amount + AmountStep * 10);
-            if (Open == Window.Launder)
-            {
-                if (Input.GetKeyDown(UseKey) || Input.GetKeyDown(KeyCode.Return)) Launder();
-            }
-            else
-            {
-                if (Input.GetKeyDown(UseKey) || Input.GetKeyDown(KeyCode.Return)) Deposit();
-            }
-        }
-
-        public void Launder()
-        {
-            int amount = Amount;
-            int fee = ParadorSystem.Commission(amount, tuning);
-            int net = ParadorSystem.Launder(bank.State, Bag, amount, tuning, out ParadorRefusal refusal);
-            if (refusal != ParadorRefusal.None)
-            {
-                Tell(RefusalText(refusal), false);
-                return;
-            }
-            clickSource?.Play();
-            Tell($"Lavaste {Money(amount)}: Cacho se quedó {Money(fee)} y a la cuenta fueron {Money(net)} (ahora {Money(bank.State.Account.Balance)}).", true);
-            Debug.Log($"[Litoral] Parador: lavó {amount}, comisión {fee}, a la cuenta {net}");
-            SetAmount(Amount);
+            if (Input.GetKeyDown(UseKey) || Input.GetKeyDown(KeyCode.Return)) Deposit();
         }
 
         public void Deposit()
@@ -324,7 +323,6 @@ namespace Litoral.Client.Parador
         {
             switch (refusal)
             {
-                case ParadorRefusal.NoAccount: return "Para lavar hace falta una cuenta en el Banco Ribereño: se abre en la ventanilla, como vecino.";
                 case ParadorRefusal.NoCash: return "No tenés efectivo encima.";
                 case ParadorRefusal.InvalidAmount: return "Elegí cuánto (flechas, o T para todo).";
                 case ParadorRefusal.StashFull: return $"El escondite está lleno ({Money(Stash.Capacity)}).";

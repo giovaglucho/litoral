@@ -12,5 +12,7 @@ namespace Litoral.Simulation.Heists
         NeedsTool,
         /// <summary>Primero hay que apuntarle a la persona.</summary>
         NotControlled,
+        /// <summary>No hay ganzúas en la mochila (se compran en el mercado negro).</summary>
+        NeedsLockpick,
     }
 }

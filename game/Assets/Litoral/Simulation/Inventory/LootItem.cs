@@ -35,5 +35,11 @@ namespace Litoral.Simulation.Inventory
         public const string CashName = "Efectivo";
 
         public bool IsCash => Name == CashName;
+
+        /// <summary>Nombre de la ganzúa: objeto de la mochila, de un solo uso (se gasta una por puerta o caja abierta sin romper).</summary>
+        public const string LockpickName = "Ganzúa";
+
+        /// <summary>Herramienta (la ganzúa): va en la mochila pero no es botín para vender.</summary>
+        public bool IsTool => Name == LockpickName;
     }
 }

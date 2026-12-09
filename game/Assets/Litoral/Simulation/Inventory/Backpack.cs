@@ -2,14 +2,24 @@ namespace Litoral.Simulation.Inventory
 {
     /// <summary>
     /// Lo que lleva encima el ladrón: plata sucia en efectivo (no ocupa lugar) y una mochila en grilla.
-    /// Se pierde entera si lo arrestan (GDD §6).
+    /// Lo de adentro se pierde entero si lo arrestan (GDD §6). La mochila en sí es equipo: si la compró más grande, la
+    /// conserva si se rindió y vuelve a la de arranque si no (<see cref="LoseEquipment"/>).
     /// </summary>
     public sealed class Backpack
     {
         public Backpack(int width, int height)
         {
             Grid = new GridInventory(width, height);
+            StartWidth = Grid.Width;
+            StartHeight = Grid.Height;
         }
+
+        /// <summary>Medidas de la mochila de arranque (la que se tiene sin comprar nada).</summary>
+        public int StartWidth { get; }
+        public int StartHeight { get; }
+
+        /// <summary>Tiene una mochila comprada (más grande que la de arranque).</summary>
+        public bool Upgraded => Grid.Width != StartWidth || Grid.Height != StartHeight;
 
         public int Cash { get; private set; }
         public GridInventory Grid { get; private set; }
@@ -43,7 +53,20 @@ namespace Litoral.Simulation.Inventory
             return true;
         }
 
-        /// <summary>Se pierde todo (arresto): devuelve cuánto valía.</summary>
+        /// <summary>
+        /// Pierde la mochila comprada (caer preso sin rendirse): vuelve a la de arranque con lo que entre de lo que llevaba
+        /// (al caer preso ya está vacía). Devuelve si tenía una comprada.
+        /// </summary>
+        public bool LoseEquipment()
+        {
+            if (!Upgraded) return false;
+            var start = new GridInventory(StartWidth, StartHeight);
+            foreach (GridItem item in Grid.Items) start.TryPlace(item.Item, item.X, item.Y, item.Rotated, item.Count);
+            Grid = start;
+            return true;
+        }
+
+        /// <summary>Se pierde lo que lleva (arresto): la plata y lo de la mochila. Devuelve cuánto valía.</summary>
         public int Clear()
         {
             int lost = TotalValue;

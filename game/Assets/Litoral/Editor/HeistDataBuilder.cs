@@ -15,7 +15,7 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Golpes/GolpesChicos.asset";
 
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         public static HeistSettings GetOrCreate()
         {
@@ -38,7 +38,6 @@ namespace Litoral.Editor
             settings.DoorOpenSeconds = 0.8f;
             settings.RegisterSeconds = 5f;
             settings.CaseSmashSeconds = 1.2f;
-            settings.CasePickSeconds = 6f;
             settings.CabinetSeconds = 4f;
             settings.SafeKeySeconds = 6f;
             settings.AskKeySeconds = 2f;
@@ -128,6 +127,15 @@ namespace Litoral.Editor
             {
                 // Versión 7 (MB.3): lo que hay en un mueble se revela de a uno, como en la basura (1,1 s cada cosa).
                 settings.RevealItemSeconds = 1.1f;
+            }
+            if (settings.DataVersion < 8)
+            {
+                // Versión 8 (sesión 19, tarea 2): la ganzúa es de un solo uso y tarda exactamente lo que en el género, igual
+                // que romper: puerta y caja registradora 3,1 s las dos formas (medido: BREACHING 3,1 s con Break o Lockpick).
+                settings.DoorForceSeconds = 3.1f;
+                settings.DoorPickSeconds = 3.1f;
+                settings.RegisterSeconds = 3.1f;
+                settings.RegisterPickSeconds = 3.1f;
             }
             settings.DataVersion = CurrentVersion;
             if (!save) return;

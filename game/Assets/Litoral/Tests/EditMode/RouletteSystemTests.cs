@@ -13,10 +13,17 @@ namespace Litoral.Simulation.Tests
         [SetUp]
         public void SetUp()
         {
-            tuning = new RouletteTuning { MaxTotalBet = 10000, StraightPayout = 36, DozenPayout = 3, EvenMoneyPayout = 2, SpinSeconds = 4f, BigWin = 100000 };
-            table = new RouletteState();
+            tuning = new RouletteTuning { StraightPayout = 36, DozenPayout = 3, EvenMoneyPayout = 2, BettingSeconds = 35f, SpinSeconds = 5f, BigWin = 100000 };
+            table = new RouletteState(tuning.BettingSeconds);
             bag = new Backpack(5, 3);
             bag.AddCash(20000);
+        }
+
+        /// <summary>Lleva la mesa hasta que paga, con <paramref name="number"/> como número.</summary>
+        private void PlayRound(int number)
+        {
+            Assert.AreEqual(RouletteRound.BetsClosed, RouletteSystem.Tick(table, bag, tuning, table.Countdown, () => number));
+            Assert.AreEqual(RouletteRound.Paid, RouletteSystem.Tick(table, bag, tuning, tuning.SpinSeconds, () => number));
         }
 
         [Test]
@@ -33,29 +40,53 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
-        public void PlenoYColorPaganAlTerminarDeGirar()
+        public void LaMesaGiraSolaCada40Segundos()
         {
-            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Place(table, RouletteBet.On(14), 1000, bag, tuning));
-            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Red), 5000, bag, tuning));
-            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Spin(table, bag, tuning, 14));
-            Assert.AreEqual(14000, bag.Cash);                      // se cobra al tirar
-            Assert.IsFalse(RouletteSystem.Tick(table, bag, tuning, 3.9f));
-            Assert.AreEqual(14000, bag.Cash);                      // todavía gira
-            Assert.IsTrue(RouletteSystem.Tick(table, bag, tuning, 0.2f));
-            Assert.AreEqual(36000 + 10000, table.Payout);         // 14 ×36 y rojo ×2
+            Assert.AreEqual(RouletteRound.None, RouletteSystem.Tick(table, bag, tuning, 34.9f, () => 3));
+            Assert.IsFalse(table.Spinning);
+            Assert.AreEqual(RouletteRound.BetsClosed, RouletteSystem.Tick(table, bag, tuning, 0.2f, () => 3));
+            Assert.IsTrue(table.Spinning);
+            Assert.AreEqual(3, table.Number);
+            Assert.AreEqual(RouletteRound.None, RouletteSystem.Tick(table, bag, tuning, 4.7f, () => 9));
+            Assert.AreEqual(RouletteRound.Paid, RouletteSystem.Tick(table, bag, tuning, 0.2f, () => 9));
+            Assert.IsFalse(table.Spinning);
+            Assert.AreEqual(1, table.Round);
+            Assert.AreEqual(35f, table.Countdown, 0.01f); // la tirada siguiente, sin perder el resto del tick
+        }
+
+        [Test]
+        public void LasFichasSalenDelEfectivoAlPonerlasYPaganAlParar()
+        {
+            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Place(table, RouletteBet.On(14), 1000, bag));
+            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Red), 5000, bag));
+            Assert.AreEqual(14000, bag.Cash);
+            RouletteSystem.Tick(table, bag, tuning, table.Countdown, () => 14);
+            Assert.AreEqual(14000, bag.Cash); // todavía gira
+            RouletteSystem.Tick(table, bag, tuning, tuning.SpinSeconds, () => 14);
+            Assert.AreEqual(36000 + 10000, table.Payout); // 14 ×36 y rojo ×2
+            Assert.AreEqual(6000, table.Stake);
             Assert.AreEqual(14000 + 46000, bag.Cash);
-            Assert.IsFalse(RouletteSystem.Tick(table, bag, tuning, 1f)); // paga una sola vez
+        }
+
+        [Test]
+        public void AlPagarElTableroQuedaLimpio()
+        {
+            RouletteSystem.Place(table, RouletteBet.On(5), 3000, bag);
+            PlayRound(6);
+            Assert.AreEqual(0, table.Payout);
+            Assert.AreEqual(0, table.Total);
+            Assert.AreEqual(0, table.Amount(RouletteBet.On(5)));
+            Assert.AreEqual(17000, bag.Cash);
         }
 
         [Test]
         public void ElCeroSoloLoGanaElPlenoAlCero()
         {
-            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Red), 2000, bag, tuning);
-            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Even), 2000, bag, tuning);
-            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Dozen1), 2000, bag, tuning);
-            RouletteSystem.Place(table, RouletteBet.On(0), 1000, bag, tuning);
-            RouletteSystem.Spin(table, bag, tuning, 0);
-            RouletteSystem.Tick(table, bag, tuning, 5f);
+            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Red), 2000, bag);
+            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Even), 2000, bag);
+            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Dozen1), 2000, bag);
+            RouletteSystem.Place(table, RouletteBet.On(0), 1000, bag);
+            PlayRound(0);
             Assert.AreEqual(36000, table.Payout);
             Assert.AreEqual(20000 - 7000 + 36000, bag.Cash);
         }
@@ -63,39 +94,38 @@ namespace Litoral.Simulation.Tests
         [Test]
         public void DocenaPaga3YMitadPaga2()
         {
-            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Dozen3), 1000, bag, tuning);
-            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.High), 1000, bag, tuning);
-            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Low), 1000, bag, tuning);
-            RouletteSystem.Spin(table, bag, tuning, 30);
-            RouletteSystem.Tick(table, bag, tuning, 5f);
+            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Dozen3), 1000, bag);
+            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.High), 1000, bag);
+            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Low), 1000, bag);
+            PlayRound(30);
             Assert.AreEqual(3000 + 2000, table.Payout);
         }
 
         [Test]
-        public void NoSePasaDelTopeNiDelEfectivo()
+        public void SinTopeHastaElEfectivo()
         {
-            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Place(table, RouletteBet.On(7), 9000, bag, tuning));
-            Assert.AreEqual(RouletteRefusal.OverLimit, RouletteSystem.Place(table, RouletteBet.On(8), 1500, bag, tuning));
-            var poor = new Backpack(5, 3);
-            poor.AddCash(800);
-            Assert.AreEqual(RouletteRefusal.NoCash, RouletteSystem.Place(new RouletteState(), RouletteBet.On(1), 1000, poor, tuning));
-            Assert.AreEqual(RouletteRefusal.NoBets, RouletteSystem.Spin(new RouletteState(), bag, tuning, 3));
+            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Place(table, RouletteBet.On(7), 15000, bag));
+            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Place(table, RouletteBet.On(8), 5000, bag));
+            Assert.AreEqual(0, bag.Cash);
+            Assert.AreEqual(RouletteRefusal.NoCash, RouletteSystem.Place(table, RouletteBet.On(9), 500, bag));
+            Assert.AreEqual(20000, table.Total);
         }
 
         [Test]
-        public void LoApostadoQuedaParaRepetirYSePuedeSacar()
+        public void SacarDevuelveLaPlataYConLaRuedaGirandoNoSeToca()
         {
-            RouletteSystem.Place(table, RouletteBet.On(5), 3000, bag, tuning);
-            RouletteSystem.Spin(table, bag, tuning, 6);
-            Assert.AreEqual(RouletteRefusal.Spinning, RouletteSystem.Place(table, RouletteBet.On(1), 500, bag, tuning));
-            RouletteSystem.Tick(table, bag, tuning, 5f);
-            Assert.AreEqual(0, table.Payout);
-            Assert.AreEqual(3000, table.Amount(RouletteBet.On(5)));
-            Assert.AreEqual(2000, RouletteSystem.Remove(table, RouletteBet.On(5), 2000));
-            Assert.AreEqual(1000, table.Total);
-            Assert.AreEqual(RouletteRefusal.None, RouletteSystem.Spin(table, bag, tuning, 5));
-            RouletteSystem.Tick(table, bag, tuning, 5f);
-            Assert.AreEqual(36000, table.Payout);
+            RouletteSystem.Place(table, RouletteBet.On(5), 3000, bag);
+            Assert.AreEqual(2000, RouletteSystem.Remove(table, RouletteBet.On(5), 2000, bag));
+            Assert.AreEqual(19000, bag.Cash);
+            RouletteSystem.Place(table, new RouletteBet(RouletteBetKind.Odd), 4000, bag);
+            Assert.AreEqual(5000, RouletteSystem.Clear(table, bag));
+            Assert.AreEqual(20000, bag.Cash);
+            RouletteSystem.Place(table, RouletteBet.On(1), 1000, bag);
+            RouletteSystem.Tick(table, bag, tuning, table.Countdown, () => 2);
+            Assert.AreEqual(RouletteRefusal.Closed, RouletteSystem.Place(table, RouletteBet.On(1), 500, bag));
+            Assert.AreEqual(0, RouletteSystem.Remove(table, RouletteBet.On(1), 1000, bag));
+            Assert.AreEqual(0, RouletteSystem.Clear(table, bag));
+            Assert.AreEqual(19000, bag.Cash);
         }
     }
 }

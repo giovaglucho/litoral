@@ -492,11 +492,14 @@ namespace Litoral.Client.Inventory
             GUI.color = new Color(1f, 1f, 1f, 0.25f * previous.a);
             GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 2), white);
             GUI.color = previous;
-            GUI.Label(new Rect(rect.x + 4, rect.y + 2, rect.width - 8, rect.height - 18),
-                FitName(item.Name, rect.width - 8, rect.height - 20), itemName);
+            // En una pila, la cantidad va en la segunda línea a la derecha (el nombre queda en una sola línea si no hay lugar).
+            bool stacked = placed.Count > 1;
+            float nameHeight = stacked && rect.height < Cell * 1.5f ? 15f : rect.height - 20;
+            GUI.Label(new Rect(rect.x + 3, rect.y + 2, rect.width - 4, rect.height - 18),
+                FitName(item.Name, rect.width - 4, nameHeight), itemName);
             string value = item.Opens ? "Abrilo" : ShopHeistController.Money(placed.Value);
             GUI.Label(new Rect(rect.x + 4, rect.yMax - 20, rect.width - 8, 16), value, itemValue);
-            if (placed.Count > 1) GUI.Label(new Rect(rect.x + 4, rect.y + 2, rect.width - 8, 16), "×" + placed.Count, itemCount);
+            if (stacked) GUI.Label(new Rect(rect.x + 4, rect.y + 17, rect.width - 6, 16), "×" + placed.Count, itemCount);
         }
 
         /// <summary>

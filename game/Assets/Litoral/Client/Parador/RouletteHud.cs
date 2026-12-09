@@ -7,8 +7,9 @@ using UnityEngine;
 namespace Litoral.Client.Parador
 {
     /// <summary>
-    /// Lo que se ve de la ruleta del Parador (H3.2 parte B): el menú al acercarse a la mesa, el tablero de apuestas (clic suma
-    /// la ficha, clic derecho la saca), la rueda girando con la bolilla y el cartel de los premios grandes.
+    /// Lo que se ve de la ruleta del Parador (H3.2 parte B, por tiradas desde la sesión 19): el menú al acercarse a la mesa,
+    /// la cuenta regresiva de la tirada, el tablero de apuestas (clic pone la ficha, clic derecho la saca), la rueda girando
+    /// con la bolilla y el cartel de los premios grandes.
     /// </summary>
     public sealed class RouletteHud : MonoBehaviour
     {
@@ -48,8 +49,7 @@ namespace Litoral.Client.Parador
             Vector3 screen = view.WorldToScreenPoint(roulette.SeatPosition + Vector3.up * 1.4f);
             if (screen.z <= 0f) return;
             Rect rect = ObjectMenu.Open(screen, "Ruleta · la timba", 1);
-            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, "Jugar",
-                $"un cero · hasta {ParadorController.Money(roulette.Tuning.MaxTotalBet)} por tiro", true);
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, "Jugar", Countdown(), true);
         }
 
         // ------------------------------------------------------------------ ventana
@@ -62,6 +62,7 @@ namespace Litoral.Client.Parador
             HudKit.Label(new Rect(x, y, 600f, 40f), "RULETA · LA TIMBA", HudKit.Text(30, true, true), HudKit.Cream);
             HudKit.Label(new Rect(rect.x, y + 6f, WindowWidth - 28f, 26f), $"Efectivo encima  {ParadorController.Money(parador.Bag.Cash)}",
                 HudKit.Text(18, true, true, TextAnchor.MiddleRight), HudKit.Orange);
+            DrawCountdown(new Rect(x + 380f, y - 4f, 400f, 46f));
             y += 58f;
 
             // El paño con el tablero
@@ -93,7 +94,7 @@ namespace Litoral.Client.Parador
             float lineWidth = boardWidth + 28f;
             HudKit.Label(new Rect(x, y, lineWidth, 24f), BetSummary(), HudKit.Text(17, true, false, TextAnchor.MiddleLeft), HudKit.Cream);
             y += 30f;
-            string result = roulette.Table.Spinning ? "La bolilla está girando…" : roulette.Feedback;
+            string result = roulette.Table.Spinning && roulette.Table.Stake > 0 ? "La bolilla está girando…" : roulette.Feedback;
             if (!string.IsNullOrEmpty(result))
             {
                 bool good = roulette.Table.Spinning || roulette.FeedbackGood;
@@ -103,8 +104,7 @@ namespace Litoral.Client.Parador
 
             // Botones
             float by = rect.yMax - 62f;
-            if (ParadorHud.Button(new Rect(x, by, 200f, 42f), "Girar", "Espacio", "girar", true)) roulette.Spin();
-            if (ParadorHud.Button(new Rect(x + 212f, by, 190f, 42f), "Sacar todo", "←", "borrar")) roulette.ClearBets();
+            if (ParadorHud.Button(new Rect(x, by, 190f, 42f), "Sacar todo", "←", "borrar")) roulette.ClearBets();
             if (ParadorHud.Button(new Rect(rect.xMax - 28f - 130f, by, 130f, 42f), "Cerrar", "Esc", "cerrar")) roulette.Close();
 
             // La rueda y el último número
@@ -115,8 +115,31 @@ namespace Litoral.Client.Parador
             DrawLast(new Rect(center.x - 130f, center.y + radius + 18f, 260f, 64f));
             GUIStyle rules = HudKit.Text(14, false, false, TextAnchor.UpperCenter, true);
             string text = $"Paga: pleno ×{roulette.Tuning.StraightPayout} · docena ×{roulette.Tuning.DozenPayout} · color, par/impar y mitad ×{roulette.Tuning.EvenMoneyPayout}. "
-                + $"Un solo cero. Tope {ParadorController.Money(roulette.Tuning.MaxTotalBet)} por tiro.";
+                + $"Un solo cero. Gira sola cada {Mathf.RoundToInt(roulette.Tuning.BettingSeconds + roulette.Tuning.SpinSeconds)} s; sin tope.";
             HudKit.Label(new Rect(center.x - 170f, center.y + radius + 92f, 340f, 60f), text, rules, HudKit.CreamDim);
+        }
+
+        /// <summary>"Apuestas abiertas 0:23" o "No va más · girando".</summary>
+        private string Countdown()
+        {
+            if (roulette.Table.Spinning) return "no va más · está girando";
+            return $"apuestas abiertas · {Clock(roulette.SecondsLeft)}";
+        }
+
+        private static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
+        private void DrawCountdown(Rect rect)
+        {
+            bool spinning = roulette.Table.Spinning;
+            int left = roulette.SecondsLeft;
+            bool hurry = !spinning && left <= 5;
+            Color back = spinning ? new Color(0.45f, 0.08f, 0.06f, 0.9f) : hurry ? new Color(HudKit.Orange.r, HudKit.Orange.g, HudKit.Orange.b, 0.45f) : new Color(1f, 1f, 1f, 0.1f);
+            HudKit.Panel(rect, back, 10);
+            string label = spinning ? "NO VA MÁS · GIRANDO" : "APUESTAS ABIERTAS";
+            HudKit.Label(new Rect(rect.x + 16f, rect.y, rect.width - 120f, rect.height), label, HudKit.Text(18, true, true, TextAnchor.MiddleLeft), HudKit.Cream);
+            if (!spinning)
+                HudKit.Label(new Rect(rect.xMax - 110f, rect.y, 96f, rect.height), Clock(left), HudKit.Text(30, true, true, TextAnchor.MiddleRight),
+                    hurry ? Gold : HudKit.Cream);
         }
 
         private void DrawBoard(float x0, float y0)
@@ -194,11 +217,11 @@ namespace Litoral.Client.Parador
         {
             RouletteState table = roulette.Table;
             int total = table.Total;
-            if (total == 0) return $"Sin apuestas · tope {ParadorController.Money(roulette.Tuning.MaxTotalBet)} por tiro";
+            if (total == 0) return roulette.Table.Spinning ? "No apostaste en esta tirada" : "Sin apuestas · las fichas salen del efectivo encima";
             var parts = new List<string>();
             foreach (KeyValuePair<RouletteBet, int> pair in table.Bets) parts.Add($"{ParadorController.Money(pair.Value)} {Where(pair.Key)}");
             string list = parts.Count <= 3 ? string.Join(" · ", parts) : $"{parts.Count} apuestas";
-            return $"Apuesta: {list}  (total {ParadorController.Money(total)} de {ParadorController.Money(roulette.Tuning.MaxTotalBet)})";
+            return $"Apuesta: {list}  (total {ParadorController.Money(total)})";
         }
 
         private static string Where(RouletteBet bet)

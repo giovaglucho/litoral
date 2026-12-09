@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace Litoral.Client.Parador
 {
-    /// <summary>Datos de diseño del Parador (H3.2): lavado con Cacho, escondite, viaje, mercado negro y ruleta.</summary>
+    /// <summary>Datos de diseño del Parador (H3.2): Cacho y su escondite, viaje, mercado negro y ruleta.</summary>
     [CreateAssetMenu(menuName = "Litoral/Parador", fileName = "Parador")]
     public sealed class ParadorSettings : ScriptableObject
     {
-        [Tooltip("Parte de lo lavado que se queda Cacho (0,25 = 25 %)")] [Range(0f, 1f)] public float LaunderCommission;
+        [Tooltip("Versión de los datos (el generador de editor actualiza los viejos)")] public int DataVersion;
+
         [Tooltip("$ que entran en el escondite (solo plata)")] public int StashCapacity;
         [Tooltip("s que dura el viaje entre la Ciudad y el Parador")] public float TravelSeconds;
         [Tooltip("m de Cacho para hablarle")] public float InteractDistance;
@@ -22,11 +23,13 @@ namespace Litoral.Client.Parador
         [Tooltip("celdas")] public int BigBagWidth;
         [Tooltip("celdas")] public int BigBagHeight;
         [Tooltip("$")] public int BigBagPrice;
-        [Tooltip("$")] public int LockpicksPrice;
-        [Tooltip("Cuánto tardan las ganzúas con el juego comprado (0,7 = 30 % más rápido)")] [Range(0.1f, 1f)] public float LockpicksTimeFactor;
+        [Tooltip("$ cada ganzúa (de un solo uso; va a la mochila)")] public int LockpicksPrice;
+        [Tooltip("$ que paga el reducidor por cada ganzúa")] public int LockpickValue;
+        [Tooltip("Ganzúas que entran en una casilla de la mochila")] public int LockpickStack;
+        [Tooltip("Ganzúas que se compran de una vez con Ctrl + clic")] public int LockpickBulk;
 
         [Header("Ruleta (la timba): un cero, se apuesta en efectivo")]
-        [Tooltip("$ por tiro, sumando todo lo apostado")] public int RouletteMaxBet;
+        [Tooltip("s con las apuestas abiertas en cada tirada (la mesa gira sola)")] public float RouletteBettingSeconds;
         [Tooltip("Pleno: veces lo apostado que devuelve")] public int StraightPayout;
         [Tooltip("Docena")] public int DozenPayout;
         [Tooltip("Color, par/impar y mitad")] public int EvenMoneyPayout;
@@ -42,13 +45,15 @@ namespace Litoral.Client.Parador
             BigBagWidth = BigBagWidth,
             BigBagHeight = BigBagHeight,
             BigBagPrice = BigBagPrice,
-            LockpicksPrice = LockpicksPrice,
-            LockpicksTimeFactor = LockpicksTimeFactor,
+            LockpickPrice = LockpicksPrice,
+            LockpickValue = LockpickValue,
+            LockpickStack = LockpickStack,
+            LockpickBulk = LockpickBulk,
         };
 
         public RouletteTuning ToRouletteTuning() => new RouletteTuning
         {
-            MaxTotalBet = RouletteMaxBet,
+            BettingSeconds = RouletteBettingSeconds,
             StraightPayout = StraightPayout,
             DozenPayout = DozenPayout,
             EvenMoneyPayout = EvenMoneyPayout,
@@ -58,7 +63,6 @@ namespace Litoral.Client.Parador
 
         public ParadorTuning ToTuning() => new ParadorTuning
         {
-            LaunderCommission = LaunderCommission,
             StashCapacity = StashCapacity,
             TravelSeconds = TravelSeconds,
             InteractDistance = InteractDistance,

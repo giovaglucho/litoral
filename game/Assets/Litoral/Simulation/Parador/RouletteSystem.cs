@@ -4,8 +4,9 @@ using Litoral.Simulation.Inventory;
 namespace Litoral.Simulation.Parador
 {
     /// <summary>
-    /// Reglas de la ruleta del Parador (H3.2): un cero, se apuesta con el efectivo encima hasta un tope por tiro, se cobra al
-    /// tirar y se paga cuando la rueda deja de girar. Lo apostado queda en el tablero para repetir.
+    /// Reglas de la ruleta del Parador (H3.2): un cero; la mesa gira sola por tiradas (apuestas abiertas con cuenta regresiva,
+    /// después gira y paga). Las fichas salen del efectivo al ponerlas y vuelven al sacarlas; sin tope. Al pagar, el tablero
+    /// queda limpio (no hay "repetir").
     /// </summary>
     public static class RouletteSystem
     {
@@ -52,67 +53,69 @@ namespace Litoral.Simulation.Parador
             }
         }
 
-        /// <summary>Suma <paramref name="amount"/> a ese lugar del tablero, si no pasa el tope ni el efectivo encima.</summary>
-        public static RouletteRefusal Place(RouletteState state, RouletteBet bet, int amount, Backpack bag, RouletteTuning tuning)
+        /// <summary>
+        /// Pone <paramref name="amount"/> en ese lugar del tablero: la ficha sale del efectivo encima en el momento. Solo con
+        /// las apuestas abiertas; no hay tope.
+        /// </summary>
+        public static RouletteRefusal Place(RouletteState state, RouletteBet bet, int amount, Backpack bag)
         {
-            if (state.Spinning) return RouletteRefusal.Spinning;
+            if (state.Spinning) return RouletteRefusal.Closed;
             if (amount <= 0 || (bet.Kind == RouletteBetKind.Straight && (bet.Number < 0 || bet.Number > 36))) return RouletteRefusal.InvalidBet;
-            int total = state.Total + amount;
-            if (total > tuning.MaxTotalBet) return RouletteRefusal.OverLimit;
-            if (total > bag.Cash) return RouletteRefusal.NoCash;
+            if (!bag.TakeCash(amount)) return RouletteRefusal.NoCash;
             state.bets[bet] = state.Amount(bet) + amount;
             return RouletteRefusal.None;
         }
 
-        /// <summary>Saca hasta <paramref name="amount"/> de ese lugar del tablero (no se cobra: se cobra al tirar).</summary>
-        public static int Remove(RouletteState state, RouletteBet bet, int amount)
+        /// <summary>Saca hasta <paramref name="amount"/> de ese lugar del tablero y lo devuelve al efectivo (con las apuestas abiertas).</summary>
+        public static int Remove(RouletteState state, RouletteBet bet, int amount, Backpack bag)
         {
             if (state.Spinning || amount <= 0) return 0;
             int now = state.Amount(bet);
             int taken = Math.Min(now, amount);
             if (now - taken > 0) state.bets[bet] = now - taken;
             else state.bets.Remove(bet);
+            bag.AddCash(taken);
             return taken;
         }
 
-        public static void Clear(RouletteState state)
+        /// <summary>Saca todas las fichas y las devuelve al efectivo (con las apuestas abiertas).</summary>
+        public static int Clear(RouletteState state, Backpack bag)
         {
-            if (!state.Spinning) state.bets.Clear();
+            if (state.Spinning) return 0;
+            int total = state.Total;
+            state.bets.Clear();
+            bag.AddCash(total);
+            return total;
         }
 
         /// <summary>Un número al azar de la rueda (0 a 36).</summary>
         public static int Draw(Random random) => random.Next(37);
 
-        /// <summary>Tira: cobra lo apostado y fija el número que va a salir. Se paga en <see cref="Tick"/> al terminar de girar.</summary>
-        public static RouletteRefusal Spin(RouletteState state, Backpack bag, RouletteTuning tuning, int number)
+        /// <summary>
+        /// La mesa avanza sola: al terminar la cuenta regresiva se cierran las apuestas y sale el número de
+        /// <paramref name="draw"/>; cuando para la rueda paga lo que ganó, limpia el tablero y abre la tirada siguiente.
+        /// </summary>
+        public static RouletteRound Tick(RouletteState state, Backpack bag, RouletteTuning tuning, float deltaTime, Func<int> draw)
         {
-            if (state.Spinning) return RouletteRefusal.Spinning;
-            int total = state.Total;
-            if (total <= 0) return RouletteRefusal.NoBets;
-            if (total > tuning.MaxTotalBet) return RouletteRefusal.OverLimit;
-            if (!bag.TakeCash(total)) return RouletteRefusal.NoCash;
-            state.staked.Clear();
-            foreach (var pair in state.bets) state.staked[pair.Key] = pair.Value;
-            state.Spinning = true;
-            state.Settled = false;
-            state.Elapsed = 0f;
-            state.Number = number;
-            state.Stake = total;
-            state.Payout = 0;
-            return RouletteRefusal.None;
-        }
-
-        /// <summary>Avanza la rueda; al terminar de girar paga y devuelve true (una sola vez).</summary>
-        public static bool Tick(RouletteState state, Backpack bag, RouletteTuning tuning, float deltaTime)
-        {
-            if (!state.Spinning) return false;
-            state.Elapsed += deltaTime;
-            if (state.Elapsed < tuning.SpinSeconds) return false;
+            state.Countdown -= deltaTime;
+            if (state.Countdown > 0f) return RouletteRound.None;
+            if (!state.Spinning)
+            {
+                state.Spinning = true;
+                state.Number = draw();
+                state.Stake = state.Total;
+                state.Payout = 0;
+                state.Countdown += tuning.SpinSeconds;
+                return RouletteRound.BetsClosed;
+            }
             state.Spinning = false;
             state.Settled = true;
-            state.Payout = Payout(state.staked, state.Number, tuning);
+            state.Round++;
+            state.Payout = Payout(state.bets, state.Number, tuning);
             bag.AddCash(state.Payout);
-            return true;
+            state.bets.Clear();
+            state.Countdown += tuning.BettingSeconds;
+            return RouletteRound.Paid;
         }
 
         public static int Payout(System.Collections.Generic.IReadOnlyDictionary<RouletteBet, int> bets, int number, RouletteTuning tuning)

@@ -15,10 +15,11 @@ namespace Litoral.Client.Parador
 {
     /// <summary>
     /// Demo grabada del Parador (H3.2, parte A). Con "-demo-parador &lt;carpeta&gt;" el jugador arranca en el Parador con plata
-    /// sucia y cuenta abierta: mira el lugar, entra al bar, le lava una parte a Cacho, guarda otra en el escondite, sale a la
+    /// sucia y cuenta abierta: mira el lugar, entra al bar, le guarda plata a Cacho en el escondite, sale a la
     /// ruta y viaja a la Ciudad; ahí entra por el Puente, vuelve a salir y elige el Parador. Cada frame se guarda como JPG.
-    /// Con "-demo-mercado &lt;carpeta&gt;" (parte B) va a la computadora, compra la mochila mediana y las ganzúas, mira la
-    /// mochila nueva y juega tres tiros en la ruleta (los números están elegidos para mostrar ganar, perder y el cartel).
+    /// Con "-demo-cacho &lt;carpeta&gt;" (o "-demo-mercado"; sesión 19) recorre el menú de Cacho (Mercado negro, Envíos en gris,
+    /// Escondite, Hablar), abre el mercado desde Cacho, compra la mochila mediana y ganzúas (que van a la mochila) y juega una
+    /// tirada de la ruleta: cuenta regresiva, no va más, paga y el tablero queda limpio (el número está elegido).
     /// </summary>
     public sealed class ParadorDemo : MonoBehaviour, ICharacterInputSource
     {
@@ -60,7 +61,7 @@ namespace Litoral.Client.Parador
             folder = CommandLine.Get("-demo-parador");
             if (folder == null)
             {
-                folder = CommandLine.Get("-demo-mercado");
+                folder = CommandLine.Get("-demo-mercado") ?? CommandLine.Get("-demo-cacho");
                 marketDemo = folder != null;
             }
             if (folder == null)
@@ -107,12 +108,7 @@ namespace Litoral.Client.Parador
             Walk("entrar al bar", P(45.2f, 32.2f));
             Walk("ir a la barra", parador.CachoPosition);
             Add("hablarle a Cacho", t => t >= 2.2f, (s, t) => Face(cacho));
-            Add("rueda: lavar", t => t >= 0.9f, (s, t) => Face(cacho), () => parador.Select(ParadorController.Window.Launder));
-            Add("abrir lavar (E)", t => t >= 1.2f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Launder));
-            Add("bajar el monto", t => t >= 1.4f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "menos"; parador.SetAmount(20000); });
-            Add("lavar", t => t >= 3.4f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "lavar"; parador.Launder(); });
-            Add("cerrar", t => t >= 0.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "cerrar"; parador.CloseWindow(); });
-            Add("rueda: escondite", t => t >= 1.0f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = null; parador.Select(ParadorController.Window.Stash); });
+            Add("rueda: escondite", t => t >= 1.0f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = null; parador.Select(ParadorController.CachoOption.Stash); });
             Add("abrir el escondite (E)", t => t >= 1.2f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Stash));
             Add("elegir cuánto", t => t >= 1.2f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "menos"; parador.SetAmount(15000); });
             Add("guardar", t => t >= 3.4f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "guardar"; parador.Deposit(); });
@@ -138,63 +134,69 @@ namespace Litoral.Client.Parador
             Add("llegar", t => t >= 3.0f, (s, t) => Face(P(48f, 32f)), () => yaw = character.State.FacingYaw);
         }
 
-        private const int MarketCash = 40000;
+        private const int MarketCash = 30000;
 
         /// <summary>Parte B: la computadora (mochila mediana y ganzúas) y la ruleta (ganar, perder y un pleno grande).</summary>
         private void BuildMarketSteps()
         {
-            Vector3 screen = P(55f, 44.3f) + Vector3.up;
+            Vector3 cacho = parador.CachoPosition + Vector3.forward * 2f;
             Vector3 wheelSpot = P(63.9f, 38.5f);
-            Add("mirar el bar", t => t >= 1.8f, (s, t) => Face(P(48f, 32f)));
+            void Choose(string name, ParadorController.CachoOption option, float seconds) =>
+                Add(name, t => t >= seconds, (s, t) => Face(cacho), () => parador.Select(option));
+
+            // 1. Cacho: Mercado negro · Envíos · Escondite · Hablar (sin lavar)
+            Add("mirar el bar", t => t >= 1.6f, (s, t) => Face(P(48f, 32f)));
             Walk("cruzar la playa", P(30f, 20f));
             Walk("frente a la puerta", P(45.2f, 22f));
             Walk("llegar a la galería", P(45.2f, 27.6f));
             Walk("entrar al bar", P(45.2f, 32.2f));
+            Walk("ir a la barra", parador.CachoPosition);
+            Choose("el menú de Cacho", ParadorController.CachoOption.Market, 2.2f);
+            Choose("rueda: Envíos (llega con el árbol)", ParadorController.CachoOption.Shipments, 2.2f);
+            Choose("rueda: Escondite", ParadorController.CachoOption.Stash, 1.2f);
+            Choose("rueda: Hablar", ParadorController.CachoOption.Talk, 1.2f);
+            Choose("rueda: Mercado negro", ParadorController.CachoOption.Market, 1.4f);
+            Add("abrir el mercado (E)", t => t >= 2.0f, (s, t) => Face(cacho), () => parador.Use(ParadorController.CachoOption.Market));
+
+            // 2. El mercado negro desde Cacho: mochila mediana y ganzúas (objeto de la mochila, de a 5 con Ctrl)
+            Add("elegir la mochila mediana", t => t >= 1.2f, (s, t) => Face(cacho), () => { market.Select(0); ParadorHud.Highlight = "comprar0"; });
+            Add("¿comprar?", t => t >= 2.0f, (s, t) => Face(cacho), () => market.Ask(MarketItem.MediumBag, quick: false));
+            Add("comprar", t => t >= 2.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "confirmar"; market.ConfirmBuy(); });
+            Add("elegir la ganzúa", t => t >= 1.6f, (s, t) => Face(cacho), () => { market.Select(2); ParadorHud.Highlight = "comprar2"; });
+            Add("una ganzúa", t => t >= 2.4f, (s, t) => Face(cacho), () => market.Ask(MarketItem.Lockpick, quick: false));
+            Add("comprar una", t => t >= 2.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "confirmar"; market.ConfirmBuy(); });
+            Add("cinco más, con Ctrl", t => t >= 3.4f, (s, t) => Face(cacho),
+                () => { ParadorHud.Highlight = "comprar2"; market.Ask(MarketItem.Lockpick, quick: true); });
+            Add("cerrar", t => t >= 0.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "cerrar"; market.Close(); });
+            Add("abrir la mochila: 6 ganzúas en una casilla", t => t >= 3.8f, (s, t) => Face(cacho),
+                () => { ParadorHud.Highlight = null; inventory.DemoBackpack(true); });
+            Add("cerrar la mochila", t => t >= 0.6f, (s, t) => Face(cacho), () => inventory.DemoBackpack(false));
+
+            // 3. La ruleta por tiradas: cuenta regresiva, no va más, paga y el tablero queda limpio
+            Walk("salir de la barra", P(45.2f, 32.2f));
             Walk("cruzar el salón", P(52.5f, 38f));
-            Walk("ir a la computadora", P(55f, 42.4f));
-            Add("mirar la computadora", t => t >= 1.8f, (s, t) => Face(screen));
-            Add("entrar (E)", t => t >= 2.2f, (s, t) => Face(screen), () => market.Open());
-            Add("elegir la mochila mediana", t => t >= 1.4f, (s, t) => Face(screen), () => { market.Select(0); ParadorHud.Highlight = "comprar0"; });
-            Add("¿comprar?", t => t >= 2.2f, (s, t) => Face(screen), () => market.Ask(MarketItem.MediumBag, quick: false));
-            Add("comprar", t => t >= 3.0f, (s, t) => Face(screen), () => { ParadorHud.Highlight = "confirmar"; market.ConfirmBuy(); });
-            Add("las ganzúas, con Ctrl", t => t >= 3.2f, (s, t) => Face(screen),
-                () => { market.Select(2); ParadorHud.Highlight = "comprar2"; market.Ask(MarketItem.Lockpicks, quick: true); });
-            Add("la pestaña Vehículos", t => t >= 2.6f, (s, t) => Face(screen),
-                () => { ParadorHud.Highlight = null; market.SetTab(MarketController.Tab.Vehicles); });
-            Add("cerrar", t => t >= 0.6f, (s, t) => Face(screen), () => { ParadorHud.Highlight = "cerrar"; market.Close(); });
-            Add("abrir la mochila", t => t >= 3.4f, (s, t) => Face(screen), () => { ParadorHud.Highlight = null; inventory.DemoBackpack(true); });
-            Add("cerrar la mochila", t => t >= 0.6f, (s, t) => Face(screen), () => inventory.DemoBackpack(false));
             Walk("hacia la timba", P(56.5f, 36.5f));
             Walk("frente a la puerta de la timba", P(57.2f, 33f));
             Walk("entrar a la timba", P(58.8f, 33f));
             Walk("rodear el truco", P(61f, 35.5f));
             Walk("a la mesa de ruleta", P(63f, 36.4f));
-            Add("mirar la mesa", t => t >= 1.6f, (s, t) => Face(wheelSpot));
-            Add("jugar (E)", t => t >= 1.6f, (s, t) => Face(wheelSpot), () => roulette.Open());
-            // Primer tiro: $ 1.000 al 14 y $ 5.000 a rojo; sale el 14
-            Add("ficha de $ 1.000", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => roulette.SetChip(1));
+            Add("mirar la mesa", t => t >= 1.2f, (s, t) => Face(wheelSpot));
+            Add("jugar (E)", t => t >= 1.2f, (s, t) => Face(wheelSpot), () => roulette.Open());
+            // Espera una tirada con tiempo para apostar (se ve la cuenta regresiva correr).
+            Add("esperar la tirada siguiente", t => (!roulette.Table.Spinning && roulette.SecondsLeft <= 16 && roulette.SecondsLeft >= 12 && t > 1.5f) || t > 60f,
+                (s, t) => Face(wheelSpot));
+            Add("ficha de $ 1.000", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { roulette.SetChip(1); roulette.ForceNext(14); });
             Add("al 14", t => t >= 1.2f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "n14"; roulette.Bet(RouletteBet.On(14)); });
-            Add("ficha de $ 5.000", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = null; roulette.SetChip(2); });
-            Add("a rojo", t => t >= 1.4f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "rojo"; roulette.Bet(new RouletteBet(RouletteBetKind.Red)); });
-            Add("girar", t => !roulette.Table.Spinning && t > 0.3f, (s, t) => Face(wheelSpot),
-                () => { ParadorHud.Highlight = "girar"; roulette.ForceNext(14); roulette.Spin(); });
-            Add("cobrar", t => t >= 3.4f, (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
-            // Segundo tiro: $ 5.000 a negro y $ 5.000 a par; sale el cero
-            Add("sacar todo", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "borrar"; roulette.ClearBets(); });
-            Add("a negro", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "negro"; roulette.Bet(new RouletteBet(RouletteBetKind.Black)); });
-            Add("a par", t => t >= 1.2f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "par"; roulette.Bet(new RouletteBet(RouletteBetKind.Even)); });
-            Add("girar otra vez", t => !roulette.Table.Spinning && t > 0.3f, (s, t) => Face(wheelSpot),
-                () => { ParadorHud.Highlight = "girar"; roulette.ForceNext(0); roulette.Spin(); });
-            Add("perder", t => t >= 3.0f, (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
-            // Tercero: $ 10.000 (el tope) a un pleno, el 7; sale el 7: cartel
-            Add("sacar todo", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "borrar"; roulette.ClearBets(); });
-            Add("al 7", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "n7"; roulette.Bet(RouletteBet.On(7)); });
-            Add("al 7 otra ficha", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => roulette.Bet(RouletteBet.On(7)));
-            Add("pasarse del tope", t => t >= 2.2f, (s, t) => Face(wheelSpot), () => roulette.Bet(RouletteBet.On(8)));
-            Add("girar el pleno", t => !roulette.Table.Spinning && t > 0.3f, (s, t) => Face(wheelSpot),
-                () => { ParadorHud.Highlight = "girar"; roulette.ForceNext(7); roulette.Spin(); });
-            Add("premio grande", t => t >= 4.5f, (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
-            Add("cerrar", t => t >= 1.5f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = null; roulette.Close(); });
+            Add("ficha de $ 5.000", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = null; roulette.SetChip(2); });
+            Add("a rojo", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "rojo"; roulette.Bet(new RouletteBet(RouletteBetKind.Red)); });
+            Add("a rojo otra (sin tope)", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => roulette.Bet(new RouletteBet(RouletteBetKind.Red)));
+            Add("a rojo, otra más", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => roulette.Bet(new RouletteBet(RouletteBetKind.Red)));
+            Add("esperar el no va más", t => roulette.Table.Spinning || t > 30f, (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
+            Add("intentar apostar girando", t => t >= 1.6f, (s, t) => Face(wheelSpot), () => roulette.Bet(RouletteBet.On(3)));
+            Add("gira y paga", t => !roulette.Table.Spinning || t > 10f, (s, t) => Face(wheelSpot));
+            Add("tablero limpio, otra tirada", t => t >= 4.5f, (s, t) => Face(wheelSpot));
+            Add("cerrar", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "cerrar"; roulette.Close(); });
+            Add("final", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
         }
 
         private void Walk(string name, Vector3 target) =>

@@ -65,12 +65,12 @@ namespace Litoral.Client.Heists
         [Tooltip("m/s: más rápido que esto cancela la acción")] public float CancelSpeed;
         [Tooltip("s")] public float PanelTamperSeconds;
         [Tooltip("s")] public float PanelSmashSeconds;
-        [Tooltip("s")] public float DoorForceSeconds;
-        [Tooltip("s")] public float DoorPickSeconds;
+        [Tooltip("s: romper la puerta de servicio")] public float DoorForceSeconds;
+        [Tooltip("s: abrirla con ganzúa")] public float DoorPickSeconds;
         [Tooltip("s")] public float DoorOpenSeconds;
-        [Tooltip("s")] public float RegisterSeconds;
+        [Tooltip("s: romper la caja registradora")] public float RegisterSeconds;
+        [Tooltip("s: abrirla con ganzúa")] public float RegisterPickSeconds;
         [Tooltip("s")] public float CaseSmashSeconds;
-        [Tooltip("s")] public float CasePickSeconds;
         [Tooltip("s")] public float CabinetSeconds;
         [Tooltip("s por objeto al pasarlo de un mueble a la mochila")] public float TakeItemSeconds;
         [Tooltip("s por cosa al revelar lo que hay en un mueble recién abierto")] public float RevealItemSeconds;
@@ -117,8 +117,8 @@ namespace Litoral.Client.Heists
             DoorPickSeconds = DoorPickSeconds,
             DoorOpenSeconds = DoorOpenSeconds,
             RegisterSeconds = RegisterSeconds,
+            RegisterPickSeconds = RegisterPickSeconds,
             CaseSmashSeconds = CaseSmashSeconds,
-            CasePickSeconds = CasePickSeconds,
             CabinetSeconds = CabinetSeconds,
             TakeItemSeconds = TakeItemSeconds,
             RevealItemSeconds = RevealItemSeconds,

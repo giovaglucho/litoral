@@ -10,5 +10,7 @@ namespace Litoral.Simulation.Parador
         Owned,
         /// <summary>Ya tenés una mochila igual o más grande.</summary>
         Smaller,
+        /// <summary>No entra en la mochila (lo que se compra como objeto va ahí).</summary>
+        NoRoom,
     }
 }

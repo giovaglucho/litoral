@@ -41,8 +41,8 @@ namespace Litoral.Simulation.Tests
                 DoorPickSeconds = 4f,
                 DoorOpenSeconds = 0.5f,
                 RegisterSeconds = 2f,
+                RegisterPickSeconds = 2f,
                 CaseSmashSeconds = 0.5f,
-                CasePickSeconds = 3f,
                 CabinetSeconds = 2f,
                 SafeKeySeconds = 2f,
                 AskKeySeconds = 1f,
@@ -232,8 +232,12 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(PoliceState.Dispatched, state.Police);
         }
 
+        /// <summary>Pone ganzúas en la mochila (objeto de una casilla que se apila).</summary>
+        private void GiveLockpicks(int count) =>
+            bag.Grid.Add(new LootItem(LootItem.LockpickName, 50, 1, 1, ItemRarity.Common, 20), count);
+
         [Test]
-        public void ServiceDoor_ForcingTripsTheAlarm_PickingIsSilent()
+        public void ServiceDoor_ForcingTripsTheAlarm_PickingIsSilentAndSpendsALockpick()
         {
             StandAt(layout.ServiceDoorOutside);
             Run(1.2f, option: 0);
@@ -244,14 +248,60 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(PoliceState.Dispatched, state.Police);
 
             SetUp();
+            GiveLockpicks(2);
             StandAt(layout.ServiceDoorOutside);
-            Run(4.2f, option: 1);
+            bool used = Run(4.2f, option: 1, watch: HeistEvent.LockpickUsed);
+            Assert.IsTrue(used);
             Assert.AreEqual(DoorState.Open, state.ServiceDoor);
             Assert.AreEqual(AlarmState.Armed, state.Alarm);
+            Assert.AreEqual(1, bag.Grid.CountOf(LootItem.LockpickName), "se gasta una");
         }
 
         [Test]
-        public void DisplayCase_SmashingTripsTheAlarm_PickingDoesNot()
+        public void WithoutALockpick_OnlyBreaking()
+        {
+            StandAt(layout.ServiceDoorOutside);
+            Run(0.2f);
+            Assert.AreEqual(HeistAction.PickDoor, state.Menu.Options[1].Action);
+            Assert.AreEqual(BlockReason.NeedsLockpick, state.Menu.Options[1].Blocked);
+            Run(4.2f, option: 1);
+            Assert.AreEqual(DoorState.Locked, state.ServiceDoor);
+
+            StandAt(layout.Fixtures[0].Position);
+            Run(0.2f);
+            Assert.AreEqual(BlockReason.NeedsLockpick, state.Menu.Options[1].Blocked);
+            GiveLockpicks(1);
+            Run(0.2f);
+            Assert.IsTrue(state.Menu.Options[1].Enabled);
+        }
+
+        [Test]
+        public void Register_BreakingTripsTheAlarm_PickingIsSilentAndSpendsTheLastLockpick()
+        {
+            layout.Customers.Clear();
+            state = new HeistState(layout);
+            StandAt(layout.Fixtures[0].Position);
+            AimAt(layout.Employees[0].Position);
+            Run(2.2f, option: 0);
+            Assert.IsTrue(state.Fixtures[0].Opened);
+            Assert.AreEqual(AlarmState.Countdown, state.Alarm);
+
+            SetUp();
+            layout.Customers.Clear();
+            state = new HeistState(layout);
+            GiveLockpicks(1);
+            StandAt(layout.Fixtures[0].Position);
+            AimAt(layout.Employees[0].Position);
+            Assert.AreEqual(2f, tuning.Duration(HeistAction.PickRegister), 1e-4f, "con ganzúa tarda lo mismo que romper");
+            Run(2.2f, option: 1);
+            Assert.IsTrue(state.Fixtures[0].Opened);
+            Assert.AreEqual(AlarmState.Armed, state.Alarm);
+            Assert.AreEqual(0, bag.Grid.CountOf(LootItem.LockpickName));
+            Assert.IsTrue(bag.Grid.IsEmpty, "la casilla vacía desaparece");
+        }
+
+        [Test]
+        public void DisplayCase_OnlySmashing_WhichTripsTheAlarm()
         {
             layout.Customers.Clear();
             state = new HeistState(layout);
@@ -265,14 +315,11 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(1, state.BrowsingFixture, "la grilla del mueble se abre sola");
 
             SetUp();
-            layout.Customers.Clear();
-            state = new HeistState(layout);
+            GiveLockpicks(3);
             StandAt(layout.Fixtures[1].Position);
-            AimAt(layout.Employees[0].Position);
-            Run(3.2f, option: 1);
-            Assert.AreEqual(AlarmState.Armed, state.Alarm);
-            Assert.IsFalse(state.Fixtures[1].Smashed);
-            Assert.AreEqual(500, state.Fixtures[1].Contents.TotalValue);
+            Run(0.2f);
+            Assert.AreEqual(1, state.Menu.Options.Count, "la vitrina no tiene ganzúa, como en el género");
+            Assert.AreEqual(HeistAction.SmashCase, state.Menu.Options[0].Action);
         }
 
         [Test]
@@ -399,7 +446,7 @@ namespace Litoral.Simulation.Tests
             state = new HeistState(layout);
             StandAt(layout.Fixtures[1].Position);
             AimAt(layout.Employees[0].Position);
-            Run(3.2f, option: 1);
+            Run(0.7f, option: 0);
             GridInventory contents = state.Fixtures[1].Contents;
             var items = new System.Collections.Generic.List<GridItem>(contents.Items);
             foreach (GridItem item in items)
@@ -430,7 +477,7 @@ namespace Litoral.Simulation.Tests
             state = new HeistState(layout);
             StandAt(layout.Fixtures[1].Position);
             AimAt(layout.Employees[0].Position);
-            Run(3.2f, option: 1);
+            Run(0.7f, option: 0);
             GridInventory contents = state.Fixtures[1].Contents;
             Assert.AreEqual(2, contents.Count);
             Assert.AreEqual(1, state.BrowsingFixture);

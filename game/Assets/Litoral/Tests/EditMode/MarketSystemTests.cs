@@ -1,4 +1,3 @@
-using Litoral.Simulation.Heists;
 using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Parador;
 using NUnit.Framework;
@@ -9,7 +8,6 @@ namespace Litoral.Simulation.Tests
     {
         private MarketTuning tuning;
         private Backpack bag;
-        private Loadout loadout;
 
         [SetUp]
         public void SetUp()
@@ -18,10 +16,9 @@ namespace Litoral.Simulation.Tests
             {
                 MediumBagWidth = 6, MediumBagHeight = 4, MediumBagPrice = 5000,
                 BigBagWidth = 7, BigBagHeight = 5, BigBagPrice = 15000,
-                LockpicksPrice = 2500, LockpicksTimeFactor = 0.7f,
+                LockpickPrice = 100, LockpickValue = 50, LockpickStack = 20, LockpickBulk = 5,
             };
             bag = new Backpack(5, 3);
-            loadout = new Loadout();
         }
 
         [Test]
@@ -30,7 +27,7 @@ namespace Litoral.Simulation.Tests
             bag.AddCash(8000);
             GridItem laptop = bag.Grid.TryPlace(new LootItem("Notebook", 900, 3, 2), 2, 1, false);
             Assert.IsNotNull(laptop);
-            Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.MediumBag, bag, loadout, tuning));
+            Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.MediumBag, bag, tuning));
             Assert.AreEqual(3000, bag.Cash);
             Assert.AreEqual(6, bag.Grid.Width);
             Assert.AreEqual(4, bag.Grid.Height);
@@ -42,7 +39,7 @@ namespace Litoral.Simulation.Tests
         public void SinEfectivoNoSeCompraYNoCambiaNada()
         {
             bag.AddCash(4999);
-            Assert.AreEqual(MarketRefusal.NoCash, MarketSystem.Buy(MarketItem.MediumBag, bag, loadout, tuning));
+            Assert.AreEqual(MarketRefusal.NoCash, MarketSystem.Buy(MarketItem.MediumBag, bag, tuning));
             Assert.AreEqual(4999, bag.Cash);
             Assert.AreEqual(5, bag.Grid.Width);
         }
@@ -51,9 +48,9 @@ namespace Litoral.Simulation.Tests
         public void ConElBolsoGrandeLaMedianaYaNoSeVende()
         {
             bag.AddCash(40000);
-            Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.BigBag, bag, loadout, tuning));
-            Assert.AreEqual(MarketRefusal.Owned, MarketSystem.CanBuy(MarketItem.BigBag, bag, loadout, tuning));
-            Assert.AreEqual(MarketRefusal.Smaller, MarketSystem.CanBuy(MarketItem.MediumBag, bag, loadout, tuning));
+            Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.BigBag, bag, tuning));
+            Assert.AreEqual(MarketRefusal.Owned, MarketSystem.CanBuy(MarketItem.BigBag, bag, tuning));
+            Assert.AreEqual(MarketRefusal.Smaller, MarketSystem.CanBuy(MarketItem.MediumBag, bag, tuning));
             Assert.AreEqual(25000, bag.Cash);
         }
 
@@ -61,7 +58,7 @@ namespace Litoral.Simulation.Tests
         public void LaMochilaCompradaSigueDespuesDeCaerPreso()
         {
             bag.AddCash(5000);
-            MarketSystem.Buy(MarketItem.MediumBag, bag, loadout, tuning);
+            MarketSystem.Buy(MarketItem.MediumBag, bag, tuning);
             bag.Grid.TryAutoPlace(new LootItem("Celular", 100, 1, 2));
             bag.Clear();
             Assert.IsTrue(bag.Grid.IsEmpty);
@@ -69,20 +66,38 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
-        public void LasGanzuasSeCompranUnaVezYAcortanLasGanzuasDelGolpe()
+        public void LaGanzuaEsUnObjetoDeLaMochilaQueSeApila()
         {
-            bag.AddCash(6000);
-            Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.Lockpicks, bag, loadout, tuning));
-            Assert.IsTrue(loadout.Lockpicks);
-            Assert.AreEqual(MarketRefusal.Owned, MarketSystem.Buy(MarketItem.Lockpicks, bag, loadout, tuning));
-            Assert.AreEqual(3500, bag.Cash);
+            bag.AddCash(1000);
+            Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.Lockpick, bag, tuning));
+            Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.Lockpick, bag, tuning, 5));
+            Assert.AreEqual(400, bag.Cash);
+            Assert.AreEqual(6, bag.Grid.CountOf(LootItem.LockpickName));
+            Assert.AreEqual(1, bag.Grid.Count, "una sola casilla con 6");
+            Assert.AreEqual(6, bag.Grid.Items[0].Count);
+            Assert.AreEqual(300, bag.Grid.TotalValue, "el reducidor paga $ 50 cada una");
+            Assert.IsFalse(MarketSystem.Owns(MarketItem.Lockpick, bag, tuning));
+            Assert.AreEqual(MarketRefusal.NoCash, MarketSystem.CanBuy(MarketItem.Lockpick, bag, tuning, 5));
+            Assert.AreEqual(4, MarketSystem.Affordable(bag, tuning, 5));
+        }
 
-            var heist = new HeistTuning { DoorPickSeconds = 10f, CasePickSeconds = 5f, DoorForceSeconds = 2f };
-            Assert.AreEqual(10f, heist.Duration(HeistAction.PickDoor), 0.001f);
-            heist.PickTimeFactor = tuning.LockpicksTimeFactor;
-            Assert.AreEqual(7f, heist.Duration(HeistAction.PickDoor), 0.001f);
-            Assert.AreEqual(3.5f, heist.Duration(HeistAction.PickCase), 0.001f);
-            Assert.AreEqual(2f, heist.Duration(HeistAction.ForceDoor), 0.001f);
+        [Test]
+        public void SiLaMochilaEstaLlenaNoSeCompranGanzuas()
+        {
+            bag.AddCash(100000);
+            for (int i = 0; i < 15; i++) bag.Grid.TryAutoPlace(new LootItem("Celular " + i, 100));
+            Assert.AreEqual(MarketRefusal.NoRoom, MarketSystem.Buy(MarketItem.Lockpick, bag, tuning));
+            Assert.AreEqual(0, MarketSystem.Affordable(bag, tuning, 5));
+            Assert.AreEqual(100000, bag.Cash);
+        }
+
+        [Test]
+        public void LasGanzuasSePierdenConLaMochilaAlCaerPreso()
+        {
+            bag.AddCash(500);
+            MarketSystem.Buy(MarketItem.Lockpick, bag, tuning, 5);
+            bag.Clear();
+            Assert.AreEqual(0, bag.Grid.CountOf(LootItem.LockpickName));
         }
     }
 }

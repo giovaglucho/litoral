@@ -74,6 +74,12 @@ namespace Litoral.Simulation.Custody
             custody.Events.Add(CustodyEvent.Revived);
         }
 
+        /// <summary>
+        /// Si conserva el equipo al caer preso (GDD §6): solo con las manos arriba, de pie o rendido desde el piso. Atrapado
+        /// corriendo, esposado en el piso sin rendirse o caído, pierde todo, equipo incluido. Se pregunta antes de <see cref="Cuff"/>.
+        /// </summary>
+        public static bool KeepsEquipment(RobberCustody custody) => custody.Status == CustodyStatus.Surrendered;
+
         /// <summary>Lo esposaron. Devuelve el motivo para el parte (según cómo estaba).</summary>
         public static ArrestReason Cuff(RobberCustody custody, ArrestReport report)
         {

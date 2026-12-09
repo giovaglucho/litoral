@@ -640,7 +640,7 @@ namespace Litoral.Client.Interface
                 name = cash ? "Cacho" : "la ruta";
                 return true;
             }
-            if (heist != null && heist.Bag != null && !heist.Bag.Grid.IsEmpty && fence != null && fence.State != null && !NearShop())
+            if (heist != null && heist.Bag != null && heist.Bag.Grid.HasLoot && fence != null && fence.State != null && !NearShop())
             {
                 target = fence.VanPosition;
                 name = "reducidor";
@@ -779,7 +779,7 @@ namespace Litoral.Client.Interface
         {
             if (InParador)
                 return heist != null && heist.Bag != null && heist.Bag.Cash > 0
-                    ? "Lavá o guardá la plata con Cacho (C). Equipo en la computadora (M); ruleta en la timba (R). Para volver, el arco."
+                    ? "Guardá la plata con Cacho (C) o comprá equipo en el mercado negro (C o M); ruleta en la timba (R). Para volver, el arco."
                     : "Para volver a la Ciudad, salí a la ruta por el arco y elegí La Ciudad.";
             if (!monitor.InCity) return parador != null && parador.OfferTravel
                 ? "Cruzá el Puente para entrar a la Ciudad, o tocá 1 para ir al Parador."
@@ -795,10 +795,10 @@ namespace Litoral.Client.Interface
                     : "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor.";
             bool robber = roles.Role != null && roles.Role.IsRobber;
             HeistState state = heist != null ? heist.State : null;
-            if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || heist.Bag.Grid.IsEmpty))
+            if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || !heist.Bag.Grid.HasLoot))
                 return state.Police == PoliceState.None ? "Vaciá lo que puedas y salí antes de que llegue la policía." : "Salí y alejate del local.";
-            if (heist != null && !heist.Bag.IsEmpty)
-                return heist.Bag.Grid.IsEmpty ? "Ya tenés la plata: seguí robando o volvé al Cordón." : "Vendele lo robado al reducidor (seguí el rumbo).";
+            if (heist != null && (heist.Bag.Cash > 0 || heist.Bag.Grid.HasLoot))
+                return !heist.Bag.Grid.HasLoot ? "Ya tenés la plata: seguí robando o volvé al Cordón." : "Vendele lo robado al reducidor (seguí el rumbo).";
             if (!robber) return "Ponete el pasamontañas (mantené P) para poder robar.";
             if (state != null && state.Outcome == HeistOutcome.InProgress) return "Robá el kiosco de la peatonal (seguí el rumbo).";
             if (state != null) return $"El kiosco está cerrado: vuelve a abrir en {Clock(Mathf.Max(0f, state.ReopenTimer))}.";

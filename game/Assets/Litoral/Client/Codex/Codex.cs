@@ -157,7 +157,8 @@ namespace Litoral.Client.Codex
                 "Las patrullas caminan las calles. Si te ven con el pasamontañas, te persiguen y piden refuerzos. Agachado " +
                 "te ven desde menos lejos.");
             Tip("rendirse", "Rendirse", "rendirse",
-                "Mantené X para levantar las manos. Así no te lastiman; si te esposan perdés lo que llevás encima.");
+                "Mantené X para levantar las manos. Así no te lastiman; si te esposan perdés lo que llevás en la mochila pero " +
+                "conservás el equipo (la mochila comprada). Si te agarran sin rendirte, perdés todo, equipo incluido.");
             Tip("banco", "El banco", "banco",
                 "Como vecino, en la ventanilla del Banco Ribereño: E, confirmás con E y pagás $ 5.000. La cuenta arranca en " +
                 "$ 0 y se carga lavando la plata sucia; el cajero te da efectivo de la cuenta.");

@@ -46,8 +46,8 @@ namespace Litoral.Client.Heists
                 case HeistAction.SmashCase:
                 case HeistAction.SmashPanel:
                     return ActionPoseKind.Strike;
-                case HeistAction.OpenRegister:
-                case HeistAction.PickCase:
+                case HeistAction.BreakRegister:
+                case HeistAction.PickRegister:
                 case HeistAction.SearchCabinet:
                 case HeistAction.OpenDoor:
                     return ActionPoseKind.Handle;

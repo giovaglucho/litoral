@@ -39,5 +39,9 @@ namespace Litoral.Simulation.Heists
         ItemRevealed,
         /// <summary>Pasó efectivo del mueble a la mochila (se suma a la plata encima).</summary>
         CashTaken,
+        /// <summary>Se rompió la caja registradora (ruido: dispara la alarma).</summary>
+        RegisterBroken,
+        /// <summary>Se gastó una ganzúa (puerta o caja abierta sin romper).</summary>
+        LockpickUsed,
     }
 }

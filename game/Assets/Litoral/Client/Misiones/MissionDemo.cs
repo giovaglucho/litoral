@@ -25,7 +25,7 @@ namespace Litoral.Client.Missions
     /// Cacho, sale por la ruta a la Ciudad y entra por el Puente; un corte lo deja frente al kiosco, donde se pone el
     /// pasamontañas, abre una vitrina en silencio y pasa dos celulares y unos auriculares a la mochila; camina hasta el furgón,
     /// le vende al reducidor y junta la plata; otro corte lo deja en el Puente, sale de la Ciudad y elige el Parador.
-    /// Allá se completa la misión y le lava la plata a Cacho. Los cortes se ven en pantalla. Cada frame se guarda como JPG.
+    /// Allá se completa la misión y le guarda la plata a Cacho en el escondite. Los cortes se ven en pantalla. Cada frame se guarda como JPG.
     /// </summary>
     public sealed class MissionDemo : MonoBehaviour, ICharacterInputSource
     {
@@ -199,9 +199,9 @@ namespace Litoral.Client.Missions
             Add("hablar (E)", (s, t) => t >= 5.0f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Talk));
             Add("dale", (s, t) => t >= 0.5f, (s, t) => Face(cacho), () => ParadorHud.Highlight = "dale");
             Add("cerrar", (s, t) => t >= 0.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = null; parador.CloseWindow(); });
-            Add("rueda: lavar", (s, t) => t >= 0.9f, (s, t) => Face(cacho), () => parador.Select(ParadorController.Window.Launder));
-            Add("abrir lavar (E)", (s, t) => t >= 1.2f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Launder));
-            Add("lavar todo", (s, t) => t >= 3.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "lavar"; parador.Launder(); });
+            Add("rueda: escondite", (s, t) => t >= 0.9f, (s, t) => Face(cacho), () => parador.Select(ParadorController.CachoOption.Stash));
+            Add("abrir el escondite (E)", (s, t) => t >= 1.2f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Stash));
+            Add("guardar todo", (s, t) => t >= 3.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "guardar"; parador.SetAmount(parador.MaxAmount); parador.Deposit(); });
             Add("cerrar", (s, t) => t >= 0.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "cerrar"; parador.CloseWindow(); });
             Add("final", (s, t) => t >= 2.5f, (s, t) => Face(cacho), () => ParadorHud.Highlight = null);
         }

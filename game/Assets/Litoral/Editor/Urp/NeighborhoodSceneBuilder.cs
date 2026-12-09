@@ -238,7 +238,7 @@ namespace Litoral.Editor.Urp
                 ("hud", paradorHud));
             // H3.2 parte B: la computadora con el mercado negro y la ruleta de la timba
             var market = new GameObject("Mercado negro (computadora)").AddComponent<MarketController>();
-            Wire(market, ("parador", parador), ("player", character), ("keyboard", keyboard), ("heist", heist),
+            Wire(market, ("parador", parador), ("player", character), ("keyboard", keyboard),
                 ("computer", paradorParts.Computer));
             var roulette = new GameObject("Ruleta (reglas)").AddComponent<RouletteController>();
             Wire(roulette, ("runner", runner), ("parador", parador), ("player", character), ("keyboard", keyboard),
