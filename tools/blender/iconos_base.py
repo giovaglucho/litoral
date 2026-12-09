@@ -672,7 +672,7 @@ def pictograma(nombre, trazos, n=512):
     """Imagen en memoria con un dibujo de trazos, en coordenadas 0..1 (v para arriba). Trazos:
     ('l', x0, y0, x1, y1, ancho) línea · ('p', puntos, ancho) poligonal · ('c', cx, cy, r, ancho) círculo ·
     ('C', cx, cy, r) disco · ('R', x0, y0, x1, y1, ancho) rectángulo · ('F', x0, y0, x1, y1) rectángulo lleno ·
-    ('e', cx, cy, rx, ry, giro) elipse llena · ('-', trazo) borra lo que cubre el trazo."""
+    ('e', cx, cy, rx, ry, giro) elipse llena · ('P', puntos) polígono lleno · ('-', trazo) borra lo que cubre."""
     u = (np.arange(n) + 0.5) / n
     U, V = np.meshgrid(u, u)
     paso = 1.0 / n
@@ -692,6 +692,16 @@ def pictograma(nombre, trazos, n=512):
             return np.abs(_rect(U, V, *t[1:5])) - t[5] / 2
         if k == "F":
             return _rect(U, V, *t[1:5])
+        if k == "P":  # polígono lleno: distancia con signo (negativa adentro)
+            pts = t[1]
+            d = np.min([_segmento(U, V, *a, *b) for a, b in zip(pts, pts[1:] + pts[:1])], axis=0)
+            adentro = np.zeros(U.shape, dtype=bool)
+            for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+                if ay == by:
+                    continue
+                cruza = ((V >= ay) != (V >= by)) & (U < (bx - ax) * (V - ay) / (by - ay) + ax)
+                adentro ^= cruza
+            return np.where(adentro, -d, d)
         if k == "e":
             a = math.radians(t[5])
             x, y = U - t[1], V - t[2]
@@ -786,9 +796,9 @@ def caja_envio(col, trazos, letra=None, franja=None, nombre="Dibujo"):
     caja(col, "Renglon", (-0.5048, -0.26, -0.315), (0.001, 0.22, 0.015), tinta("Barra", (0.02, 0.02, 0.02)))
 
 
-def foto(col, nombre, capas, lugar, giro, ancho=0.62, alto=0.46):
+def foto(col, nombre, capas, lugar, giro, ancho=0.62, alto=0.46, borde=(0.9, 0.89, 0.85)):
     """Foto impresa con borde blanco. 'capas': color de fondo y después (trazos, color) que se pintan encima."""
-    partes = [caja(col, nombre + "Borde", (0, 0, 0), (ancho, alto, 0.004), papel(nombre + "Papel", (0.9, 0.89, 0.85)))]
+    partes = [caja(col, nombre + "Borde", (0, 0, 0), (ancho, alto, 0.004), papel(nombre + "Papel", borde))]
     a, h = ancho - 0.05, alto - 0.05
     partes.append(caja(col, nombre + "Fondo", (0, 0.004, 0.0025), (a, h - 0.008, 0.001), mate(nombre + "Fondo", capas[0], 0.4)))
     for k, (trazos, color) in enumerate(capas[1:]):
@@ -797,7 +807,9 @@ def foto(col, nombre, capas, lugar, giro, ancho=0.62, alto=0.46):
                  calco(f"{nombre}Capa{k}", img, color, a, h - 0.008, "XY", gastado=0.0, lavado=0.0))
         partes.append(c)
     for p_ in partes:
-        p_.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.6
+        bsdf = p_.data.materials[0].node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Coat Weight"].default_value = 0.0
+        bsdf.inputs["Specular IOR Level"].default_value = 0.08  # papel fotográfico mate: sin brillo que lo lave
     return grupo(col, nombre, partes, lugar, giro)
 
 

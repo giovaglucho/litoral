@@ -580,3 +580,7 @@ for _id, _f in _ARMAS.items():
     for _mk, _suf in ((1, ""), (2, "_ii"), (3, "_iii")):
         OBJETOS[_id + _suf] = ((lambda f, k: (lambda c: f(c, k)))(_f, _mk),) + _VISTA
 OBJETOS["pistola_bigua"] = (pistola, (0, 0, -6), 18, 16)
+# Solo las versiones que existen en el árbol (la pistola, el revólver y la Yacaré no tienen III)
+from iconos_catalogo import ICONOS  # noqa: E402
+_EN_ARBOL = {i[0] for i in ICONOS}
+OBJETOS = {k: v for k, v in OBJETOS.items() if k in _EN_ARBOL}
