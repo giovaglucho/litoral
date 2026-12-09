@@ -99,8 +99,15 @@ namespace Litoral.Client.Fencing
             OpenOverride = false;
             State.PriceFactor = fame.PriceFactor;
             FenceSystem.Tick(State, player.State, CanSell, input, heist.Bag, tuning, places, deltaTime);
-            foreach (FenceEvent e in State.Events) OnEvent(e);
+            foreach (FenceEvent e in State.Events)
+            {
+                OnEvent(e);
+                Happened?.Invoke(e);
+            }
         }
+
+        /// <summary>Lo que pasó en el tick (para la misión guiada).</summary>
+        public event System.Action<FenceEvent> Happened;
 
         private void OnEvent(FenceEvent e)
         {
@@ -127,7 +134,13 @@ namespace Litoral.Client.Fencing
         }
 
         /// <summary>Vende lo ofrecido (botón "Vender" de la ventana).</summary>
-        public void Sell() => FenceSystem.Sell(State, tuning);
+        public void Sell()
+        {
+            // Se vende desde la ventana, fuera del tick: el aviso se da acá (el tick siguiente limpia los eventos sin leerlos).
+            if (FenceSystem.Sell(State, tuning) <= 0) return;
+            OnEvent(FenceEvent.Sold);
+            Happened?.Invoke(FenceEvent.Sold);
+        }
 
         /// <summary>Cierra la ventana de venta: lo que no se vendió vuelve a la mochila.</summary>
         public void CloseTrade() => FenceSystem.CloseTrade(State, heist.Bag);

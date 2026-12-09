@@ -14,6 +14,9 @@ namespace Litoral.Client.Options
     {
         private enum Page { Main, Options, Controls }
 
+        [Tooltip("La misión guiada (se saltea o se empieza de nuevo desde Opciones)")]
+        [SerializeField] private Litoral.Client.Missions.MissionController mission;
+
         private Page page;
         private bool dragging;
 
@@ -116,7 +119,8 @@ namespace Litoral.Client.Options
 
         private void DrawOptions()
         {
-            var rect = new Rect((HudKit.W - 560f) / 2f, HudKit.H / 2f - 280f, 560f, 530f);
+            float extra = mission != null ? 78f : 0f;
+            var rect = new Rect((HudKit.W - 560f) / 2f, HudKit.H / 2f - 280f - extra / 2f, 560f, 530f + extra);
             HudKit.Panel(rect, HudKit.InkSolid, 14);
             HudKit.Label(new Rect(rect.x + 30f, rect.y + 24f, 400f, 30f), "OPCIONES", HudKit.Text(24, true), HudKit.Cream);
             HudKit.Label(new Rect(rect.x + 30f, rect.y + 56f, 480f, 18f), "Se guardan en esta PC", HudKit.Text(12, false, true), HudKit.CreamDim);
@@ -146,6 +150,19 @@ namespace Litoral.Client.Options
             y += 24f;
             if (Toggle(new Rect(x, y, width, 46f), "Herramientas de prueba", GameOptions.TestTools ? "Doble clic en el mapa (M) te lleva ahí · V vuela" : "Apagado: se juega normal", GameOptions.TestTools))
                 GameOptions.TestTools = !GameOptions.TestTools;
+            y += 66f;
+
+            if (mission != null)
+            {
+                Section(new Rect(x, y, width, 16f), "MISIÓN GUIADA");
+                y += 24f;
+                bool on = mission.Active;
+                if (Toggle(new Rect(x, y, width, 46f), "Vida nueva", on ? $"En curso, paso {mission.State.Step + 1} de {mission.StepCount} · apagala para saltearla" : "Apagada: prendela para empezarla de nuevo", on))
+                {
+                    if (on) mission.Skip();
+                    else mission.Restart();
+                }
+            }
 
             if (Button(new Rect(rect.x + rect.width - 170f, rect.yMax + 14f, 170f, 40f), "Volver", true)) page = Page.Main;
         }

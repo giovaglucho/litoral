@@ -18,6 +18,7 @@ using UnityEditor.SceneManagement;
 using Litoral.Client.Interface;
 using Litoral.Client.Map;
 using Litoral.Client.Options;
+using Litoral.Client.Missions;
 using Litoral.Client.Parador;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -248,8 +249,18 @@ namespace Litoral.Editor.Urp
             var rouletteHud = new GameObject("Pantalla de la ruleta").AddComponent<RouletteHud>();
             Wire(rouletteHud, ("roulette", roulette), ("parador", parador), ("wheel", paradorParts.Wheel));
             Wire(paradorDemo, ("market", market), ("roulette", roulette), ("inventory", inventory));
+            // H3.2 parte C: la primera misión guiada, "Vida nueva"
+            var mission = new GameObject("Mision guiada (Vida nueva)").AddComponent<MissionController>();
+            Wire(mission, ("runner", runner), ("parador", parador), ("monitor", monitor), ("roles", roles), ("heist", heist),
+                ("fence", fence));
+            Wire(parador, ("mission", mission));
+            var missionDemo = new GameObject("Demo de la mision").AddComponent<MissionDemo>();
+            Wire(missionDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("parador", parador), ("bank", bank),
+                ("roles", roles), ("heist", heist), ("site", kiosk.Site), ("monitor", monitor), ("inventory", inventory), ("fence", fence),
+                ("mission", mission));
 
             var gameMenu = new GameObject("Menu de Esc").AddComponent<GameMenu>();
+            Wire(gameMenu, ("mission", mission));
             // GDD 3.0: mapa grande (M) con lugares, capas, fichas y GPS
             var bigMap = new GameObject("Mapa grande").AddComponent<BigMap>();
             Wire(bigMap, ("player", character), ("keyboard", keyboard), ("neighborhood", neighborhood.transform), ("heist", heist),
@@ -279,7 +290,7 @@ namespace Litoral.Editor.Urp
             var gameHud = new GameObject("Pantalla de juego").AddComponent<GameHud>();
             Wire(gameHud, ("screen", hud), ("monitor", monitor), ("roles", roles), ("player", character), ("heist", heist),
                 ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("bank", bank), ("trash", trash), ("streets", policeSettings),
-                ("parador", parador));
+                ("parador", parador), ("mission", mission));
             // GDD 3.0: códex (K) con efectos y consejos
             var codex = new GameObject("Codex").AddComponent<Litoral.Client.Codex.Codex>();
             Wire(codex, ("keyboard", keyboard), ("roles", roles), ("monitor", monitor), ("fame", fame), ("heist", heist),

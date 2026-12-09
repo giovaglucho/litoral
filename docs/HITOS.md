@@ -34,7 +34,7 @@ Criterio de éxito: el supervisor quiere robar "una vez más". ✅ **H2 cerrado 
 
 ## H3 — Plata sucia y plata limpia
 1. Banco Ribereño: cuenta solo como vecino. ✅ aprobado parcialmente (2026-12-07); quedan observaciones generales para la pausa de mejora. *(3.0)* Corregir: costo de apertura en vez de depósito mínimo; la cuenta se carga solo lavando.
-2. **El Parador** (refugio en el Cordón): zona segura, escondite chico solo de plata, mercado negro en una computadora (pestañas Equipo · Vehículos · Construcción), el dueño lava por comisión, ruleta, puerta del **trueque**, playa de autos. *(3.0)* **Primera misión guiada** ("Vida nueva"). Propuesta aprobada (sesión 18) en tres partes: **A** lugar, viaje, zona segura, Cacho (lavar y escondite) — ✅ aprobada; **B** computadora (mercado negro) y ruleta — hecha, esperando OK; **C** "Vida nueva".
+2. **El Parador** (refugio en el Cordón): zona segura, escondite chico solo de plata, mercado negro en una computadora (pestañas Equipo · Vehículos · Construcción), el dueño lava por comisión, ruleta, puerta del **trueque**, playa de autos. *(3.0)* **Primera misión guiada** ("Vida nueva"). Propuesta aprobada (sesión 18) en tres partes: **A** lugar, viaje, zona segura, Cacho (lavar y escondite) — ✅ aprobada; **B** computadora (mercado negro) y ruleta — ✅ aprobada; **C** "Vida nueva" (7 pasos, sin el del auto hasta H4) — hecha, esperando OK.
 3. **El Penal**: cárcel jugable de inicio (armar personaje, elegir ciudad). *(3.0)* Con sus rincones: tatuador (cambiar apodo), tablón de tareas, teléfono, buzón, comedor, baño, gimnasio, silla eléctrica; salida por el cartel de la celda.
 4. **Coima** desde la cuenta.
 5. **Colecciones** y su comprador. *(3.0)* Billete de lotería y aviso antes de vender objetos con uso.

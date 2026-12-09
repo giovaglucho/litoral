@@ -51,8 +51,9 @@ namespace Litoral.Client.Parador
             Vector3 screen = view.WorldToScreenPoint(parador.CachoPosition + Vector3.up * 1.4f);
             if (screen.z <= 0f) return;
             bool account = parador.BankState.Account.IsOpen;
-            Rect rect = ObjectMenu.Open(screen, "Cacho · el dueño", 2, account ? 0 : 1);
+            Rect rect = ObjectMenu.Open(screen, "Cacho · el dueño", 3, account ? 0 : 1);
             float y = ObjectMenu.FirstRow(rect);
+            y = ObjectMenu.Row(rect, y, ParadorController.TalkKey.ToString(), false, "Hablar", "qué hay para hacer", true);
             int percent = Mathf.RoundToInt(parador.Tuning.LaunderCommission * 100f);
             y = ObjectMenu.Row(rect, y, ParadorController.LaunderKey.ToString(), true, "Lavar plata",
                 account ? $"al instante · se queda el {percent} %" : "sin cuenta en el banco (se abre como vecino)", account);
@@ -64,6 +65,11 @@ namespace Litoral.Client.Parador
 
         private void DrawWindow()
         {
+            if (parador.Open == ParadorController.Window.Talk)
+            {
+                DrawTalk();
+                return;
+            }
             bool launder = parador.Open == ParadorController.Window.Launder;
             float height = launder ? 400f : 380f;
             var rect = new Rect((HudKit.W - WindowWidth) / 2f, (HudKit.H - height) / 2f, WindowWidth, height);
@@ -135,6 +141,25 @@ namespace Litoral.Client.Parador
                 bx += 160f;
             }
             if (Button(new Rect(rect.xMax - 28f - 130f, by, 130f, 42f), "Cerrar", "Esc", "cerrar")) parador.CloseWindow();
+        }
+
+        /// <summary>La charla con Cacho: lo que dice y "Dale".</summary>
+        private void DrawTalk()
+        {
+            GUIStyle body = HudKit.Text(19, false, false, TextAnchor.UpperLeft, true);
+            float inner = WindowWidth + 40f - 56f;
+            string text = parador.Talk ?? "";
+            float textHeight = HudKit.Height(text, body, inner);
+            float height = 22f + 34f + 12f + textHeight + 24f + 42f + 22f;
+            var rect = new Rect((HudKit.W - WindowWidth - 40f) / 2f, HudKit.H * 0.76f - height / 2f, WindowWidth + 40f, height);
+            HudKit.Frame(rect, HudKit.Orange, 12, HudKit.InkSolid);
+            float x = rect.x + 28f, y = rect.y + 22f;
+            HudKit.Label(new Rect(x, y, inner, 30f), "CACHO", HudKit.Text(24, true, true), HudKit.Orange);
+            HudKit.Label(new Rect(x + 96f, y + 4f, inner - 96f, 26f), "el dueño del Parador", HudKit.Text(16, false, true, TextAnchor.MiddleLeft), HudKit.CreamDim);
+            y += 46f;
+            HudKit.Label(new Rect(x, y, inner, textHeight), text, body, HudKit.Cream);
+            if (Button(new Rect(rect.xMax - 28f - 150f, rect.yMax - 62f, 150f, 42f), "Dale", ParadorController.LaunderKey.ToString(), "dale", true))
+                parador.CloseWindow();
         }
 
         private static void Pair(float x, float y, float width, string label, string value, GUIStyle small, GUIStyle strong)

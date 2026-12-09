@@ -71,6 +71,7 @@ namespace Litoral.Client.Interface
         [SerializeField] private Litoral.Client.Banking.BankController bank;
         [SerializeField] private Litoral.Client.Trash.TrashController trash;
         [SerializeField] private Litoral.Client.Parador.ParadorController parador;
+        [SerializeField] private Litoral.Client.Missions.MissionController mission;
         [Tooltip("Centro de cada calle (los mismos datos que usa la policía)")]
         [SerializeField] private PoliceSettings streets;
         [Header("Mapa: la costa (ver tools/blender/barrio_modelo.py)")]
@@ -112,6 +113,7 @@ namespace Litoral.Client.Interface
         private readonly Dictionary<string, int> bagCounts = new Dictionary<string, int>();
         private Banner banner;
         private float lastSeen = -100f;
+        private readonly HashSet<string> seenAtLast = new HashSet<string>();
         private Status status;
         private float statusSince;
         private float firstEta = -1f;
@@ -207,13 +209,20 @@ namespace Litoral.Client.Interface
             if (map != null) Consider(map.MessageTitle, map.MessageText, true, map.MessageTime, Priority.Info, HudKit.Sky);
             if (trash != null) Consider(trash.MessageTitle, trash.MessageText, true, trash.MessageTime, Priority.Info, HudKit.Cream);
             if (parador != null) Consider(parador.MessageTitle, parador.MessageText, parador.MessageGood, parador.MessageTime, Priority.Info, HudKit.Green);
+            if (mission != null) Consider(mission.MessageTitle, mission.MessageText, true, mission.MessageTime, Priority.Achievement, HudKit.Orange);
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood, custody.MessageTime, custody.MessageGood ? Priority.Info : Priority.Arrest, HudKit.Red);
         }
 
         private void Consider(string title, string text, bool good, float time, Priority priority, Color accent)
         {
-            if (string.IsNullOrEmpty(title) || time <= lastSeen) return;
-            lastSeen = time;
+            // Dos avisos del mismo instante (llegar al Parador y completar la misión) entran los dos; cada uno, una sola vez.
+            if (string.IsNullOrEmpty(title) || time < lastSeen) return;
+            if (time > lastSeen)
+            {
+                lastSeen = time;
+                seenAtLast.Clear();
+            }
+            if (!seenAtLast.Add(title)) return;
             // La plata que entra va a la lista de botín, no a un cartel (la de la mochila la anota WatchBag).
             if (title.StartsWith("+ "))
             {
@@ -621,6 +630,8 @@ namespace Litoral.Client.Interface
         {
             target = default;
             name = null;
+            // La misión guiada manda mientras dura: apunta al próximo paso.
+            if (MissionOn && mission.Target(out target, out name)) return true;
             if (InParador)
             {
                 // En el Parador: Cacho si llevás plata encima; si no, la ruta para volver.
@@ -647,8 +658,15 @@ namespace Litoral.Client.Interface
 
         // ------------------------------------------------------------------ objetivo (arriba a la derecha)
 
+        private bool MissionOn => mission != null && mission.Active;
+
         private void DrawObjective()
         {
+            if (MissionOn)
+            {
+                DrawMission();
+                return;
+            }
             string text = Objective();
             if (string.IsNullOrEmpty(text)) return;
             const float width = 360f;
@@ -666,6 +684,97 @@ namespace Litoral.Client.Interface
             && (player.State.Position - heist.Layout.FrontDoorOutside).HorizontalLength < 30f;
 
         /// <summary>Qué hacer ahora, en una o dos líneas. No repite la franja: la franja dice qué pasa; esto, qué hacer.</summary>
+        /// <summary>
+        /// La misión guiada (H3.2 parte C), compacta para no pasarse del área (§9.2): una casilla por paso con su tilde,
+        /// el paso que se acaba de cumplir (unos segundos, en verde), el que toca y cómo cumplirlo.
+        /// </summary>
+        private void DrawMission()
+        {
+            const float width = 360f;
+            const float recentSeconds = 3f;
+            float inner = width - 36f;
+            GUIStyle tag = HudKit.Text(16, true, true);
+            GUIStyle count = HudKit.Text(15, true, true, TextAnchor.UpperRight);
+            GUIStyle doneStyle = HudKit.Text(16, false, false, TextAnchor.UpperLeft, true);
+            GUIStyle nowStyle = HudKit.Text(18, true, false, TextAnchor.UpperLeft, true);
+            GUIStyle hintStyle = HudKit.Text(16, false, false, TextAnchor.UpperLeft, true);
+            int steps = mission.StepCount;
+            int current = mission.State.Step;
+            string hint = Urgent() ?? mission.Hint();
+            int recent = current - 1;
+            bool showRecent = recent >= 0 && Time.time - mission.TickedAt[recent] < recentSeconds;
+            string nowLabel = current < steps ? mission.Label(current) : "";
+            float textX = 28f;
+            float recentHeight = showRecent ? HudKit.Height(mission.Label(recent), doneStyle, inner - textX) + 6f : 0f;
+            float nowHeight = HudKit.Height(nowLabel, nowStyle, inner) + 4f;
+            float hintHeight = string.IsNullOrEmpty(hint) ? 0f : HudKit.Height(hint, hintStyle, inner) + 4f;
+            var rect = new Rect(HudKit.W - Margin - width, Margin, width, 13f + 20f + 8f + 20f + 10f + recentHeight + nowHeight + hintHeight + 12f);
+            HudKit.Frame(rect, HudKit.Orange, 10);
+            float x = rect.x + 18f;
+            HudKit.Label(new Rect(x, rect.y + 13f, inner, 18f), mission.Title + " · MISIÓN GUIADA", tag, HudKit.Orange);
+            HudKit.Label(new Rect(x, rect.y + 14f, inner, 18f), $"{Mathf.Min(current, steps)}/{steps}", count, HudKit.CreamDim);
+
+            // Las casillas, una por paso
+            float y = rect.y + 41f;
+            const float box = 20f, gap = 8f;
+            for (int i = 0; i < steps; i++)
+            {
+                var cell = new Rect(x + i * (box + gap), y, box, box);
+                float flash = Mathf.Clamp01(1f - (Time.time - mission.TickedAt[i]) / 1.2f);
+                if (flash > 0f) HudKit.Panel(new Rect(cell.x - 4f, cell.y - 4f, box + 8f, box + 8f), new Color(HudKit.Green.r, HudKit.Green.g, HudKit.Green.b, 0.5f * flash), 7);
+                if (mission.State.Done(i))
+                {
+                    HudKit.Panel(cell, HudKit.Green, 4);
+                    Tick(cell, HudKit.Dark);
+                }
+                else
+                {
+                    Color ring = i == current ? HudKit.Orange : new Color(HudKit.Cream.r, HudKit.Cream.g, HudKit.Cream.b, 0.4f);
+                    GUI.Box(cell, GUIContent.none, HudKit.RingStyle(ring, 4, 2));
+                }
+            }
+            y += box + 10f;
+
+            // El que se acaba de cumplir, en verde
+            if (showRecent)
+            {
+                var cell = new Rect(x, y + 1f, 18f, 18f);
+                HudKit.Panel(cell, HudKit.Green, 4);
+                Tick(cell, HudKit.Dark);
+                HudKit.Label(new Rect(x + textX, y, inner - textX, recentHeight), mission.Label(recent), doneStyle, HudKit.Green);
+                y += recentHeight;
+            }
+            HudKit.Label(new Rect(x, y, inner, nowHeight), nowLabel, nowStyle, HudKit.Cream);
+            y += nowHeight;
+            if (hintHeight > 0f) HudKit.Label(new Rect(x, y, inner, hintHeight), hint, hintStyle, HudKit.Orange);
+        }
+
+        /// <summary>Una tilde dibujada con dos trazos (la fuente no trae el símbolo).</summary>
+        private static void Tick(Rect box, Color color)
+        {
+            Matrix4x4 saved = GUI.matrix;
+            float k = box.width / 18f;
+            float ax = box.x + 7f * k, ay = box.y + 13f * k;
+            Vector2 a = GUI.matrix.MultiplyPoint3x4(new Vector3(ax, ay, 0f));
+            GUIUtility.RotateAroundPivot(45f, a);
+            HudKit.Fill(new Rect(ax - 6f * k, ay - 1.25f, 6f * k, 2.5f), color);
+            GUI.matrix = saved;
+            GUIUtility.RotateAroundPivot(-50f, a);
+            HudKit.Fill(new Rect(ax - 1.25f, ay - 1.25f, 11f * k, 2.5f), color);
+            GUI.matrix = saved;
+        }
+
+        /// <summary>Lo urgente (preso, perseguido, buscado): manda sobre cualquier otro objetivo.</summary>
+        private string Urgent()
+        {
+            PoliceForce force = police != null ? police.Force : null;
+            if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
+                return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
+            if (force != null && force.AnyChasing) return "Cortá la línea de vista: doblá una esquina, metete en algún lado o agachate.";
+            if (force != null && force.Hunting) return "Alejate sin que te vean: te buscan donde te vieron por última vez.";
+            return null;
+        }
+
         private string Objective()
         {
             if (InParador)

@@ -26,8 +26,9 @@ namespace Litoral.Client.Parador
         public const KeyCode LaunderKey = KeyCode.E;
         public const KeyCode StashKey = KeyCode.F;
         public const KeyCode AllKey = KeyCode.T;
+        public const KeyCode TalkKey = KeyCode.H;
 
-        public enum Window { None, Launder, Stash }
+        public enum Window { None, Launder, Stash, Talk }
 
         [SerializeField] private SimulationRunner runner;
         [SerializeField] private PlayerCharacter player;
@@ -57,6 +58,7 @@ namespace Litoral.Client.Parador
         [Header("Parte B: la computadora y la ruleta (sus ventanas también sueltan el mouse)")]
         [SerializeField] private MarketController market;
         [SerializeField] private RouletteController roulette;
+        [SerializeField] private Litoral.Client.Missions.MissionController mission;
 
         private ParadorTuning tuning;
         private bool passOfferSuppressed;
@@ -81,6 +83,8 @@ namespace Litoral.Client.Parador
         public Vector3 RespawnPosition => respawn.position;
         public Vector3 ArrivalPosition => arrival.position;
         public Vector3 CityArrivalPosition => cityArrival.position;
+        /// <summary>Punta del Puente, del lado de afuera: ahí se ofrece el viaje al Parador.</summary>
+        public Vector3 PassPosition => passPoint.position;
         /// <summary>Hacia la Ciudad, desde la llegada sobre el Puente.</summary>
         public Vector3 CityArrivalForward => cityArrival.forward;
         public float RespawnYaw => Heading(respawn.position, counter.position);
@@ -116,6 +120,22 @@ namespace Litoral.Client.Parador
 
         public void Click() => clickSource?.Play();
 
+        /// <summary>Se abrió la charla con Cacho (H).</summary>
+        public event Action Talked;
+        /// <summary>Terminó un viaje (ya en el destino).</summary>
+        public event Action<TravelDestination> Arrived;
+
+        /// <summary>Lo que dice Cacho en la charla: la misión guiada, si tiene algo que decir; si no, lo de siempre.</summary>
+        public string TalkText
+        {
+            get
+            {
+                string line = mission != null ? mission.OwnerLine() : null;
+                return line ?? "«¿Qué andás necesitando? Lavo plata al instante y te guardo efectivo en el escondite. " +
+                    "El equipo, en la computadora del fondo; y si te sobra, la timba.»";
+            }
+        }
+
         private bool Free => custody == null || custody.State == null || custody.State.Status == CustodyStatus.Free;
 
         private bool PassOffer => !monitor.InCity && !passOfferSuppressed && monitor.LastCrossing == PassCrossingKind.LeftCity
@@ -123,7 +143,7 @@ namespace Litoral.Client.Parador
 
         /// <summary>
         /// El juego arranca en el Parador (GDD, hasta que exista el Penal en H3.3), salvo las demos viejas, que arrancan en el
-        /// Puente ("-demo…", menos "-demo-parador" y "-demo-mercado") o con "-inicio-puente".
+        /// Puente ("-demo…", menos "-demo-parador", "-demo-mercado" y "-demo-mision") o con "-inicio-puente".
         /// </summary>
         public static bool StartsHere
         {
@@ -132,7 +152,7 @@ namespace Litoral.Client.Parador
                 if (CommandLine.Has("-inicio-puente")) return false;
                 foreach (string arg in Environment.GetCommandLineArgs())
                 {
-                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador" && arg != "-demo-mercado") return false;
+                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador" && arg != "-demo-mercado" && arg != "-demo-mision") return false;
                 }
                 return true;
             }
@@ -180,6 +200,7 @@ namespace Litoral.Client.Parador
             else if (keyboard.Active && !ModalUi.Open)
             {
                 if (NearCacho && Free && Input.GetKeyDown(LaunderKey)) OpenWindow(Window.Launder);
+                else if (NearCacho && Free && Input.GetKeyDown(TalkKey)) OpenWindow(Window.Talk);
                 else if (NearCacho && Free && Input.GetKeyDown(StashKey)) OpenWindow(Window.Stash);
                 else if (OfferTravel && (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))) StartTravel(OfferDestination);
             }
@@ -196,7 +217,15 @@ namespace Litoral.Client.Parador
             Feedback = null;
             Amount = window == Window.Launder ? Bag.Cash : (Bag.Cash > 0 ? Mathf.Min(Bag.Cash, Stash.Room) : Stash.Amount);
             clickSource?.Play();
+            if (window == Window.Talk)
+            {
+                Talk = TalkText;
+                Talked?.Invoke();
+            }
         }
+
+        /// <summary>Lo que dijo Cacho al abrir la charla (queda fijo mientras está abierta).</summary>
+        public string Talk { get; private set; }
 
         public void CloseWindow()
         {
@@ -214,6 +243,11 @@ namespace Litoral.Client.Parador
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 CloseWindow();
+                return;
+            }
+            if (Open == Window.Talk)
+            {
+                if (Input.GetKeyDown(LaunderKey) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(TalkKey)) CloseWindow();
                 return;
             }
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) SetAmount(Amount - AmountStep);
@@ -327,6 +361,7 @@ namespace Litoral.Client.Parador
                         Say("LLEGASTE AL PARADOR", "Zona segura. Cacho en la barra; la computadora y la timba al fondo del bar.", true);
                     else
                         Say("VOLVISTE AL PUENTE", "Cruzalo para entrar a la Ciudad: a cara descubierta, como vecino; con el pasamontañas, como ladrón.", true);
+                    Arrived?.Invoke(Travel.Destination);
                     break;
             }
         }
