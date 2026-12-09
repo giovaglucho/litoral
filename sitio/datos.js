@@ -4,8 +4,8 @@ window.LITORAL = {
   actualizado: "2026-12-09",
   version: "0.13.0",
   ahora: {
-    titulo: "Multijugador primero",
-    texto: "Cambiamos el rumbo: el juego se arma para personas desde ahora, como en el género. Los íconos ya quedaron fieles al género; ahora viene una prueba chica de red: dos ventanas en la misma PC, dos personajes que se ven y se mueven a la par.",
+    titulo: "El servidor manda",
+    texto: "La prueba de red salió bien: varias ventanas en la misma PC, cada una con su jugador, moviéndose a la par sin tirones. Ahora el juego de siempre pasa a correr en el servidor: entrar con un nombre, aparecer en el Parador y ver a los demás, sin la policía de la computadora.",
   },
   hitos: [
     {
@@ -406,9 +406,26 @@ window.LITORAL = {
       titulo: "Prueba de red",
       resumen: "Una prueba chica: dos ventanas en la misma PC, dos personajes que se ven y se mueven a la par.",
       tareas: [
-        { titulo: "Dos personajes sincronizados", estado: "pendiente" },
-        { titulo: "El primer títere", estado: "pendiente" },
-        { titulo: "Cómo se siente por internet", estado: "pendiente" },
+        {
+          titulo: "Dos personajes sincronizados",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Primera prueba de red, en la misma PC: un servidor sin ventana y varias ventanas del juego conectadas, cada una con su jugador. Tu personaje se mueve al instante y el servidor confirma por detrás; a los demás los ves moverse suaves, con su nombre arriba y la ropa de otro color. En todas las pruebas el servidor nunca tuvo que corregir a nadie: tu personaje no da tirones.",
+          fotos: [{ src: "f1-red.jpg", pie: "Tres ventanas en el Puente, cada una con su jugador, y los números de la prueba." }],
+          videos: [{ src: "f1-red.mp4", pie: "Servidor y tres ventanas, con internet simulada de 150 ms." }],
+        },
+        {
+          titulo: "El primer títere",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Para probar sin juntar gente, cualquier ventana puede ser un títere: un jugador que repite un guion (caminar, trotar, correr, saltar, agacharse, doblar) sin decidir nada. Hay tres guiones de fábrica y se pueden escribir otros en un archivo de texto. Con un comando se abre el servidor y las ventanas acomodadas en la pantalla.",
+        },
+        {
+          titulo: "Cómo se siente por internet",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Medido: un salto tarda 137 milésimas en verse en otra ventana de la misma PC, unas 310 con internet de 150 ms y unas 370 con 200 ms. Cada jugador gasta menos de 4 kB por segundo y, perdiendo 2 de cada 100 paquetes, no se pierde ningún movimiento. Con esto seguimos con la librería de red elegida.",
+        },
       ],
     },
     {

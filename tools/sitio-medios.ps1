@@ -148,6 +148,9 @@ $lista = [ordered]@{
     'arte/iconos/hoja-vehiculos.jpg'          = 'f5-iconos-vehiculos.jpg'
     'arte/iconos/hoja-armas.jpg'              = 'f5-iconos-armas.jpg'
     'arte/iconos/juego-lingote.jpg'           = 'f5-lingote.jpg'
+    # Sesión 21: F1, la prueba de red
+    'red/f1-red.mp4@18'                       = 'f1-red.jpg'
+    'red/f1-red.mp4'                          = 'f1-red.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
