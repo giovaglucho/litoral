@@ -26,6 +26,8 @@ Resultado: una página para aprobar antes de tocar código. ✅ **Aprobado enter
 4. `tools/red-local.ps1`: abre el servidor y N ventanas lado a lado (la primera vez, Windows pide permiso al firewall: un clic del supervisor).
 Resultado: video de tres ventanas y los números. Decisión: seguir con la librería o cambiar (es el momento barato).
 
+**Hecho en la sesión 21, esperando OK.** Servidor sin ventana y 3 ventanas (títeres "recorrido", "vaiven" y "saltos") en el Puente; video `builds/red/f1-red.mp4`. Predicción sin ninguna corrección; un salto tarda 137 ms en verse en otra ventana en la misma PC, ~310 ms con 150 ms de internet simulada y ~370 ms con 200 ms; 3,7 kB/s de bajada y 0,6–1,3 de subida por jugador; con 2 % perdido no se pierde ningún control. Escucha solo dentro de la PC: el firewall no pregunta. Propuesta: **seguir con LiteNetLib** (ADR 0005, "Resultado de F1").
+
 ## F2 — Base en red: el servidor manda
 1. Servidor que corre la simulación de siempre (`Litoral.Simulation`) a 30 Hz con el barrio y el Parador; los clientes mandan controles y reciben lo que pasa. Puede ser una ventana más o un `.exe` sin ventana.
 2. Entrar y salir de la partida con un nombre; aparecer en el Parador; ver a los demás. **Desconectarse siendo ladrón = caer.**

@@ -38,3 +38,11 @@ Fecha: 2026-12-09 · Estado: **aceptada** (sesión 20, con F0); se valida en F1
 - LiteNetLib se registra en `docs/LICENCIAS.md` al incorporarlo (MIT).
 - Internet: en F4 se decide si el servidor de prueba corre en la PC del supervisor (abriendo un puerto) o en un servidor alquilado en Sudamérica. Para el lanzamiento, servidor dedicado en Sudamérica (GDD §16).
 - La policía IA sale (GDD §9). El ADR 0002 queda **reemplazado en parte**: no hay jugadores IA; si al final se hacen bots, serán clientes que mandan inputs como un jugador, igual que el títere.
+
+## Resultado de F1 (sesión 21): se sigue con LiteNetLib
+Prueba en la PC del supervisor: servidor sin ventana y 3 ventanas manejadas por títeres en el Puente (`tools/red-local.ps1`, video `builds/red/f1-red.mp4`, números en `builds/red/medicion-*.json`).
+- **Predicción**: 0 correcciones en todas las pruebas (el cliente y el servidor llegan exactamente al mismo lugar: los controles se redondean igual de los dos lados y la escena es la misma). Con pérdidas mayores que la redundancia, corrige sola (test).
+- **Demora de un salto de una ventana a otra**: 137 ms en la misma PC (100 ms son el margen para dibujar suave a los demás), ~310 ms con 150 ms de ida y vuelta y ~370 ms con 200 ms.
+- **Ancho de banda por jugador (3 jugadores)**: baja 3,7 kB/s (39 bytes por personaje, 30 fotos por segundo), sube 0,6–1,3 kB/s (6 bytes por control, repetidos 6 veces). Con 2 % de paquetes perdidos no se perdió ningún control.
+- Notas: la latencia simulada de LiteNetLib solo anda compilada en DEBUG, así que se usa una propia (`LagSimulator`) en el cliente. Para la prueba local el servidor y los clientes escuchan solo en `127.0.0.1`, así que **Windows no pide permiso del firewall**; para jugar entre PCs, `-publico`.
+- Para F2 queda: mandar solo lo cercano y lo que cambió, acomodar suave la corrección (hoy, si la hubiera, salta), y que los cuerpos de los jugadores choquen entre sí.

@@ -1,0 +1,17 @@
+{
+    "name": "Litoral.Net",
+    "rootNamespace": "Litoral.Net",
+    "references": [
+        "Litoral.Simulation",
+        "LiteNetLib"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

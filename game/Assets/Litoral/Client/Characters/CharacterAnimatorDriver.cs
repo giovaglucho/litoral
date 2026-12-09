@@ -29,6 +29,13 @@ namespace Litoral.Client.Characters
         private float smoothedSpeed;
         private float smoothedSigned;
 
+        /// <summary>Para armarlo en el juego (jugadores remotos): llamar antes de que el objeto se active.</summary>
+        public void Bind(MonoBehaviour characterView, Animator characterAnimator)
+        {
+            character = characterView;
+            animator = characterAnimator;
+        }
+
         private void Awake()
         {
             clipSpeeds = animator.GetComponent<LocomotionClipSpeeds>();

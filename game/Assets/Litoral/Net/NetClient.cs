@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using LiteNetLib;
+using LiteNetLib.Utils;
+using Litoral.Simulation.Characters;
+using Litoral.Simulation.Mathematics;
+
+namespace Litoral.Net
+{
+    /// <summary>
+    /// El cliente de F1 sobre LiteNetLib: se conecta, manda los controles (repetidos, por si se pierde alguno) y avisa
+    /// cuando llega la bienvenida o una foto. Con <see cref="SetLag"/> simula internet (demora y pérdida) en la misma PC.
+    /// </summary>
+    public sealed class NetClient : INetEventListener, IDisposable
+    {
+        private readonly NetDataWriter writer = new NetDataWriter();
+        private readonly List<PlayerSnapshot> snapshot = new List<PlayerSnapshot>();
+        private readonly LagSimulator outgoing = new LagSimulator(1);
+        private readonly LagSimulator incoming = new LagSimulator(2);
+        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private NetManager manager;
+        private NetPeer server;
+
+        /// <summary>Llegó la bienvenida: número propio y dónde aparecer.</summary>
+        public event Action<byte, SpawnPoint> Welcomed;
+
+        /// <summary>Llegó una foto (tick del servidor y todos los personajes; la lista se reusa).</summary>
+        public event Action<uint, List<PlayerSnapshot>> SnapshotReceived;
+
+        public event Action<string> Log;
+
+        public byte Id { get; private set; }
+        public bool Connected => server != null && server.ConnectionState == ConnectionState.Connected;
+        public bool HasWelcome => Id != 0;
+
+        /// <summary>Ida y vuelta (ms), con la demora simulada incluida.</summary>
+        public int RoundTripMs => (server?.RoundTripTime ?? 0) + outgoing.DelayMs + incoming.DelayMs;
+
+        public long BytesSent => manager?.Statistics.BytesSent ?? 0;
+        public long BytesReceived => manager?.Statistics.BytesReceived ?? 0;
+        public int SimulatedDrops => outgoing.Dropped + incoming.Dropped;
+
+        /// <summary>Internet simulada: <paramref name="roundTripMs"/> de ida y vuelta y <paramref name="lossPercent"/> % perdido.</summary>
+        public void SetLag(int roundTripMs, float lossPercent)
+        {
+            foreach (LagSimulator lag in new[] { outgoing, incoming })
+            {
+                lag.DelayMs = roundTripMs / 2;
+                lag.JitterMs = roundTripMs / 20;
+                lag.LossPercent = lossPercent;
+            }
+        }
+
+        public void Connect(string host, int port)
+        {
+            manager = new NetManager(this) { EnableStatistics = true, AutoRecycle = true, DisconnectTimeout = 5000 };
+            // Si el servidor está en la misma PC, el cliente tampoco escucha afuera (así el firewall no pregunta).
+            bool local = host == "127.0.0.1" || host == "localhost";
+            if (local) manager.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, 0);
+            else manager.Start();
+            server = manager.Connect(host, port, NetProtocol.ConnectionKey);
+            Log?.Invoke($"Conectando a {host}:{port}");
+        }
+
+        public void Poll()
+        {
+            if (manager == null) return;
+            manager.PollEvents();
+            double now = clock.Elapsed.TotalSeconds;
+            while (incoming.TryPop(now, out byte[] data)) Handle(new NetDataReader(data));
+            while (outgoing.TryPop(now, out byte[] data))
+            {
+                if (Connected) server.Send(data, DeliveryMethod.Unreliable);
+            }
+        }
+
+        /// <summary>Manda los controles: <paramref name="newestFirst"/>[k] es el número <paramref name="newest"/> − k.</summary>
+        public void SendInputs(uint newest, IReadOnlyList<CharacterInput> newestFirst)
+        {
+            if (!Connected || newestFirst.Count == 0) return;
+            int count = Math.Min(newestFirst.Count, NetProtocol.InputRedundancy);
+            writer.Reset();
+            writer.Put((byte)MessageType.Inputs);
+            writer.Put(newest);
+            writer.Put((byte)count);
+            for (int i = 0; i < count; i++) InputCodec.Write(writer, newestFirst[i]);
+            if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds);
+            else server.Send(writer, DeliveryMethod.Unreliable);
+        }
+
+        public void Dispose()
+        {
+            manager?.Stop();
+            manager = null;
+        }
+
+        void INetEventListener.OnNetworkReceive(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
+        {
+            if (!incoming.Enabled)
+            {
+                Handle(reader);
+                return;
+            }
+            byte[] data = reader.GetRemainingBytes();
+            // La bienvenida va por un canal confiable: la demora sí, pero no se pierde.
+            incoming.Push(data, clock.Elapsed.TotalSeconds, data.Length > 0 && data[0] != (byte)MessageType.Welcome);
+        }
+
+        private void Handle(NetDataReader reader)
+        {
+            if (reader.AvailableBytes < 1) return;
+            switch ((MessageType)reader.GetByte())
+            {
+                case MessageType.Welcome:
+                    Id = reader.GetByte();
+                    var spawn = new SpawnPoint(new Vec3(reader.GetFloat(), reader.GetFloat(), reader.GetFloat()), reader.GetFloat());
+                    Log?.Invoke($"Bienvenida: sos el jugador {Id}");
+                    Welcomed?.Invoke(Id, spawn);
+                    break;
+                case MessageType.Snapshot:
+                    uint tick = SnapshotCodec.Read(reader, snapshot);
+                    SnapshotReceived?.Invoke(tick, snapshot);
+                    break;
+            }
+        }
+
+        void INetEventListener.OnPeerConnected(NetPeer peer) => Log?.Invoke("Conectado al servidor");
+
+        void INetEventListener.OnPeerDisconnected(NetPeer peer, DisconnectInfo info)
+        {
+            Log?.Invoke($"Desconectado del servidor ({info.Reason})");
+            Id = 0;
+        }
+
+        void INetEventListener.OnNetworkError(IPEndPoint endPoint, SocketError socketError) =>
+            Log?.Invoke($"Error de red: {socketError}");
+
+        void INetEventListener.OnNetworkReceiveUnconnected(IPEndPoint remoteEndPoint, NetPacketReader reader,
+            UnconnectedMessageType messageType)
+        {
+        }
+
+        void INetEventListener.OnNetworkLatencyUpdate(NetPeer peer, int latency)
+        {
+        }
+
+        void INetEventListener.OnConnectionRequest(ConnectionRequest request) => request.Reject();
+    }
+}

@@ -50,6 +50,18 @@ namespace Litoral.Client.Characters
             input = source;
         }
 
+        /// <summary>De dónde salen las órdenes ahora (la red la envuelve para guardarlas y mandarlas).</summary>
+        public ICharacterInputSource InputSource => input;
+
+        /// <summary>
+        /// Red (F1): vuelve a aplicar un control ya jugado, sin eventos de animación ni sonido. Se usa al corregir la
+        /// predicción: se pone el estado que dijo el servidor y se repiten los controles que el servidor todavía no vio.
+        /// </summary>
+        public void Resimulate(in CharacterInput command, float deltaTime)
+        {
+            CharacterMovementSystem.Tick(state, command, tuning, collision, deltaTime);
+        }
+
         public void ClearEvents()
         {
             JumpedSinceLastRead = false;

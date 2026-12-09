@@ -3,6 +3,8 @@
     "rootNamespace": "Litoral.Simulation.Tests",
     "references": [
         "Litoral.Simulation",
+        "Litoral.Net",
+        "LiteNetLib",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
