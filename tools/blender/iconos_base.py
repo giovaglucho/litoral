@@ -7,6 +7,7 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -173,7 +174,7 @@ def cinta(nombre, color, escala=420.0):
     return mat
 
 
-def metal(nombre, color, rug=0.32, gastado=(0.62, 0.62, 0.62), desgaste=0.6, rayas=True, bisel=0.006):
+def metal(nombre, color, rug=0.32, gastado=(0.62, 0.62, 0.62), desgaste=0.6, rayas=True, bisel=0.006, parejo=False):
     """Metal con los cantos gastados (asoma el metal claro) y rayones finos."""
     mat, nt, bsdf = _mat(nombre)
     vec = _coord(nt)
@@ -182,7 +183,7 @@ def metal(nombre, color, rug=0.32, gastado=(0.62, 0.62, 0.62), desgaste=0.6, ray
     gasto = _rango(nt, _mate(nt, "ADD", _mate(nt, "MULTIPLY", cantos, 1.6 * desgaste), _mate(nt, "MULTIPLY", ruido, 0.35)),
                    0.55, 0.75)
     nt.links.new(_mezcla(nt, gasto, color, gastado), bsdf.inputs["Base Color"])
-    rugosidad = _rango(nt, _ruido(nt, vec, 9.0, 4.0), 0.2, 0.8, rug - 0.08, rug + 0.1)
+    rugosidad = _rango(nt, _ruido(nt, vec, 9.0, 4.0), 0.2, 0.8, rug - (0.02 if parejo else 0.08), rug + (0.02 if parejo else 0.1))
     nt.links.new(_mate(nt, "SUBTRACT", rugosidad, _mate(nt, "MULTIPLY", gasto, 0.12)), bsdf.inputs["Roughness"])
     bsdf.inputs["Metallic"].default_value = 1.0
     normal = _bisel(nt, bisel)
@@ -644,3 +645,184 @@ def grupo(col, nombre, obs, lugar=(0, 0, 0), giro=(0, 0, 0)):
 
 def objeto(col, nombre, bm, mat):
     return _objeto(col, nombre, bm, mat)
+
+
+# ================================================================ impresos (pictogramas dibujados por código)
+
+def _segmento(U, V, x0, y0, x1, y1):
+    dx, dy = x1 - x0, y1 - y0
+    px, py = U - x0, V - y0
+    h = np.clip((px * dx + py * dy) / max(dx * dx + dy * dy, 1e-9), 0.0, 1.0)
+    return np.hypot(px - dx * h, py - dy * h)
+
+
+def _rect(U, V, x0, y0, x1, y1):
+    cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, abs(x1 - x0) / 2, abs(y1 - y0) / 2
+    qx, qy = np.abs(U - cx) - hx, np.abs(V - cy) - hy
+    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0)
+
+
+def arco(cx, cy, r, desde, hasta, pasos=16):
+    """Puntos de un arco (ángulos en grados), para trazos 'p'."""
+    return [(cx + r * math.cos(math.radians(desde + (hasta - desde) * k / pasos)),
+             cy + r * math.sin(math.radians(desde + (hasta - desde) * k / pasos))) for k in range(pasos + 1)]
+
+
+def pictograma(nombre, trazos, n=512):
+    """Imagen en memoria con un dibujo de trazos, en coordenadas 0..1 (v para arriba). Trazos:
+    ('l', x0, y0, x1, y1, ancho) línea · ('p', puntos, ancho) poligonal · ('c', cx, cy, r, ancho) círculo ·
+    ('C', cx, cy, r) disco · ('R', x0, y0, x1, y1, ancho) rectángulo · ('F', x0, y0, x1, y1) rectángulo lleno ·
+    ('e', cx, cy, rx, ry, giro) elipse llena · ('-', trazo) borra lo que cubre el trazo."""
+    u = (np.arange(n) + 0.5) / n
+    U, V = np.meshgrid(u, u)
+    paso = 1.0 / n
+
+    def distancia(t):
+        k = t[0]
+        if k == "l":
+            return _segmento(U, V, *t[1:5]) - t[5] / 2
+        if k == "p":
+            pts = t[1]
+            return np.min([_segmento(U, V, *a, *b) for a, b in zip(pts, pts[1:])], axis=0) - t[2] / 2
+        if k == "c":
+            return np.abs(np.hypot(U - t[1], V - t[2]) - t[3]) - t[4] / 2
+        if k == "C":
+            return np.hypot(U - t[1], V - t[2]) - t[3]
+        if k == "R":
+            return np.abs(_rect(U, V, *t[1:5])) - t[5] / 2
+        if k == "F":
+            return _rect(U, V, *t[1:5])
+        if k == "e":
+            a = math.radians(t[5])
+            x, y = U - t[1], V - t[2]
+            xr, yr = x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+            return (np.hypot(xr / t[3], yr / t[4]) - 1.0) * min(t[3], t[4])
+        raise ValueError(k)
+
+    m = np.zeros((n, n))
+    for t in trazos:
+        if t[0] == "-":
+            m = np.minimum(m, 1.0 - np.clip(0.5 - distancia(t[1]) / paso, 0, 1))
+        else:
+            m = np.maximum(m, np.clip(0.5 - distancia(t) / paso, 0, 1))
+    img = bpy.data.images.new(nombre, n, n, alpha=True)
+    pix = np.ones((n, n, 4), dtype=np.float32)
+    pix[..., 3] = m
+    img.pixels.foreach_set(pix.ravel())
+    img.alpha_mode = "STRAIGHT"
+    img.pack()
+    return img
+
+
+def calco(nombre, imagen, color, ancho, alto, plano="XZ", gastado=0.3, lavado=0.25):
+    """Impresión sobre una superficie: el dibujo de 'imagen' en 'color', estirado a ancho × alto del objeto
+    (centrado en su origen). Plano XZ: se ve desde -Y; YZ: desde -X; XY: desde arriba. Tinta algo gastada."""
+    mat, nt, bsdf = _mat(nombre)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    a = _mate(nt, "MULTIPLY", sep.outputs["Y"], -1.0) if plano == "YZ" else sep.outputs["X"]
+    b = sep.outputs["Y"] if plano == "XY" else sep.outputs["Z"]
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(_mate(nt, "ADD", _mate(nt, "MULTIPLY", a, 1.0 / ancho), 0.5), comb.inputs[0])
+    nt.links.new(_mate(nt, "ADD", _mate(nt, "MULTIPLY", b, 1.0 / alto), 0.5), comb.inputs[1])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = imagen
+    tex.extension = "CLIP"
+    nt.links.new(comb.outputs[0], tex.inputs["Vector"])
+    gasto = _rango(nt, _ruido(nt, tc.outputs["Object"], 30.0, 6.0), 0.35, 0.7, 1.0 - gastado, 1.0)
+    nt.links.new(_mate(nt, "MULTIPLY", tex.outputs["Alpha"], gasto), bsdf.inputs["Alpha"])
+    nt.links.new(_mezcla(nt, _rango(nt, _ruido(nt, tc.outputs["Object"], 45.0, 6.0), 0.3, 0.75, 0.0, lavado), color,
+                         (0.55, 0.4, 0.25)), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.8
+    return mat
+
+
+TINTA_CAJA = (0.06, 0.035, 0.018)
+FRANJA_TALLE = {"S": (0.02, 0.09, 0.3), "M": (0.11, 0.03, 0.24), "L": (0.34, 0.025, 0.015)}
+
+
+def mate(nombre, color, rug=0.85):
+    """Color liso y mate (impresiones, pintura)."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    manchas = _rango(nt, _ruido(nt, vec, 8.0, 4.0), 0.3, 0.7, 0.88, 1.06)
+    nt.links.new(_mezcla(nt, 1.0, color, _gris(nt, manchas), "MULTIPLY"), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rug
+    return mat
+
+
+def caja_envio(col, trazos, letra=None, franja=None, nombre="Dibujo"):
+    """Caja de cartón de envío (plantilla de muebles y producción): el dibujo del contenido impreso al frente,
+    la letra del tamaño al costado, una franja de color arriba, cinta de embalar y una etiqueta con código."""
+    franja = franja or FRANJA_TALLE.get(letra, (0.0, 0.22, 0.3))
+    carton_m = carton("Carton", (0.56, 0.37, 0.19))
+    caja(col, "Caja", (0, 0, 0), (1.0, 1.0, 1.0), carton_m, bisel=0.025)
+    # Franja de color alrededor, arriba
+    caja(col, "Franja", (0, 0, 0.405), (1.006, 1.006, 0.15), mate("Franja", franja), bisel=0.025)
+    # Unión de las solapas arriba y cinta de embalar encima, bajando por adelante y por atrás
+    caja(col, "Union", (0, 0, 0.5), (0.98, 0.006, 0.004), tinta("Union", (0.15, 0.09, 0.04)))
+    cinta_m = brillante("Cinta", (0.45, 0.3, 0.14), rug=0.3, cantos=0.0)
+    caja(col, "CintaArriba", (0, 0, 0.503), (0.3, 1.012, 0.004), cinta_m)
+    for y in (-0.506, 0.506):
+        caja(col, "CintaLado", (0, y, 0.43), (0.3, 0.004, 0.14), cinta_m)
+    # Dibujo del contenido al frente
+    img = pictograma(nombre, trazos)
+    caja(col, "Dibujo", (0, -0.5035, -0.08), (0.74, 0.002, 0.74), calco("Dibujo", img, TINTA_CAJA, 0.74, 0.74, gastado=0.2))
+    # Costado: letra del tamaño, flechas de "este lado arriba" y etiqueta con código de barras
+    tinta_m = mate("TintaCaja", TINTA_CAJA)
+    if letra:
+        t = texto(col, "Letra", letra, 0.62, (-0.5035, 0.1, -0.1), tinta_m, negrita=True, grosor=0.001)
+        t.rotation_euler = (math.radians(90), 0, math.radians(-90))
+    w = 0.08
+    flechas = pictograma("Flechas", [("l", x, 0.12, x, 0.8, w) for x in (0.3, 0.7)] +
+                         [("p", [(x - 0.17, 0.6), (x, 0.84), (x + 0.17, 0.6)], w) for x in (0.3, 0.7)] +
+                         [("l", 0.1, 0.06, 0.9, 0.06, w)])
+    caja(col, "Flechas", (-0.5035, -0.3, 0.2), (0.002, 0.2, 0.2), calco("Flechas", flechas, TINTA_CAJA, 0.2, 0.2, "YZ"))
+    caja(col, "Etiqueta", (-0.503, -0.26, -0.36), (0.003, 0.3, 0.15), papel("Etiqueta", (0.88, 0.87, 0.82)))
+    for k in range(14):
+        caja(col, "Barra", (-0.5048, -0.37 + k * 0.016, -0.38), (0.001, 0.004 + 0.005 * ((k * 5) % 3), 0.07),
+             tinta("Barra", (0.02, 0.02, 0.02)))
+    caja(col, "Renglon", (-0.5048, -0.26, -0.315), (0.001, 0.22, 0.015), tinta("Barra", (0.02, 0.02, 0.02)))
+
+
+def foto(col, nombre, capas, lugar, giro, ancho=0.62, alto=0.46):
+    """Foto impresa con borde blanco. 'capas': color de fondo y después (trazos, color) que se pintan encima."""
+    partes = [caja(col, nombre + "Borde", (0, 0, 0), (ancho, alto, 0.004), papel(nombre + "Papel", (0.9, 0.89, 0.85)))]
+    a, h = ancho - 0.05, alto - 0.05
+    partes.append(caja(col, nombre + "Fondo", (0, 0.004, 0.0025), (a, h - 0.008, 0.001), mate(nombre + "Fondo", capas[0], 0.4)))
+    for k, (trazos, color) in enumerate(capas[1:]):
+        img = pictograma(f"{nombre}{k}", trazos, 384)
+        c = caja(col, f"{nombre}Capa{k}", (0, 0.004, 0.0032 + k * 0.0004), (a, h - 0.008, 0.0002),
+                 calco(f"{nombre}Capa{k}", img, color, a, h - 0.008, "XY", gastado=0.0, lavado=0.0))
+        partes.append(c)
+    for p_ in partes:
+        p_.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.6
+    return grupo(col, nombre, partes, lugar, giro)
+
+
+def planos(col, dibujo_plano, fotos):
+    """Plantilla de lo que se construye (laboratorio, cuarto, obra): plano azul con el dibujo en blanco, un rollo
+    de planos y fotos impresas encima."""
+    azul = mate("Plano", (0.02, 0.12, 0.42), 0.7)
+    hoja = caja(col, "Plano", (0.05, 0.08, 0.0), (1.0, 0.74, 0.004), azul)
+    hoja.rotation_euler = (0, 0, math.radians(8))
+    lineas = pictograma("PlanoDibujo", dibujo_plano + [("R", 0.03, 0.03, 0.97, 0.97, 0.008)] +
+                        [("l", x / 10, 0.03, x / 10, 0.97, 0.002) for x in range(1, 10)] +
+                        [("l", 0.03, y / 10, 0.97, y / 10, 0.002) for y in range(1, 10)])
+    capa = caja(col, "PlanoLineas", (0.05, 0.08, 0.0025), (0.96, 0.7, 0.0002),
+                calco("PlanoLineas", lineas, (0.85, 0.9, 0.95), 0.96, 0.7, "XY", gastado=0.1))
+    capa.rotation_euler = hoja.rotation_euler
+    # Rollo de planos
+    rollo = cilindro(col, "Rollo", (-0.18, -0.32, 0.075), 0.075, 1.0, azul, eje="X", lados=48)
+    rollo.rotation_euler = (0, math.radians(90), math.radians(-28))
+    for lado in (-1, 1):
+        x = -0.18 + lado * 0.5 * math.cos(math.radians(-28))
+        y = -0.32 + lado * 0.5 * math.sin(math.radians(-28))
+        tapa = cilindro(col, "Espiral", (x, y, 0.075), 0.072, 0.004, mate("Canto", (0.75, 0.8, 0.88)), eje="X", lados=48)
+        tapa.rotation_euler = rollo.rotation_euler
+    cinta_ = cilindro(col, "Gomita", (-0.18, -0.32, 0.075), 0.078, 0.03, goma("Gomita", (0.5, 0.05, 0.03)), eje="X")
+    cinta_.rotation_euler = rollo.rotation_euler
+    for k, (capas, lugar, giro) in enumerate(fotos):
+        foto(col, f"Foto{k}", capas, lugar, giro)
+

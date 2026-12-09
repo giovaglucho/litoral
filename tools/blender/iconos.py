@@ -179,6 +179,7 @@ def main():
     escena = comun.escena_vacia()
     horneado.preparar_cycles(256)
     escena.cycles.use_denoising = True
+    escena.cycles.transparent_max_bounces = 64  # capas de calcos (fotos, impresos) apiladas
     escena.cycles.max_bounces = 8
     escena.render.film_transparent = True
     escena.render.resolution_x = escena.render.resolution_y = 768
