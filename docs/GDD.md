@@ -1,6 +1,6 @@
 # Documento de diseño — Litoral (nombre provisorio)
 
-Versión 3.0 · 2026-12-08 · Estado: **aprobado por el supervisor** (sesión 13).
+Versión 3.0 · 2026-12-08 · Estado: **aprobado por el supervisor** (sesión 13). Ajustes de la sesión 18 aprobados: lavado solo en la base, todo con E y la rueda, plata como objeto en la grilla, árbol de Envíos con H.
 Reemplaza a la 2.0. Criterio del supervisor (sesión 13): **el contenido de Litoral es igual al del género tal como lo describe su wiki pública**; donde la 2.0 se apartaba, se corrige, manteniendo todo lo demás. Identidad propia en nombres, textos, pantallas y arte; los valores medidos del género se pueden adaptar (criterio de originalidad en `CLAUDE.md`). Mapa y lugares: `docs/MUNDO.md`. Hitos: `docs/HITOS.md`.
 
 > Todos los nombres de este documento son propios y **provisorios**. Todos los números de balance se definen en pruebas y viven en archivos de datos, nunca en el código. Del juego de referencia del género se adaptan ítems, cantidades y valores medidos; nunca se extraen sus assets ni su código (`CLAUDE.md`).
@@ -52,7 +52,7 @@ El río y la costanera son parte del paisaje de la Ciudad. **No hay islas jugabl
 5. **Dar el golpe**: entrar, controlar al personal, abrir muebles, llenar la mochila.
 6. **Escapar**: perder a la policía y a la competencia.
 7. **Vender** al reducidor o a compradores del Cordón (más plata, más riesgo).
-8. **Lavar** la plata sucia: el dueño del Parador o el escritorio de lavado de tu base.
+8. **Lavar** la plata sucia en el escritorio de lavado de tu base.
 9. **Invertir**: parcela, base, garaje, talleres, banda.
 10. **Repetir** más arriba en la escalera, hasta que llega **el Operativo** y cierra la temporada; lo secuestrado se convierte en años de **Prontuario** y volvés al Penal.
 
@@ -253,7 +253,7 @@ Igual que en el género, adaptado a vehículos típicos argentinos. En el juego 
 Funciona **igual que en el género**.
 
 ### Plata sucia y plata limpia
-- **Plata sucia**: efectivo encima, en el baúl o en la base. Se pierde, se secuestra, se roba.
+- **Plata sucia**: efectivo encima, en el baúl o en la base. Se pierde, se secuestra, se roba. **Es un objeto de la grilla** (sesión 18, como en el género): una pila de una casilla que junta hasta **$ 25.000**; pasado eso, otra pila en otra casilla. Ocupa lugar en la mochila como cualquier objeto.
 - **Plata limpia**: en tu cuenta del **Banco Ribereño**. Nadie te la saca hasta el Operativo.
 - Sacar plata del cajero la vuelve sucia.
 
@@ -267,8 +267,8 @@ Funciona **igual que en el género**.
 
 ### Lavado
 1. Abrir cuenta en el Banco Ribereño **como vecino**, pagando un **costo de apertura** en efectivo. En el banco **no se deposita efectivo**: la cuenta se carga solo lavando. Sin cuenta no se lava.
-2. Sin base: el **dueño del Parador** lava por comisión.
-3. Con base: el **escritorio de lavado** pasa plata sucia a la cuenta de a poco, incluso desconectado; se mejora. Lo que todavía no se lavó queda expuesto si te asaltan.
+2. **Solo en la base** (sesión 18, como en el género: el dueño del Parador no lava). Sin base no se lava.
+3. El **escritorio de lavado** pasa plata sucia a la cuenta de a poco, incluso desconectado; se mejora. Lo que todavía no se lavó queda expuesto si te asaltan.
 4. Cada lavado (y cada compra en el mercado negro) paga **impuesto** hacia arriba en la escalera (§12).
 
 ### Refugio y timba
@@ -287,7 +287,7 @@ Aviso antes de comprar contrabando si no tenés casa. Producir lleva tiempo y lo
 
 ### Catálogo y desbloqueos
 - **Mercado negro** en la computadora del Parador y de tu base, con pestañas **Equipo · Vehículos · Construcción**, secciones de nivel 2 y 3 bloqueadas con un botón "Ir" al árbol, y compra rápida. Se paga en efectivo.
-- **Árbol de compras** que sale de la foto de un **contacto** del mercado negro, con ramas (herramientas, vehículos, documentos, construcción, armas, muebles): primero se desbloquea, después se compra. También se abre hablando con el dueño del Parador.
+- **Árbol de Envíos** (sesión 18: el del género entero, adaptado): se abre con **H desde cualquier lado**, desde el menú de Cacho o desde la computadora de la base, con la foto del contacto (Cacho) en el centro y **8 ramas**: Documentos, Vehículos, Construcción, Muebles, Armas, Producción, Equipo y Aparatos (171 casillas en tres niveles). Cada casilla se **desbloquea una vez** pagando y después cada unidad se **compra** en el mercado negro. Requisitos: la casilla anterior, el nivel del barrio y a veces años de condena; las no descubiertas se ven con "?". Se borra con la temporada.
 - Lo disponible depende del nivel de tu parcela.
 
 ---
@@ -395,7 +395,7 @@ Disposición como la del género, para que la información esté siempre en el m
 
 - **Cámara a pie**: tercera persona al hombro, como la medida en el género (MB.2, sesión 15): orbita a 2,2 m de un punto a la altura de la cabeza, corrida 0,45 m al hombro, campo de visión vertical de 58°. La cabeza queda cerca del centro y el personaje llena la mitad de abajo de la pantalla, cortado a la altura de las rodillas. Inclinación de −30° (arriba) a +60° (abajo); mirando arriba se acerca y baja hacia los pies. Atraviesa barandas, rejas, faroles, plantas y gente; adentro de un local se acerca a 1,6 m.
 - **Pantalla de juego**: minimapa arriba a la izquierda; rumbo arriba al centro; objetivo y eventos con reloj arriba a la derecha; avisos grandes al centro arriba; vida, chat y avisos de la Ciudad abajo a la izquierda; modo (solo/grupo), fama y bonificaciones abajo al centro; armas y herramientas en ranuras numeradas abajo a la derecha.
-- **Interacción**: menú chico al lado del objeto con 1–3 acciones. Las acciones largas muestran una barra y se cancelan al moverse o recibir daño (patrón Iniciar → Completar / Cancelar).
+- **Interacción**: menú chico al lado del objeto con sus acciones; **la rueda del mouse elige y la E usa** (sesión 18: todo con E, como en el género). Teclas aparte solo para lo que no es junto a un objeto: P pasamontañas, X rendirse, C agacharse, Tab mochila, M mapa, K códex, H árbol, Esc menú. Las acciones largas muestran una barra y se cancelan al moverse o recibir daño (patrón Iniciar → Completar / Cancelar).
 - **Inventario en grilla**: mochila, muebles, baúl, escondite y compradores usan la misma grilla; ranuras de equipo al costado.
 - **Mapas**: Ciudad en 2D limpio con **capas** que se prenden y apagan (cajeros, playas, reducidores y contrabandistas, lugares con botín, cajas fuertes y cuartos cerrados) y **ficha por edificio** con lo que puede salir; Cordón con hexágonos.
 - **Mapa grande (M)**: lista de lugares con buscador, capas, ficha por lugar (qué es, qué puede salir, estado y distancia) y **GPS** con ruta por las calles que se ve en el mapa, el minimapa y el rumbo.

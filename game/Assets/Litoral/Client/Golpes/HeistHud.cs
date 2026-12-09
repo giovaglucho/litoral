@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Litoral.Client.Heists
 {
     /// <summary>
-    /// Menú chico del golpe junto al objeto (GDD §17): 1 a 3 acciones con su tecla y la barra de la que está en curso.
+    /// Menú chico del golpe junto al objeto (GDD §17): 1 a 3 acciones (la rueda elige, la E usa) y la barra de la que está en curso.
     /// El estado del golpe y lo que llevás encima los dibuja <see cref="GameHud"/> (H2.8).
     /// </summary>
     public sealed class HeistHud : MonoBehaviour
@@ -36,7 +36,7 @@ namespace Litoral.Client.Heists
             {
                 HeistOption option = menu.Options[i];
                 float progress = state.Active != null && state.ActiveAction == option.Action ? state.Active.Progress : -1f;
-                row = ObjectMenu.Row(rect, row, ShopHeistController.OptionKeys[i].ToString(), i == 0, ActionName(option.Action),
+                row = ObjectMenu.Row(rect, row, i == heist.Selected, ActionName(option.Action),
                     option.Enabled ? ActionDetail(option.Action) : Reason(option.Blocked), option.Enabled, progress);
             }
         }

@@ -48,7 +48,7 @@ namespace Litoral.Client.Parador
             Vector3 screen = view.WorldToScreenPoint(roulette.SeatPosition + Vector3.up * 1.4f);
             if (screen.z <= 0f) return;
             Rect rect = ObjectMenu.Open(screen, "Ruleta · la timba", 1);
-            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), RouletteController.UseKey.ToString(), true, "Jugar",
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, "Jugar",
                 $"un cero · hasta {ParadorController.Money(roulette.Tuning.MaxTotalBet)} por tiro", true);
         }
 

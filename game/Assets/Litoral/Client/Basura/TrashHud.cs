@@ -28,7 +28,7 @@ namespace Litoral.Client.Trash
             string detail = bin.HasLoot
                 ? (bin.Touched ? "le queda algo adentro" : "lleno · cualquiera lo puede revisar")
                 : "vacío · se llena en " + TrashController.Clock(trash.SecondsToRefill(bin));
-            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), TrashController.UseKey.ToString(), true, "Revisar", detail, true);
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, "Revisar", detail, true);
         }
     }
 }

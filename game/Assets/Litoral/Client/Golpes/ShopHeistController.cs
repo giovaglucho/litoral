@@ -22,7 +22,6 @@ namespace Litoral.Client.Heists
     [DefaultExecutionOrder(10)]
     public sealed class ShopHeistController : MonoBehaviour
     {
-        public static readonly KeyCode[] OptionKeys = { KeyCode.E, KeyCode.F, KeyCode.G };
 
         [SerializeField] private SimulationRunner runner;
         [SerializeField] private PlayerCharacter player;
@@ -94,6 +93,11 @@ namespace Litoral.Client.Heists
         /// <summary>Si no es null, reemplaza al teclado (lo usa la demo grabada): qué acción del menú se mantiene.</summary>
         public int? HeldOverride { get; set; }
 
+        private readonly Litoral.Client.Interface.MenuCursor cursor = new Litoral.Client.Interface.MenuCursor();
+
+        /// <summary>La opción elegida del menú junto al objeto (la rueda la mueve, la E la usa; GDD §17).</summary>
+        public int Selected => HeldOverride ?? cursor.Index;
+
         private void Awake()
         {
             tuning = settings.ToTuning();
@@ -153,14 +157,7 @@ namespace Litoral.Client.Heists
             if (HeldOverride.HasValue) held = HeldOverride.Value;
             else if (keyboard.Active && !police.Cuffed)
             {
-                for (int i = 0; i < OptionKeys.Length; i++)
-                {
-                    if (Input.GetKey(OptionKeys[i]))
-                    {
-                        held = i;
-                        break;
-                    }
-                }
+                if (Input.GetKey(Litoral.Client.Interface.MenuCursor.UseKey)) held = cursor.Index;
             }
             bool isRobber = roles.Role != null && roles.Role.IsRobber;
 
@@ -282,6 +279,11 @@ namespace Litoral.Client.Heists
 
         private void Update()
         {
+            HeistMenu menu = state != null ? state.Menu : null;
+            if (menu != null && !menu.IsEmpty)
+                cursor.Update((menu.Kind, menu.Index), menu.Options.Count,
+                    locked: Input.GetKey(Litoral.Client.Interface.MenuCursor.UseKey) || Litoral.Client.Inventory.ModalUi.Open);
+            else cursor.Reset();
             UpdatePeople();
             UpdateFixtures();
             UpdatePanelLamp();

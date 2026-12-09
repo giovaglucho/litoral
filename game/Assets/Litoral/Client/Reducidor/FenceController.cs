@@ -17,8 +17,14 @@ namespace Litoral.Client.Fencing
     [DefaultExecutionOrder(10)]
     public sealed class FenceController : MonoBehaviour
     {
-        public const KeyCode TradeKey = KeyCode.E;
-        public const KeyCode CollectKey = KeyCode.F;
+        /// <summary>Opciones del menú junto a la mesa (la rueda elige, la E usa; GDD §17).</summary>
+        public const int TradeOption = 0, CollectOption = 1;
+
+        private readonly Litoral.Client.Interface.MenuCursor cursor = new Litoral.Client.Interface.MenuCursor();
+        private int lastTableCash;
+
+        /// <summary>La opción elegida del menú (la de las demos si están empujando).</summary>
+        public int Selected => CollectOverride ? CollectOption : cursor.Index;
 
         [SerializeField] private SimulationRunner runner;
         [SerializeField] private PlayerCharacter player;
@@ -84,7 +90,16 @@ namespace Litoral.Client.Fencing
 
         private void Update()
         {
-            if (keyboard.Active && Input.GetKeyDown(TradeKey)) tradePressed = true;
+            KeyCode use = Litoral.Client.Interface.MenuCursor.UseKey;
+            if (State.Near)
+            {
+                cursor.Update(this, 2, locked: Input.GetKey(use) || Litoral.Client.Inventory.ModalUi.Open);
+                // Cuando aparece plata sobre la mesa, lo próximo es juntarla: queda elegido.
+                if (State.TableCash > 0 && lastTableCash == 0) cursor.Set(CollectOption);
+                if (keyboard.Active && cursor.Index == TradeOption && Input.GetKeyDown(use)) tradePressed = true;
+            }
+            else cursor.Reset();
+            lastTableCash = State.TableCash;
             UpdateCash();
         }
 
@@ -93,7 +108,7 @@ namespace Litoral.Client.Fencing
             var input = new FenceInput
             {
                 OpenTrade = tradePressed || OpenOverride,
-                HoldCollect = CollectOverride || (keyboard.Active && Input.GetKey(CollectKey)),
+                HoldCollect = CollectOverride || (keyboard.Active && cursor.Index == CollectOption && Input.GetKey(Litoral.Client.Interface.MenuCursor.UseKey)),
             };
             tradePressed = false;
             OpenOverride = false;
@@ -116,7 +131,7 @@ namespace Litoral.Client.Fencing
                 case FenceEvent.Sold:
                     clickSource.Play();
                     heist.ConfirmEscape(true);
-                    Say("VENDIDO", $"El reducidor dejó {Money(State.LastSale)} sobre la mesa: juntalos (mantené F).", true);
+                    Say("VENDIDO", $"El reducidor dejó {Money(State.LastSale)} sobre la mesa: juntalos (mantené E).", true);
                     break;
                 case FenceEvent.Collected:
                     clickSource.Play();

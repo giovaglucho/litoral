@@ -32,13 +32,12 @@ namespace Litoral.Client.Banking
             BankState state = bank.State;
             Vector3 screen = view.WorldToScreenPoint(bank.CounterPosition + Vector3.up * 1.3f);
             if (screen.z <= 0f) return;
-            string key = BankController.UseKey.ToString();
             BankRefusal why = state.AwaitingConfirm ? BankRefusal.None : BankSystem.CanOpen(state, bank.IsNeighbor, bank.Bag, bank.Tuning);
             Rect rect = ObjectMenu.Open(screen, "Ventanilla · Banco Ribereño", 1, why == BankRefusal.None ? 0 : 1);
             if (state.AwaitingConfirm)
             {
                 // El empleado preguntó si estás seguro: la barra muestra el tiempo que queda para confirmar.
-                ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), key, true, "¿Seguro? Confirmar",
+                ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, "¿Seguro? Confirmar",
                     $"pagás {BankController.Money(bank.Tuning.OpeningCost)}, no se devuelve", true,
                     Mathf.Clamp01(state.ConfirmLeft / Mathf.Max(bank.Tuning.ConfirmSeconds, 0.01f)));
                 return;
@@ -46,7 +45,7 @@ namespace Litoral.Client.Banking
             string detail = why == BankRefusal.None
                 ? $"cuesta {BankController.Money(bank.Tuning.OpeningCost)} en efectivo"
                 : Short(why);
-            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), key, false, "Abrir la cuenta", detail, why == BankRefusal.None);
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, "Abrir la cuenta", detail, why == BankRefusal.None);
         }
 
         private void DrawAtm()
@@ -60,7 +59,7 @@ namespace Litoral.Client.Banking
             string detail = why == BankRefusal.None
                 ? $"mantener · en la cuenta: {BankController.Money(state.Account.Balance)}"
                 : Short(why);
-            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), BankController.UseKey.ToString(), false,
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true,
                 $"Extraer {BankController.Money(bank.Tuning.WithdrawAmount)}", detail, why == BankRefusal.None,
                 busy ? state.Withdrawing.Progress : -1f);
         }

@@ -107,11 +107,13 @@ namespace Litoral.Client.Parador
             Walk("entrar al bar", P(45.2f, 32.2f));
             Walk("ir a la barra", parador.CachoPosition);
             Add("hablarle a Cacho", t => t >= 2.2f, (s, t) => Face(cacho));
+            Add("rueda: lavar", t => t >= 0.9f, (s, t) => Face(cacho), () => parador.Select(ParadorController.Window.Launder));
             Add("abrir lavar (E)", t => t >= 1.2f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Launder));
             Add("bajar el monto", t => t >= 1.4f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "menos"; parador.SetAmount(20000); });
             Add("lavar", t => t >= 3.4f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "lavar"; parador.Launder(); });
             Add("cerrar", t => t >= 0.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "cerrar"; parador.CloseWindow(); });
-            Add("abrir el escondite (F)", t => t >= 1.2f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = null; parador.OpenWindow(ParadorController.Window.Stash); });
+            Add("rueda: escondite", t => t >= 1.0f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = null; parador.Select(ParadorController.Window.Stash); });
+            Add("abrir el escondite (E)", t => t >= 1.2f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Stash));
             Add("elegir cuánto", t => t >= 1.2f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "menos"; parador.SetAmount(15000); });
             Add("guardar", t => t >= 3.4f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "guardar"; parador.Deposit(); });
             Add("cerrar", t => t >= 0.8f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "cerrar"; parador.CloseWindow(); });

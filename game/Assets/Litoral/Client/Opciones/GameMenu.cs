@@ -97,7 +97,7 @@ namespace Litoral.Client.Options
             {
                 { "W A S D", "Moverse" }, { "Shift", "Correr (solo hacia adelante)" }, { "Alt", "Caminar" }, { "Espacio", "Saltar" },
                 { "C", "Agacharse" }, { "Clic derecho", "Apuntar" }, { "Q", "Cambiar de hombro" },
-                { "P (mantener)", "Pasamontañas, quieto" }, { "E / F", "Acciones junto al objeto" }, { "X (mantener)", "Rendirse / bajar las manos" },
+                { "P (mantener)", "Pasamontañas, quieto" }, { "Rueda", "Elegir acción junto al objeto" }, { "E", "Usar la acción elegida" }, { "X (mantener)", "Rendirse / bajar las manos" },
                 { "Tab", "Mochila" }, { "M", "Mapa" }, { "K", "Códex" }, { "Esc", "Menú" },
             };
             int rows = keys.GetLength(0);

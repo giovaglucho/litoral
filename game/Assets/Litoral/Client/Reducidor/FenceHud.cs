@@ -53,9 +53,9 @@ namespace Litoral.Client.Fencing
             bool cash = state.TableCash > 0;
             Rect rect = ObjectMenu.Open(screen, "Reducidor", 2, (fence.CanSell ? 0 : 1) + (cash ? 0 : 1));
             float row = ObjectMenu.FirstRow(rect);
-            row = ObjectMenu.Row(rect, row, FenceController.TradeKey.ToString(), true, "Vender botín",
+            row = ObjectMenu.Row(rect, row, fence.Selected == FenceController.TradeOption, "Vender botín",
                 fence.CanSell ? "abre la mochila" : "solo como ladrón (mantené P)", fence.CanSell);
-            ObjectMenu.Row(rect, row, FenceController.CollectKey.ToString(), false,
+            ObjectMenu.Row(rect, row, fence.Selected == FenceController.CollectOption,
                 cash ? $"Juntar la plata ({FenceController.Money(state.TableCash)})" : "Juntar la plata",
                 cash ? "mantener, quieto" : "no hay nada sobre la mesa", cash, collecting ? state.Collect.Progress : -1f);
         }

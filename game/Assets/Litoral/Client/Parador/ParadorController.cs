@@ -23,10 +23,19 @@ namespace Litoral.Client.Parador
     [DefaultExecutionOrder(-20)]
     public sealed class ParadorController : MonoBehaviour
     {
-        public const KeyCode LaunderKey = KeyCode.E;
-        public const KeyCode StashKey = KeyCode.F;
-        public const KeyCode AllKey = KeyCode.T;
-        public const KeyCode TalkKey = KeyCode.H;
+        /// <summary>La E: usa la opción elegida con la rueda (GDD §17) y confirma en las ventanas.</summary>
+        public const KeyCode UseKey = Litoral.Client.Interface.MenuCursor.UseKey;
+
+        /// <summary>Las opciones del menú de Cacho, en orden.</summary>
+        public static readonly Window[] CachoOptions = { Window.Talk, Window.Launder, Window.Stash };
+
+        private readonly Litoral.Client.Interface.MenuCursor cursor = new Litoral.Client.Interface.MenuCursor();
+
+        /// <summary>La opción elegida del menú de Cacho.</summary>
+        public int Selected => cursor.Index;
+
+        /// <summary>Elige una opción del menú de Cacho (las demos, para que se vea en el video).</summary>
+        public void Select(Window window) => cursor.Set(System.Array.IndexOf(CachoOptions, window));
 
         public enum Window { None, Launder, Stash, Talk }
 
@@ -199,11 +208,14 @@ namespace Litoral.Client.Parador
             }
             else if (keyboard.Active && !ModalUi.Open)
             {
-                if (NearCacho && Free && Input.GetKeyDown(LaunderKey)) OpenWindow(Window.Launder);
-                else if (NearCacho && Free && Input.GetKeyDown(TalkKey)) OpenWindow(Window.Talk);
-                else if (NearCacho && Free && Input.GetKeyDown(StashKey)) OpenWindow(Window.Stash);
+                if (NearCacho && Free)
+                {
+                    cursor.Update(this, CachoOptions.Length);
+                    if (Input.GetKeyDown(UseKey)) OpenWindow(CachoOptions[cursor.Index]);
+                }
                 else if (OfferTravel && (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))) StartTravel(OfferDestination);
             }
+            if (!NearCacho) cursor.Reset();
             if (Open != Window.None && (!NearCacho || !Free)) CloseWindow();
             ModalUi.Panel = Open != Window.None || Travel.Active || OtherWindow;
             WatchMask();
@@ -247,22 +259,20 @@ namespace Litoral.Client.Parador
             }
             if (Open == Window.Talk)
             {
-                if (Input.GetKeyDown(LaunderKey) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(TalkKey)) CloseWindow();
+                if (Input.GetKeyDown(UseKey) || Input.GetKeyDown(KeyCode.Return)) CloseWindow();
                 return;
             }
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) SetAmount(Amount - AmountStep);
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus)) SetAmount(Amount + AmountStep);
             if (Input.GetKeyDown(KeyCode.DownArrow)) SetAmount(Amount - AmountStep * 10);
             if (Input.GetKeyDown(KeyCode.UpArrow)) SetAmount(Amount + AmountStep * 10);
-            if (Input.GetKeyDown(AllKey)) SetAmount(MaxAmount);
             if (Open == Window.Launder)
             {
-                if (Input.GetKeyDown(LaunderKey) || Input.GetKeyDown(KeyCode.Return)) Launder();
+                if (Input.GetKeyDown(UseKey) || Input.GetKeyDown(KeyCode.Return)) Launder();
             }
             else
             {
-                if (Input.GetKeyDown(LaunderKey) || Input.GetKeyDown(KeyCode.Return)) Deposit();
-                else if (Input.GetKeyDown(StashKey)) Withdraw();
+                if (Input.GetKeyDown(UseKey) || Input.GetKeyDown(KeyCode.Return)) Deposit();
             }
         }
 

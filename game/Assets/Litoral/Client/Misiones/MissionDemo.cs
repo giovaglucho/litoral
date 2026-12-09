@@ -119,7 +119,7 @@ namespace Litoral.Client.Missions
             Walk("entrar al bar", P(45.2f, 32.2f));
             Walk("ir a la barra", parador.CachoPosition);
             Add("mirar a Cacho", (s, t) => t >= 1.6f, (s, t) => Face(cacho));
-            Add("hablar (H)", (s, t) => t >= 8.0f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Talk));
+            Add("hablar (E)", (s, t) => t >= 8.0f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Talk));
             Add("dale", (s, t) => t >= 0.5f, (s, t) => Face(cacho), () => ParadorHud.Highlight = "dale");
             Add("cerrar", (s, t) => t >= 1.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = null; parador.CloseWindow(); });
 
@@ -179,7 +179,7 @@ namespace Litoral.Client.Missions
             Pause(0.8f);
             Press("cerrar la venta", "Cerrar");
             Add("ver la plata sobre la mesa", (s, t) => t >= 1.4f, (s, t) => Face(fence.VanPosition));
-            Add("juntar la plata (F)", (s, t) => fence.State.TableCash == 0 || t > 8f, (s, t) => Face(fence.VanPosition),
+            Add("juntar la plata (E)", (s, t) => fence.State.TableCash == 0 || t > 8f, (s, t) => Face(fence.VanPosition),
                 begin: () => fence.CollectOverride = true);
             Add("ver la tilde", (s, t) => t >= 2.4f, (s, t) => Face(fence.VanPosition), begin: () => fence.CollectOverride = false);
 
@@ -196,10 +196,11 @@ namespace Litoral.Client.Missions
             Walk("llegar a la galería", P(45.2f, 27.6f));
             Walk("entrar al bar", P(45.2f, 32.2f));
             Walk("ir a la barra", parador.CachoPosition);
-            Add("hablar (H)", (s, t) => t >= 5.0f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Talk));
+            Add("hablar (E)", (s, t) => t >= 5.0f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Talk));
             Add("dale", (s, t) => t >= 0.5f, (s, t) => Face(cacho), () => ParadorHud.Highlight = "dale");
             Add("cerrar", (s, t) => t >= 0.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = null; parador.CloseWindow(); });
-            Add("abrir lavar (E)", (s, t) => t >= 1.6f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Launder));
+            Add("rueda: lavar", (s, t) => t >= 0.9f, (s, t) => Face(cacho), () => parador.Select(ParadorController.Window.Launder));
+            Add("abrir lavar (E)", (s, t) => t >= 1.2f, (s, t) => Face(cacho), () => parador.OpenWindow(ParadorController.Window.Launder));
             Add("lavar todo", (s, t) => t >= 3.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "lavar"; parador.Launder(); });
             Add("cerrar", (s, t) => t >= 0.6f, (s, t) => Face(cacho), () => { ParadorHud.Highlight = "cerrar"; parador.CloseWindow(); });
             Add("final", (s, t) => t >= 2.5f, (s, t) => Face(cacho), () => ParadorHud.Highlight = null);

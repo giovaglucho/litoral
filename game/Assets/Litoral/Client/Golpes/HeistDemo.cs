@@ -350,7 +350,7 @@ namespace Litoral.Client.Heists
             Pause(0.8f);
             Press("cerrar la venta", "Cerrar");
             Add("ver la plata sobre la mesa", (s, t) => t >= 1.6f, (s, t) => Face(fence.VanPosition));
-            Add("juntar la plata (F)", (s, t) => fence.State.TableCash == 0 || t > 8f, (s, t) => Face(fence.VanPosition),
+            Add("juntar la plata (E)", (s, t) => fence.State.TableCash == 0 || t > 8f, (s, t) => Face(fence.VanPosition),
                 begin: () => fence.CollectOverride = true);
             Add("final", (s, t) => t >= 4.5f, (s, t) => Face(fence.VanPosition), begin: () => fence.CollectOverride = false);
         }

@@ -4,7 +4,7 @@ namespace Litoral.Client.Interface
 {
     /// <summary>
     /// H2.8: el menú chico junto al objeto (GDD §17), con el estilo de la maqueta: panel oscuro, título angosto,
-    /// una fila por acción con su tecla (la principal en chip claro) y la barra de la acción en curso.
+    /// una fila por acción; la rueda elige y la E usa la elegida (sesión 18) y la barra de la acción en curso.
     /// Se dibuja dentro de la pantalla virtual de <see cref="HudKit"/>.
     /// </summary>
     public static class ObjectMenu
@@ -30,6 +30,9 @@ namespace Litoral.Client.Interface
             LastFrame = Time.frameCount;
             HudKit.Frame(rect, Color.clear, 10, HudKit.InkSolid);
             HudKit.Label(new Rect(x + 18f, y + 14f, Width - 36f, 20f), title.ToUpperInvariant(), HudKit.Text(18, true, true), HudKit.Orange);
+            // Con más de una opción, cómo se elige (§17: la rueda elige y la E usa).
+            if (rows > 1)
+                HudKit.Label(new Rect(x + 18f, y + 14f, Width - 36f, 20f), "rueda: elegir", HudKit.Text(15, false, false, TextAnchor.MiddleRight), HudKit.CreamDim);
             return rect;
         }
 
@@ -40,18 +43,22 @@ namespace Litoral.Client.Interface
         public static float FirstRow(Rect menu) => menu.y + 44f;
 
         /// <summary>
-        /// Una acción: tecla, nombre y detalle. Si no se puede usar queda en gris, con el motivo debajo (nunca se esconde, §9.5).
+        /// Una acción: nombre y detalle. La elegida (con la rueda) lleva la tecla E y queda marcada; las demás, solo el nombre.
+        /// Si no se puede usar queda en gris, con el motivo debajo (nunca se esconde, §9.5).
         /// La que está en curso queda resaltada: su barra es la única, abajo al centro (§9.4). Devuelve dónde va la próxima.
         /// </summary>
-        public static float Row(Rect menu, float y, string key, bool main, string label, string detail, bool enabled, float progress = -1f)
+        public static float Row(Rect menu, float y, bool selected, string label, string detail, bool enabled, float progress = -1f)
         {
             float height = RowHeight + (enabled ? 0f : ReasonHeight);
             if (progress >= 0f) HudKit.Panel(new Rect(menu.x + 8f, y - 2f, menu.width - 16f, height), new Color(HudKit.Orange.r, HudKit.Orange.g, HudKit.Orange.b, 0.22f), 6);
-            HudKit.Key(new Rect(menu.x + 18f, y + 3f, 26f, 26f), key, main && enabled);
+            else if (selected) HudKit.Panel(new Rect(menu.x + 8f, y - 2f, menu.width - 16f, height), new Color(1f, 1f, 1f, 0.09f), 6);
+            if (selected) HudKit.Key(new Rect(menu.x + 18f, y + 3f, 26f, 26f), MenuCursor.UseKey.ToString(), enabled);
+            else HudKit.Panel(new Rect(menu.x + 28f, y + 14f, 6f, 6f), HudKit.CreamDim, 3);
             GUIStyle name = HudKit.Text(18, true, false, TextAnchor.MiddleLeft);
             GUIStyle small = HudKit.Text(16, false, false, TextAnchor.MiddleLeft);
             float nameWidth = HudKit.Width(label, name);
-            HudKit.Label(new Rect(menu.x + 56f, y, nameWidth + 4f, 32f), label, name, enabled ? HudKit.Cream : HudKit.CreamDim);
+            Color nameColor = !enabled ? HudKit.CreamDim : selected ? HudKit.Cream : new Color(HudKit.Cream.r, HudKit.Cream.g, HudKit.Cream.b, 0.78f);
+            HudKit.Label(new Rect(menu.x + 56f, y, nameWidth + 4f, 32f), label, name, nameColor);
             if (!string.IsNullOrEmpty(detail))
             {
                 if (enabled)

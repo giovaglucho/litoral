@@ -41,7 +41,7 @@ namespace Litoral.Client.Parador
             Vector3 screen = view.WorldToScreenPoint(market.ComputerPosition + Vector3.up * 1.2f);
             if (screen.z <= 0f) return;
             Rect rect = ObjectMenu.Open(screen, "Computadora · mercado negro", 1);
-            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), MarketController.UseKey.ToString(), true, "Entrar", "equipo · se paga en efectivo", true);
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, "Entrar", "equipo · se paga en efectivo", true);
         }
 
         private void DrawWindow()

@@ -53,11 +53,12 @@ namespace Litoral.Client.Parador
             bool account = parador.BankState.Account.IsOpen;
             Rect rect = ObjectMenu.Open(screen, "Cacho · el dueño", 3, account ? 0 : 1);
             float y = ObjectMenu.FirstRow(rect);
-            y = ObjectMenu.Row(rect, y, ParadorController.TalkKey.ToString(), false, "Hablar", "qué hay para hacer", true);
+            int selected = parador.Selected;
+            y = ObjectMenu.Row(rect, y, selected == 0, "Hablar", "qué hay para hacer", true);
             int percent = Mathf.RoundToInt(parador.Tuning.LaunderCommission * 100f);
-            y = ObjectMenu.Row(rect, y, ParadorController.LaunderKey.ToString(), true, "Lavar plata",
+            y = ObjectMenu.Row(rect, y, selected == 1, "Lavar plata",
                 account ? $"al instante · se queda el {percent} %" : "sin cuenta en el banco (se abre como vecino)", account);
-            ObjectMenu.Row(rect, y, ParadorController.StashKey.ToString(), false, "Escondite",
+            ObjectMenu.Row(rect, y, selected == 2, "Escondite",
                 $"solo plata · {ParadorController.Money(parador.Stash.Amount)} de {ParadorController.Money(parador.Stash.Capacity)}", true);
         }
 
@@ -104,7 +105,7 @@ namespace Litoral.Client.Parador
             HudKit.Panel(amountRect, HudKit.Card, 8);
             HudKit.Label(amountRect, ParadorController.Money(parador.Amount), HudKit.Text(24, true, true, TextAnchor.MiddleCenter), HudKit.Cream);
             if (Button(new Rect(amountRect.xMax + 10f, y, button, button), "+", null, "mas")) parador.SetAmount(parador.Amount + parador.AmountStep);
-            if (Button(new Rect(amountRect.xMax + 64f, y, 110f, button), "Todo", ParadorController.AllKey.ToString(), "todo")) parador.SetAmount(parador.MaxAmount);
+            if (Button(new Rect(amountRect.xMax + 64f, y, 110f, button), "Todo", null, "todo")) parador.SetAmount(parador.MaxAmount);
             y += button + 8f;
             HudKit.Label(new Rect(x, y, inner, 18f), "Flechas ← → de a $ 1.000 · ↑ ↓ de a $ 10.000", HudKit.Text(13, false, false, TextAnchor.MiddleLeft), HudKit.CreamDim);
             y += 26f;
@@ -130,14 +131,14 @@ namespace Litoral.Client.Parador
             float bx = x;
             if (launder)
             {
-                if (Button(new Rect(bx, by, 170f, 42f), "Lavar", ParadorController.LaunderKey.ToString(), "lavar", true)) parador.Launder();
+                if (Button(new Rect(bx, by, 170f, 42f), "Lavar", ParadorController.UseKey.ToString(), "lavar", true)) parador.Launder();
                 bx += 180f;
             }
             else
             {
-                if (Button(new Rect(bx, by, 170f, 42f), "Guardar", ParadorController.LaunderKey.ToString(), "guardar", true)) parador.Deposit();
+                if (Button(new Rect(bx, by, 170f, 42f), "Guardar", ParadorController.UseKey.ToString(), "guardar", true)) parador.Deposit();
                 bx += 180f;
-                if (Button(new Rect(bx, by, 150f, 42f), "Sacar", ParadorController.StashKey.ToString(), "sacar")) parador.Withdraw();
+                if (Button(new Rect(bx, by, 150f, 42f), "Sacar", null, "sacar")) parador.Withdraw();
                 bx += 160f;
             }
             if (Button(new Rect(rect.xMax - 28f - 130f, by, 130f, 42f), "Cerrar", "Esc", "cerrar")) parador.CloseWindow();
@@ -158,7 +159,7 @@ namespace Litoral.Client.Parador
             HudKit.Label(new Rect(x + 96f, y + 4f, inner - 96f, 26f), "el dueño del Parador", HudKit.Text(16, false, true, TextAnchor.MiddleLeft), HudKit.CreamDim);
             y += 46f;
             HudKit.Label(new Rect(x, y, inner, textHeight), text, body, HudKit.Cream);
-            if (Button(new Rect(rect.xMax - 28f - 150f, rect.yMax - 62f, 150f, 42f), "Dale", ParadorController.LaunderKey.ToString(), "dale", true))
+            if (Button(new Rect(rect.xMax - 28f - 150f, rect.yMax - 62f, 150f, 42f), "Dale", ParadorController.UseKey.ToString(), "dale", true))
                 parador.CloseWindow();
         }
 
@@ -186,7 +187,7 @@ namespace Litoral.Client.Parador
             }
             else
             {
-                HudKit.Label(rect, label, HudKit.Text(24, true, false, TextAnchor.MiddleCenter), HudKit.Cream);
+                HudKit.Label(rect, label, HudKit.Text(label.Length <= 1 ? 24 : 18, true, false, TextAnchor.MiddleCenter), HudKit.Cream);
             }
             return GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }

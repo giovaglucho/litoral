@@ -130,7 +130,7 @@ namespace Litoral.Client.Missions
                 else if (e == MissionEvent.Completed)
                 {
                     Save(1);
-                    Say("VIDA NUEVA · COMPLETADA", "Cacho te espera en la barra: lavá la plata con él (E) o guardala en el escondite (F).");
+                    Say("VIDA NUEVA · COMPLETADA", "Cacho te espera en la barra: lavá la plata con él o guardala en el escondite (rueda para elegir, E para usar).");
                     Debug.Log($"[Litoral] Misión: completada a los {Time.time:0.0} s");
                 }
             }
@@ -198,7 +198,7 @@ namespace Litoral.Client.Missions
                 case MissionGoal.SellToFence:
                     return "Seguí el rumbo hasta el furgón: E abre la venta, pasá lo robado y tocá Vender.";
                 case MissionGoal.CollectCash:
-                    return "Quedate quieto frente a la mesa del reducidor y mantené F.";
+                    return "Quedate quieto frente a la mesa del reducidor y mantené E.";
                 case MissionGoal.ReturnToRefuge:
                     return monitor.InCity ? "Salí de la Ciudad por el Puente y elegí el Parador (1)." : "En la punta del Puente, tocá 1 para ir al Parador.";
                 default:
