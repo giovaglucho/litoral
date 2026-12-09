@@ -24,6 +24,16 @@ namespace Litoral.Client.Barrio
         public event Action<PassCrossingKind, string> Crossed;
 
         public bool InCity => watcher != null && watcher.InCity;
+
+        /// <summary>El paso que vigila (el servidor lo usa para llevar el rol de cada jugador).</summary>
+        public CityPass Pass
+        {
+            get
+            {
+                EnsureWatcher();
+                return pass;
+            }
+        }
         public PassCrossingKind LastCrossing { get; private set; }
         public float LastCrossingTime { get; private set; } = -100f;
         public string LastPassName => watcher?.LastPass?.Name ?? passName;

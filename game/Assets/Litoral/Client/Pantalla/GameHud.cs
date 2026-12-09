@@ -199,6 +199,8 @@ namespace Litoral.Client.Interface
         /// <summary>Junta el aviso más nuevo de cada sistema y lo manda al cartel, a la franja o a la lista de botín.</summary>
         private void CollectMessages()
         {
+            // Avisos de la partida en red (entró, salió, cayó): a la lista de abajo.
+            while (Litoral.Client.Red.NetFeed.TryTake(out string notice)) AddFeed(notice, HudKit.Sky);
             Consider(roles.MessageTitle, roles.MessageText, true, roles.MessageTime, Priority.Info, HudKit.Cream);
             if (heist != null) Consider(heist.MessageTitle, heist.MessageText, heist.MessageGood, heist.MessageTime, heist.MessageGood ? Priority.Achievement : Priority.Alarm, HudKit.Orange);
             if (fence != null) Consider(fence.MessageTitle, fence.MessageText, fence.MessageGood, fence.MessageTime, fence.MessageGood ? Priority.Info : Priority.Alarm, HudKit.Orange);

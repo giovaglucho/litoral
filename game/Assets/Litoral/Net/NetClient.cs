@@ -32,6 +32,19 @@ namespace Litoral.Net
 
         public event Action<string> Log;
 
+        /// <summary>Llegó la lista de quiénes están (número → nombre).</summary>
+        public event Action<IReadOnlyDictionary<byte, string>> RosterReceived;
+
+        /// <summary>Llegó un aviso del servidor.</summary>
+        public event Action<string> NoticeReceived;
+
+        private readonly Dictionary<byte, string> roster = new Dictionary<byte, string>();
+
+        public IReadOnlyDictionary<byte, string> Roster => roster;
+
+        /// <summary>El nombre de un jugador (o "Jugador N" si todavía no llegó la lista).</summary>
+        public string NameOf(byte id) => roster.TryGetValue(id, out string name) ? name : $"Jugador {id}";
+
         public byte Id { get; private set; }
         public bool Connected => server != null && server.ConnectionState == ConnectionState.Connected;
         public bool HasWelcome => Id != 0;
@@ -54,14 +67,17 @@ namespace Litoral.Net
             }
         }
 
-        public void Connect(string host, int port)
+        public void Connect(string host, int port, string name = null)
         {
             manager = new NetManager(this) { EnableStatistics = true, AutoRecycle = true, DisconnectTimeout = 5000 };
             // Si el servidor está en la misma PC, el cliente tampoco escucha afuera (así el firewall no pregunta).
             bool local = host == "127.0.0.1" || host == "localhost";
             if (local) manager.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, 0);
             else manager.Start();
-            server = manager.Connect(host, port, NetProtocol.ConnectionKey);
+            var hello = new NetDataWriter();
+            hello.Put(NetProtocol.ConnectionKey);
+            hello.Put(PlayerNames.Clean(name), PlayerNames.MaxLength * 2);
+            server = manager.Connect(host, port, hello);
             Log?.Invoke($"Conectando a {host}:{port}");
         }
 
@@ -78,7 +94,7 @@ namespace Litoral.Net
         }
 
         /// <summary>Manda los controles: <paramref name="newestFirst"/>[k] es el número <paramref name="newest"/> − k.</summary>
-        public void SendInputs(uint newest, IReadOnlyList<CharacterInput> newestFirst)
+        public void SendInputs(uint newest, IReadOnlyList<PlayerCommand> newestFirst)
         {
             if (!Connected || newestFirst.Count == 0) return;
             int count = Math.Min(newestFirst.Count, NetProtocol.InputRedundancy);
@@ -105,8 +121,8 @@ namespace Litoral.Net
                 return;
             }
             byte[] data = reader.GetRemainingBytes();
-            // La bienvenida va por un canal confiable: la demora sí, pero no se pierde.
-            incoming.Push(data, clock.Elapsed.TotalSeconds, data.Length > 0 && data[0] != (byte)MessageType.Welcome);
+            // Lo que va por un canal confiable (bienvenida, lista, avisos) se demora, pero no se pierde.
+            incoming.Push(data, clock.Elapsed.TotalSeconds, data.Length > 0 && data[0] == (byte)MessageType.Snapshot);
         }
 
         private void Handle(NetDataReader reader)
@@ -123,6 +139,19 @@ namespace Litoral.Net
                 case MessageType.Snapshot:
                     uint tick = SnapshotCodec.Read(reader, snapshot);
                     SnapshotReceived?.Invoke(tick, snapshot);
+                    break;
+                case MessageType.Roster:
+                    roster.Clear();
+                    int count = reader.GetByte();
+                    for (int i = 0; i < count; i++)
+                    {
+                        byte id = reader.GetByte();
+                        roster[id] = reader.GetString(PlayerNames.MaxLength * 2);
+                    }
+                    RosterReceived?.Invoke(roster);
+                    break;
+                case MessageType.Notice:
+                    NoticeReceived?.Invoke(reader.GetString(200));
                     break;
             }
         }

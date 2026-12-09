@@ -5,7 +5,7 @@ using Litoral.Simulation.Mathematics;
 
 namespace Litoral.Net
 {
-    /// <summary>Cómo viaja una foto de todos los personajes: el tick y, por personaje, 39 bytes.</summary>
+    /// <summary>Cómo viaja una foto de todos los personajes: el tick y, por personaje, 40 bytes.</summary>
     public static class SnapshotCodec
     {
         public static void Write(NetDataWriter writer, uint tick, IReadOnlyList<PlayerSnapshot> players)
@@ -26,6 +26,11 @@ namespace Litoral.Net
                 writer.Put(p.AirTime);
                 writer.Put(p.Jumps);
                 writer.Put(p.LastInput);
+                byte role = 0;
+                if (p.MaskOn) role |= 1;
+                if (p.Robber) role |= 2;
+                if (p.InCity) role |= 4;
+                writer.Put(role);
             }
         }
 
@@ -46,6 +51,10 @@ namespace Litoral.Net
                 p.AirTime = reader.GetFloat();
                 p.Jumps = reader.GetByte();
                 p.LastInput = reader.GetUInt();
+                byte role = reader.GetByte();
+                p.MaskOn = (role & 1) != 0;
+                p.Robber = (role & 2) != 0;
+                p.InCity = (role & 4) != 0;
                 players.Add(p);
             }
             return tick;

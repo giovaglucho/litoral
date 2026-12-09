@@ -1,34 +1,53 @@
 using System;
 using LiteNetLib.Utils;
 using Litoral.Simulation.Characters;
+using Litoral.Simulation.Mathematics;
 
 namespace Litoral.Net
 {
     /// <summary>
-    /// Cómo viajan los controles de un tick (6 bytes). El cliente predice con los controles ya redondeados
-    /// (<see cref="Quantize"/>), así el servidor, que recibe exactamente lo mismo, llega al mismo resultado.
+    /// Cómo viaja lo que manda un jugador en un tick: 6 bytes (más 16 si hubo un viaje). El cliente predice con los
+    /// controles ya redondeados (<see cref="Quantize"/>), así el servidor, que recibe exactamente lo mismo, llega al mismo
+    /// resultado.
     /// </summary>
     public static class InputCodec
     {
         public const int Size = 6;
+        public const int TeleportSize = 16;
 
-        public static void Write(NetDataWriter writer, in CharacterInput input)
+        private const byte Sprint = 1, Walk = 2, Aim = 4, Jump = 8, Crouch = 16, Mask = 32, Teleport = 64, TeleportFirst = 128;
+
+        public static void Write(NetDataWriter writer, in CharacterInput input) => Write(writer, new PlayerCommand(input));
+
+        public static void Write(NetDataWriter writer, in PlayerCommand command)
         {
+            CharacterInput input = command.Input;
             writer.Put(ToSByte(input.MoveRight));
             writer.Put(ToSByte(input.MoveForward));
             writer.Put(YawToUShort(input.LookYaw));
             writer.Put((sbyte)Math.Clamp((int)MathF.Round(input.LookPitch), -90, 90));
             byte flags = 0;
-            if (input.Sprint) flags |= 1;
-            if (input.Walk) flags |= 2;
-            if (input.Aim) flags |= 4;
-            if (input.JumpPressed) flags |= 8;
-            if (input.CrouchPressed) flags |= 16;
+            if (input.Sprint) flags |= Sprint;
+            if (input.Walk) flags |= Walk;
+            if (input.Aim) flags |= Aim;
+            if (input.JumpPressed) flags |= Jump;
+            if (input.CrouchPressed) flags |= Crouch;
+            if (command.MaskHeld) flags |= Mask;
+            if (command.Teleport) flags |= Teleport;
+            if (command.Teleport && command.TeleportFirst) flags |= TeleportFirst;
             writer.Put(flags);
+            if (!command.Teleport) return;
+            writer.Put(command.TeleportPosition.X);
+            writer.Put(command.TeleportPosition.Y);
+            writer.Put(command.TeleportPosition.Z);
+            writer.Put(command.TeleportYaw);
         }
 
-        public static CharacterInput Read(NetDataReader reader)
+        /// <summary>Lee un comando. False si el paquete está cortado.</summary>
+        public static bool TryRead(NetDataReader reader, out PlayerCommand command)
         {
+            command = default;
+            if (reader.AvailableBytes < Size) return false;
             var input = new CharacterInput
             {
                 MoveRight = reader.GetSByte() / 127f,
@@ -37,13 +56,23 @@ namespace Litoral.Net
                 LookPitch = reader.GetSByte(),
             };
             byte flags = reader.GetByte();
-            input.Sprint = (flags & 1) != 0;
-            input.Walk = (flags & 2) != 0;
-            input.Aim = (flags & 4) != 0;
-            input.JumpPressed = (flags & 8) != 0;
-            input.CrouchPressed = (flags & 16) != 0;
-            return input;
+            input.Sprint = (flags & Sprint) != 0;
+            input.Walk = (flags & Walk) != 0;
+            input.Aim = (flags & Aim) != 0;
+            input.JumpPressed = (flags & Jump) != 0;
+            input.CrouchPressed = (flags & Crouch) != 0;
+            command.Input = input;
+            command.MaskHeld = (flags & Mask) != 0;
+            if ((flags & Teleport) == 0) return true;
+            if (reader.AvailableBytes < TeleportSize) return false;
+            command.Teleport = true;
+            command.TeleportFirst = (flags & TeleportFirst) != 0;
+            command.TeleportPosition = new Vec3(reader.GetFloat(), reader.GetFloat(), reader.GetFloat());
+            command.TeleportYaw = reader.GetFloat();
+            return true;
         }
+
+        public static CharacterInput Read(NetDataReader reader) => TryRead(reader, out PlayerCommand c) ? c.Input : default;
 
         /// <summary>Los controles tal como los va a ver el servidor (redondeados como en el paquete).</summary>
         public static CharacterInput Quantize(in CharacterInput input)

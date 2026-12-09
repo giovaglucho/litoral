@@ -1,13 +1,25 @@
 using Litoral.Simulation.Characters;
+using Litoral.Simulation.Mathematics;
+using Litoral.Simulation.Roles;
+using Litoral.Simulation.World;
 
 namespace Litoral.Net
 {
-    /// <summary>Un jugador del lado del servidor: su personaje, su cuerpo para los choques y qué controles ya se procesaron.</summary>
+    /// <summary>Un jugador del lado del servidor: su personaje, su cuerpo para los choques, su rol y qué controles ya se procesaron.</summary>
     public sealed class ServerPlayer
     {
         public byte Id;
+        public string Name;
         public CharacterState State;
         public ICharacterCollision Collision;
+
+        /// <summary>Dónde reaparece si se cae del mapa (el último lugar al que lo llevaron).</summary>
+        public Vec3 Spawn;
+        public float SpawnYaw;
+
+        /// <summary>Vecino, ladrón o sin rol, y el pasamontañas (null si el servidor no lleva roles).</summary>
+        public PlayerRole Role;
+        public PassWatcher Watcher;
 
         /// <summary>Número del último control procesado (0 = ninguno todavía).</summary>
         public uint LastInput;
@@ -20,5 +32,8 @@ namespace Litoral.Net
 
         /// <summary>Controles que nunca llegaron (se perdieron más que los que trae la redundancia).</summary>
         public int LostInputs;
+
+        /// <summary>Viajes que pidió el cliente y el servidor no aceptó (lugar no permitido).</summary>
+        public int RefusedTeleports;
     }
 }

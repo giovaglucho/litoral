@@ -4,8 +4,8 @@ namespace Litoral.Client.Red
 {
     /// <summary>
     /// Prueba de red de F1: con "-servidor" la build corre como servidor (sin ventana, con "-batchmode -nographics"); con
-    /// "-conectar host:puerto" se conecta como jugador (y con "-titere guion" lo maneja un guion). Sin eso, el juego
-    /// sigue igual que siempre, solo.
+    /// "-conectar host:puerto" se conecta como jugador (y con "-titere guion" lo maneja un guion); con "-entrar" muestra
+    /// la pantalla de entrada (nombre y servidor). Sin eso, el juego sigue igual que siempre, solo.
     /// </summary>
     public static class NetBootstrap
     {
@@ -13,7 +13,7 @@ namespace Litoral.Client.Red
         private static void Start()
         {
             if (CommandLine.Has("-servidor")) new GameObject("Red (servidor)").AddComponent<NetServerHost>();
-            else if (CommandLine.Get("-conectar") != null) new GameObject("Red (cliente)").AddComponent<NetClientHost>();
+            else if (CommandLine.Get("-conectar") != null || CommandLine.Has("-entrar")) new GameObject("Red (cliente)").AddComponent<NetClientHost>();
         }
 
         public static int Port

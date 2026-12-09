@@ -22,6 +22,15 @@ namespace Litoral.Net
         /// <summary>Número del último control de este jugador que el servidor ya procesó.</summary>
         public uint LastInput;
 
+        /// <summary>Pasamontañas puesto (F2).</summary>
+        public bool MaskOn;
+
+        /// <summary>Es ladrón (F2).</summary>
+        public bool Robber;
+
+        /// <summary>Está en la Ciudad (fuera de ella no hay roles).</summary>
+        public bool InCity;
+
         public static PlayerSnapshot From(byte id, CharacterState state, byte jumps, uint lastInput) => new PlayerSnapshot
         {
             Id = id,
@@ -36,6 +45,18 @@ namespace Litoral.Net
             Jumps = jumps,
             LastInput = lastInput,
         };
+
+        public static PlayerSnapshot From(ServerPlayer player)
+        {
+            PlayerSnapshot snapshot = From(player.Id, player.State, player.Jumps, player.LastInput);
+            if (player.Role != null)
+            {
+                snapshot.MaskOn = player.Role.MaskOn;
+                snapshot.Robber = player.Role.IsRobber;
+                snapshot.InCity = player.Role.InCity;
+            }
+            return snapshot;
+        }
 
         /// <summary>Copia este estado en <paramref name="state"/> (sin tocar los eventos del tick).</summary>
         public void ApplyTo(CharacterState state)

@@ -26,6 +26,7 @@ namespace Litoral.Client.Roles
         private PlayerRole role;
 
         public PlayerRole Role => role;
+        public RoleSettings Settings => settings;
         public string MessageTitle { get; private set; }
         public string MessageText { get; private set; }
         public float MessageTime { get; private set; } = -100f;

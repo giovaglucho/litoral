@@ -105,6 +105,12 @@ namespace Litoral.Client.Parador
 
         /// <summary>Está en el Parador (el predio y su pedazo de ruta): zona segura.</summary>
         public bool InParador => Inside(player.transform.position, zoneMin.position, zoneMax.position);
+
+        /// <summary>Si un punto está en el predio del Parador (zona segura; el servidor lo usa para cada jugador).</summary>
+        public bool InZone(Vector3 point) => Inside(point, zoneMin.position, zoneMax.position);
+
+        /// <summary>Adónde llevan los viajes (llegada al Parador y a la Ciudad): el servidor solo acepta viajes a estos lugares.</summary>
+        public Vector3[] ArrivalPoints => new[] { arrival.position, cityArrival.position };
         public bool NearCacho { get; private set; }
         /// <summary>Parado sobre la ruta, frente al arco: puede irse.</summary>
         public bool OnExit => Inside(player.transform.position, exitMin.position, exitMax.position);

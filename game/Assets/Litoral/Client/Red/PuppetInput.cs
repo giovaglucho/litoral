@@ -9,7 +9,8 @@ namespace Litoral.Client.Red
     /// <summary>
     /// Títere (F1, ADR 0002): un cliente que repite un guion de controles, sin decidir nada. El guion es texto, un paso por
     /// renglón: segundos y qué se aprieta ("adelante=1", "derecha=-0.5", "giro=60" en grados por segundo, "caminar",
-    /// "correr", "saltar", "agachar"; saltar y agachar se aprietan una vez al empezar el paso). Se repite sin fin.
+    /// "correr", "saltar", "agachar", "pasamontanas"; saltar y agachar se aprietan una vez al empezar el paso; la P del
+    /// pasamontañas se mantiene todo el paso). Se repite sin fin.
     /// Hay guiones de fábrica (<see cref="BuiltIn"/>) y también se puede pasar un archivo.
     /// </summary>
     public sealed class PuppetInput : Characters.ICharacterInputSource
@@ -24,6 +25,8 @@ namespace Litoral.Client.Red
             public bool Sprint;
             public bool Jump;
             public bool Crouch;
+            public bool Mask;
+            public string Travel;
         }
 
         public static readonly IReadOnlyDictionary<string, string> BuiltIn = new Dictionary<string, string>
@@ -51,6 +54,31 @@ namespace Litoral.Client.Red
 1 derecha=1
 1 derecha=-1
 1 giro=-180",
+            // F2: viaja del Parador a la Ciudad, se pone el pasamontañas antes del Paso, entra como ladrón, sale y vuelve.
+            ["ladron"] = @"
+3
+0.1 viajar=ciudad
+3.5
+3.5 pasamontanas
+8 adelante=1
+1.5 giro=120
+8 adelante=1
+1.5 giro=120
+1.5 pasamontanas
+0.1 viajar=parador
+3.5",
+            // F2: viaja a la Ciudad y entra a cara descubierta (vecino); pasea y vuelve.
+            ["vecino"] = @"
+4
+0.1 viajar=ciudad
+3.5
+9 adelante=1 caminar
+2 giro=90
+4 adelante=1
+2 giro=90
+9 adelante=1
+0.1 viajar=parador
+3.5",
             // En el lugar: salta cada 2 s y se agacha de vez en cuando (para medir la demora).
             ["saltos"] = @"
 2 saltar
@@ -79,6 +107,19 @@ namespace Litoral.Client.Red
         public float Yaw => yaw;
 
         public void SetYaw(float value) => yaw = value;
+
+        /// <summary>Si en el último tick mantuvo la tecla del pasamontañas.</summary>
+        public bool MaskHeld { get; private set; }
+
+        /// <summary>Un viaje del Parador que pidió el guion ("ciudad" o "parador"); se consume con <see cref="TakeTravel"/>.</summary>
+        public string PendingTravel { get; private set; }
+
+        public string TakeTravel()
+        {
+            string travel = PendingTravel;
+            PendingTravel = null;
+            return travel;
+        }
 
         /// <summary>Un guion de fábrica por nombre o un archivo de texto.</summary>
         public static PuppetInput Load(string nameOrPath)
@@ -116,6 +157,8 @@ namespace Litoral.Client.Red
                         case "correr": step.Sprint = true; break;
                         case "saltar": step.Jump = true; break;
                         case "agachar": step.Crouch = true; break;
+                        case "pasamontanas": step.Mask = true; break;
+                        case "viajar": step.Travel = pair.Length > 1 ? pair[1] : "ciudad"; break;
                     }
                 }
                 if (step.Seconds > 0f) steps.Add(step);
@@ -139,6 +182,8 @@ namespace Litoral.Client.Red
                 JumpPressed = elapsed == 0f && step.Jump,
                 CrouchPressed = elapsed == 0f && step.Crouch,
             };
+            MaskHeld = step.Mask;
+            if (elapsed == 0f && step.Travel != null) PendingTravel = step.Travel;
             yaw = (yaw + step.TurnRate * TickSeconds + 360f) % 360f;
             elapsed += TickSeconds;
             if (elapsed >= step.Seconds - 1e-4f)

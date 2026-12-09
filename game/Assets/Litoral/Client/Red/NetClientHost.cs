@@ -2,6 +2,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using Litoral.Client.Cameras;
 using Litoral.Client.Characters;
+using Litoral.Client.Inventory;
+using Litoral.Client.Interface;
+using Litoral.Client.Parador;
+using Litoral.Client.Roles;
 using Litoral.Net;
 using Litoral.Simulation.Characters;
 using UnityEngine;
@@ -9,14 +13,19 @@ using UnityEngine;
 namespace Litoral.Client.Red
 {
     /// <summary>
-    /// El jugador conectado (F1): predice su propio movimiento y lo corrige con lo que dice el servidor; a los demás los
-    /// dibuja un poco en el pasado, entre dos fotos del servidor. Arriba a la izquierda muestra los números de la red.
-    /// Opciones: "-conectar host:puerto", "-titere guion", "-latencia ms" (ida y vuelta simulada), "-perdida %",
-    /// "-demora-dibujo ms" (cuánto en el pasado se dibuja a los demás; 100 por defecto).
+    /// El jugador conectado. Predice su propio movimiento y lo corrige con lo que dice el servidor; a los demás los dibuja un
+    /// poco en el pasado, entre dos fotos del servidor, con su nombre y su pasamontañas (F2). Manda también si mantiene la P
+    /// y los viajes del Parador, que el servidor valida.
+    /// Opciones: "-conectar host:puerto" (entra directo), "-entrar" (pantalla de entrada con nombre y servidor),
+    /// "-nombre X", "-titere guion", "-latencia ms" (ida y vuelta simulada), "-perdida %", "-demora-dibujo ms",
+    /// "-red-numeros" (recuadro con los números de la red; también F8).
     /// En el log anota cada salto propio y cada salto ajeno visto, con la hora del sistema, para medir la demora.
     /// </summary>
     public sealed class NetClientHost : MonoBehaviour
     {
+        private const string NameKey = "Red.Nombre";
+        private const string ServerKey = "Red.Servidor";
+
         private static readonly Color[] Shirts =
         {
             new Color(1f, 1f, 1f), new Color(0.55f, 0.85f, 1.4f), new Color(1.5f, 0.7f, 0.45f), new Color(0.6f, 1.4f, 0.6f),
@@ -26,6 +35,9 @@ namespace Litoral.Client.Red
         private sealed class Remote
         {
             public RemoteCharacter View;
+            public BalaclavaView Balaclava;
+            public bool MaskShown;
+            public bool Robber;
             public readonly RemoteBuffer Buffer = new RemoteBuffer();
         }
 
@@ -37,6 +49,9 @@ namespace Litoral.Client.Red
         private PlayerCharacter player;
         private SimulationRunner runner;
         private ShoulderCamera shoulderCamera;
+        private KeyboardMouseInput keyboard;
+        private PlayerRoleController roles;
+        private ParadorController parador;
         private GameObject modelTemplate;
         private NetClient client;
         private NetInputRecorder recorder;
@@ -46,28 +61,45 @@ namespace Litoral.Client.Red
         private int lagMs;
         private float lossPercent;
         private int ownJumps;
+        private bool replaying;
+        private bool hasPendingTeleport;
+        private Vector3 pendingTeleport;
+        private float pendingTeleportYaw;
+        private uint teleportTick;
         private float statsTimer;
         private int statsCount;
         private long lastSent;
         private long lastReceived;
         private float upRate;
         private float downRate;
-        private GUIStyle style;
+        private bool showNumbers;
+        private GUIStyle numbersStyle;
         private GUIStyle nameStyle;
+
+        // Pantalla de entrada
+        private bool lobby;
+        private string nameField;
+        private string serverField;
+        private string lobbyError;
+        private float connectStarted = -1f;
 
         private void Start()
         {
             player = FindAnyObjectByType<PlayerCharacter>();
             runner = FindAnyObjectByType<SimulationRunner>();
             shoulderCamera = FindAnyObjectByType<ShoulderCamera>();
+            keyboard = FindAnyObjectByType<KeyboardMouseInput>();
+            roles = FindAnyObjectByType<PlayerRoleController>();
+            parador = FindAnyObjectByType<ParadorController>();
             modelTemplate = player.GetComponentInChildren<Animator>(true).gameObject;
             foreach (Renderer renderer in modelTemplate.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer.name.StartsWith("Ropa") && renderer.sharedMaterial != null) originalColors[renderer.name] = renderer.sharedMaterial.color;
             }
             tickSeconds = (float)runner.Clock.TickDuration;
+            showNumbers = CommandLine.Has("-red-numeros");
 
-            Characters.ICharacterInputSource source = player.InputSource;
+            ICharacterInputSource source = player.InputSource;
             string script = CommandLine.Get("-titere");
             if (script != null)
             {
@@ -78,48 +110,112 @@ namespace Litoral.Client.Red
             }
             recorder = new NetInputRecorder(source);
             player.SetInputSource(recorder);
+            player.Teleported += OnTeleported;
 
             if (int.TryParse(CommandLine.Get("-demora-dibujo"), out int delayMs)) renderDelay = delayMs / 1000f;
             int.TryParse(CommandLine.Get("-latencia"), out lagMs);
             float.TryParse(CommandLine.Get("-perdida"), NumberStyles.Float, CultureInfo.InvariantCulture, out lossPercent);
-
-            client = new NetClient();
-            client.Log += message => Debug.Log($"[Red] {message}");
-            client.Welcomed += OnWelcome;
-            client.SnapshotReceived += OnSnapshot;
-            if (lagMs > 0 || lossPercent > 0f)
-            {
-                client.SetLag(lagMs, lossPercent);
-                Debug.Log($"[Red] internet simulada: {lagMs} ms de ida y vuelta, {lossPercent:0.#} % perdido");
-            }
-            string[] address = CommandLine.Get("-conectar").Split(':');
-            int port = address.Length > 1 && int.TryParse(address[1], out int p) ? p : NetProtocol.DefaultPort;
-            client.Connect(address[0], port);
             runner.Ticked += OnTick;
+
+            // Los títeres no usan ni guardan el nombre de esta PC.
+            nameField = CommandLine.Get("-nombre") ?? (puppet != null ? $"Títere {puppet.Name}" : PlayerPrefs.GetString(NameKey, ""));
+            serverField = CommandLine.Get("-conectar") ?? PlayerPrefs.GetString(ServerKey, $"127.0.0.1:{NetProtocol.DefaultPort}");
+            lobby = CommandLine.Has("-entrar") && puppet == null;
+            if (lobby) ModalUi.Overlay = true;
+            else Connect();
         }
 
         private void OnDestroy()
         {
             if (runner != null) runner.Ticked -= OnTick;
+            if (player != null) player.Teleported -= OnTeleported;
             client?.Dispose();
+        }
+
+        private void OnApplicationQuit() => client?.Dispose();
+
+        private void Connect()
+        {
+            string[] address = serverField.Trim().Split(':');
+            int port = address.Length > 1 && int.TryParse(address[1], out int p) ? p : NetProtocol.DefaultPort;
+            string host = address[0].Length > 0 ? address[0] : "127.0.0.1";
+            string name = PlayerNames.Clean(nameField);
+            if (puppet == null)
+            {
+                PlayerPrefs.SetString(NameKey, name);
+                PlayerPrefs.SetString(ServerKey, serverField.Trim());
+            }
+
+            client?.Dispose();
+            client = new NetClient();
+            client.Log += message => Debug.Log($"[Red] {message}");
+            client.Welcomed += OnWelcome;
+            client.SnapshotReceived += OnSnapshot;
+            client.NoticeReceived += NetFeed.Add;
+            if (lagMs > 0 || lossPercent > 0f)
+            {
+                client.SetLag(lagMs, lossPercent);
+                Debug.Log($"[Red] internet simulada: {lagMs} ms de ida y vuelta, {lossPercent:0.#} % perdido");
+            }
+            client.Connect(host, port, name);
+            connectStarted = Time.unscaledTime;
+            lobbyError = null;
         }
 
         private void OnWelcome(byte id, SpawnPoint spawn)
         {
+            replaying = true; // la bienvenida no es un viaje para mandar
             player.Teleport(spawn.Position.ToUnity(), spawn.Yaw);
+            replaying = false;
             shoulderCamera.Yaw = spawn.Yaw;
             puppet?.SetYaw(spawn.Yaw);
             prediction.Reset();
             ownJumps = 0;
+            hasPendingTeleport = false;
             recorder.Enabled = true;
+            lobby = false;
+            ModalUi.Overlay = false;
             foreach (Renderer renderer in modelTemplate.GetComponentsInChildren<Renderer>(true)) Tint(renderer, id);
         }
 
-        /// <summary>Después de cada tick del jugador: guarda la orden con el resultado y la manda.</summary>
+        /// <summary>El juego llevó al jugador a otro lugar (un viaje): va en el comando de este tick.</summary>
+        private void OnTeleported(Vector3 position, float yaw)
+        {
+            if (replaying || !recorder.Enabled) return;
+            hasPendingTeleport = true;
+            pendingTeleport = position;
+            pendingTeleportYaw = yaw;
+            teleportTick = player.TicksSimulated;
+            puppet?.SetYaw(yaw);
+        }
+
+        /// <summary>Después de cada tick del jugador: guarda lo que mandó con el resultado y lo manda.</summary>
         private void OnTick(float deltaTime)
         {
+            if (puppet != null && recorder.Enabled)
+            {
+                roles.ForceHoldMask = puppet.MaskHeld;
+                string travel = puppet.TakeTravel();
+                if (travel != null && parador != null)
+                {
+                    parador.StartTravel(travel == "parador" ? Litoral.Simulation.Parador.TravelDestination.Parador
+                        : Litoral.Simulation.Parador.TravelDestination.Ciudad);
+                }
+            }
             if (!recorder.HasCommand) return;
-            CharacterInput command = recorder.Take();
+            var command = new PlayerCommand(recorder.Take())
+            {
+                MaskHeld = roles != null && (roles.ForceHoldMask || (keyboard != null && keyboard.Active && Input.GetKey(PlayerRoleController.MaskKey))),
+            };
+            if (hasPendingTeleport)
+            {
+                command.Teleport = true;
+                command.TeleportPosition = pendingTeleport.ToSimulation();
+                command.TeleportYaw = pendingTeleportYaw;
+                // Si el personaje ya se movió en este tick cuando viajó, el viaje fue después del movimiento.
+                command.TeleportFirst = teleportTick != player.TicksSimulated;
+                hasPendingTeleport = false;
+            }
             uint seq = prediction.Record(command, player.State);
             if (player.State.JustJumped)
             {
@@ -127,6 +223,21 @@ namespace Litoral.Client.Red
                 Debug.Log($"[Red] salto-propio jugador={client.Id} n={ownJumps & 0xFF} t={NetBootstrap.Now.ToString("0.0000", CultureInfo.InvariantCulture)}");
             }
             client.SendInputs(seq, prediction.Recent(NetProtocol.InputRedundancy));
+        }
+
+        /// <summary>Repite un tick ya jugado al corregir: el movimiento y, si hubo, el viaje.</summary>
+        private void Replay(PlayerCommand command)
+        {
+            if (command.Teleport && command.TeleportFirst) ReplayTeleport(command);
+            player.Resimulate(command.Input, tickSeconds);
+            if (command.Teleport && !command.TeleportFirst) ReplayTeleport(command);
+        }
+
+        private void ReplayTeleport(in PlayerCommand command)
+        {
+            replaying = true;
+            player.Teleport(command.TeleportPosition.ToUnity(), command.TeleportYaw);
+            replaying = false;
         }
 
         private void OnSnapshot(uint tick, List<PlayerSnapshot> players)
@@ -139,7 +250,10 @@ namespace Litoral.Client.Red
             {
                 if (snapshot.Id == client.Id)
                 {
-                    prediction.Reconcile(snapshot, player.State, command => player.Resimulate(command, tickSeconds));
+                    if (prediction.Reconcile(snapshot, player.State, Replay, () => player.State))
+                    {
+                        Debug.Log($"[Red] corrección {prediction.Corrections}: {prediction.LastError * 100f:0.#} cm");
+                    }
                     continue;
                 }
                 gone.Remove(snapshot.Id);
@@ -150,13 +264,21 @@ namespace Litoral.Client.Red
             {
                 Destroy(remotes[id].View.gameObject);
                 remotes.Remove(id);
-                Debug.Log($"[Red] se fue el jugador {id}");
             }
         }
 
         private void Update()
         {
-            client?.Poll();
+            if (Input.GetKeyDown(KeyCode.F8)) showNumbers = !showNumbers;
+            if (lobby && client != null && !client.HasWelcome && connectStarted >= 0f && Time.unscaledTime - connectStarted > 6f)
+            {
+                lobbyError = "No se pudo conectar. ¿Está abierto el servidor?";
+                client.Dispose();
+                client = null;
+                connectStarted = -1f;
+            }
+            if (client == null) return;
+            client.Poll();
             serverClock.Advance(Time.unscaledDeltaTime);
             double renderTime = serverClock.Time - renderDelay;
             foreach (Remote remote in remotes.Values)
@@ -167,11 +289,17 @@ namespace Litoral.Client.Red
                     Debug.Log($"[Red] salto-visto jugador={remote.View.Id} n={snapshot.Jumps} " +
                         $"t={NetBootstrap.Now.ToString("0.0000", CultureInfo.InvariantCulture)}");
                 }
+                remote.Robber = snapshot.Robber;
+                if (remote.Balaclava != null && snapshot.MaskOn != remote.MaskShown)
+                {
+                    remote.MaskShown = snapshot.MaskOn;
+                    remote.Balaclava.SetWorn(snapshot.MaskOn);
+                }
             }
             if (puppet != null) shoulderCamera.Yaw = Mathf.LerpAngle(shoulderCamera.Yaw, puppet.Yaw, 1f - Mathf.Exp(-4f * Time.deltaTime));
 
             statsTimer += Time.unscaledDeltaTime;
-            if (statsTimer >= 1f && client != null)
+            if (statsTimer >= 1f)
             {
                 upRate = (client.BytesSent - lastSent) / statsTimer / 1024f;
                 downRate = (client.BytesReceived - lastReceived) / statsTimer / 1024f;
@@ -203,15 +331,15 @@ namespace Litoral.Client.Red
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 Tint(renderer, id);
             }
-            if (model.TryGetComponent(out Roles.BalaclavaView balaclava)) balaclava.SetWorn(false);
+            model.TryGetComponent(out BalaclavaView balaclava);
+            balaclava?.SetWorn(false);
             var view = root.AddComponent<RemoteCharacter>();
             view.Id = id;
             view.Tuning = player.Tuning;
             var driver = root.AddComponent<CharacterAnimatorDriver>();
             driver.Bind(view, model.GetComponentInChildren<Animator>(true));
             root.SetActive(true);
-            Debug.Log($"[Red] apareció el jugador {id}");
-            return new Remote { View = view };
+            return new Remote { View = view, Balaclava = balaclava };
         }
 
         /// <summary>Cada jugador con la ropa de un color (el 1, la de siempre), para distinguirlos.</summary>
@@ -221,41 +349,117 @@ namespace Litoral.Client.Red
             renderer.material.color = id <= 1 ? original : Shirts[(id - 1) % Shirts.Length] * new Color(0.75f, 0.75f, 0.75f, 1f);
         }
 
+        // ------------------------------------------------------------------ dibujo
+
         private void OnGUI()
         {
-            if (client == null) return;
-            if (style == null)
+            if (lobby)
             {
-                style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = Mathf.Max(12, Screen.height / 34) };
-                style.normal.textColor = Color.white;
+                DrawLobby();
+                return;
             }
-            string who = client.HasWelcome ? $"Jugador {client.Id}" : "Conectando…";
-            if (puppet != null) who += $" (títere: {puppet.Name})";
+            if (client == null) return;
+            DrawNames();
+            if (!client.HasWelcome)
+            {
+                HudKit.Begin();
+                HudKit.Shadowed(new Rect(0, HudKit.H * 0.42f, HudKit.W, 30f), "Conectando…", HudKit.Text(22, true, false, TextAnchor.MiddleCenter), HudKit.Cream);
+            }
+            if (showNumbers) DrawNumbers();
+        }
+
+        private void DrawNames()
+        {
+            Camera view = Camera.main;
+            if (view == null) return;
+            nameStyle ??= new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = Mathf.Max(12, Screen.height / 40),
+                font = HudKit.Archivo,
+            };
+            foreach (Remote remote in remotes.Values)
+            {
+                Vector3 position = remote.View.transform.position + Vector3.up * 2.15f;
+                Vector3 screen = view.WorldToScreenPoint(position);
+                if (screen.z <= 0f || screen.z > 60f) continue;
+                var rect = new Rect(screen.x - 100f, Screen.height - screen.y - 14f, 200f, 28f);
+                string name = client.NameOf(remote.View.Id);
+                nameStyle.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
+                GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), name, nameStyle);
+                nameStyle.normal.textColor = remote.Robber ? (Color)HudKit.Red : Color.white;
+                GUI.Label(rect, name, nameStyle);
+            }
+        }
+
+        private void DrawNumbers()
+        {
+            if (numbersStyle == null)
+            {
+                numbersStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = Mathf.Max(12, Screen.height / 34) };
+                numbersStyle.normal.textColor = Color.white;
+            }
+            string who = client.HasWelcome ? $"{client.NameOf(client.Id)} (jugador {client.Id})" : "Conectando…";
+            if (puppet != null) who += $" · títere: {puppet.Name}";
             string lag = lagMs > 0 || lossPercent > 0f ? $"\nInternet simulada: {lagMs} ms, {lossPercent:0.#} % perdido" : "";
             string text = $"{who}\nIda y vuelta: {client.RoundTripMs} ms · sube {upRate:0.0} kB/s · baja {downRate:0.0} kB/s" +
                 $"\nCorrecciones: {prediction.Corrections} · otros: {remotes.Count}{lag}";
             // Arriba al centro, debajo de la brújula (a la izquierda está el minimapa).
-            float width = style.fontSize * 24f;
-            float height = style.fontSize * (lag.Length > 0 ? 5.4f : 4.2f);
-            GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height * 0.075f, width, height), text, style);
+            float width = numbersStyle.fontSize * 24f;
+            float height = numbersStyle.fontSize * (lag.Length > 0 ? 5.4f : 4.2f);
+            GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height * 0.075f, width, height), text, numbersStyle);
+        }
 
-            Camera view = Camera.main;
-            if (view == null) return;
-            foreach (Remote remote in remotes.Values)
+        private void DrawLobby()
+        {
+            GUI.depth = -20;
+            HudKit.Begin();
+            HudKit.Fill(new Rect(0, 0, HudKit.W, HudKit.H), new Color(0.04f, 0.04f, 0.06f, 0.72f));
+            var rect = new Rect((HudKit.W - 460f) * 0.5f, HudKit.H * 0.5f - 200f, 460f, 380f);
+            HudKit.Panel(rect, HudKit.InkSolid, 12);
+            HudKit.Label(new Rect(rect.x, rect.y + 26f, rect.width, 30f), "LITORAL", HudKit.Text(28, true, false, TextAnchor.MiddleCenter), HudKit.Cream);
+            HudKit.Label(new Rect(rect.x, rect.y + 60f, rect.width, 18f), "ENTRAR A LA PARTIDA", HudKit.Text(12, true, true, TextAnchor.MiddleCenter), HudKit.Orange);
+
+            float x = rect.x + 40f;
+            float width = rect.width - 80f;
+            float y = rect.y + 104f;
+            nameField = Field(new Rect(x, y, width, 64f), "Tu nombre", "nombre", nameField, PlayerNames.MaxLength);
+            serverField = Field(new Rect(x, y + 80f, width, 64f), "Servidor", "servidor", serverField, 40);
+            bool connecting = client != null && !client.HasWelcome;
+            string status = connecting ? "Conectando…" : lobbyError;
+            if (!string.IsNullOrEmpty(status))
             {
-                Vector3 screen = view.WorldToScreenPoint(remote.View.transform.position + Vector3.up * 2.1f);
-                if (screen.z <= 0f) continue;
-                var rect = new Rect(screen.x - 80f, Screen.height - screen.y - 14f, 160f, 28f);
-                nameStyle ??= new GUIStyle(GUI.skin.label)
-                {
-                    alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = style.fontSize,
-                };
-                string name = $"Jugador {remote.View.Id}";
-                nameStyle.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
-                GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), name, nameStyle);
-                nameStyle.normal.textColor = Color.white;
-                GUI.Label(rect, name, nameStyle);
+                HudKit.Label(new Rect(x, y + 156f, width, 20f), status, HudKit.Text(14, false, true, TextAnchor.MiddleCenter),
+                    connecting ? HudKit.CreamDim : HudKit.Red);
             }
+            var button = new Rect(x, rect.yMax - 72f, width, 46f);
+            bool ready = PlayerNames.Clean(nameField) != "Jugador" || (nameField ?? "").Trim().Length >= 2;
+            bool hot = button.Contains(Event.current.mousePosition);
+            HudKit.Panel(button, ready && !connecting ? (hot ? new Color32(255, 186, 110, 255) : HudKit.Orange) : new Color32(255, 255, 255, 30), 8);
+            HudKit.Label(button, "Entrar", HudKit.Text(18, true, false, TextAnchor.MiddleCenter), ready && !connecting ? HudKit.Dark : HudKit.CreamDim);
+            Event e = Event.current;
+            bool submit = (e.type == EventType.MouseDown && hot) || (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter));
+            if (submit && ready && !connecting)
+            {
+                e.Use();
+                Connect();
+            }
+            HudKit.Shadowed(new Rect(0, HudKit.H - 46f, HudKit.W, 20f), "Nombre de 2 a 16 letras · Enter para entrar",
+                HudKit.Text(13, false, true, TextAnchor.MiddleCenter), HudKit.CreamDim);
+        }
+
+        private static string Field(Rect rect, string label, string controlName, string value, int max)
+        {
+            HudKit.Label(new Rect(rect.x, rect.y, rect.width, 18f), label.ToUpperInvariant(), HudKit.Text(12, true, true), HudKit.CreamDim);
+            var box = new Rect(rect.x, rect.y + 22f, rect.width, 40f);
+            HudKit.Panel(box, new Color32(255, 255, 255, 22), 6);
+            GUIStyle style = HudKit.Text(18, false, false, TextAnchor.MiddleLeft);
+            style.normal.textColor = HudKit.Cream;
+            style.focused.textColor = HudKit.Cream;
+            style.padding = new RectOffset(12, 12, 0, 0);
+            GUI.SetNextControlName(controlName);
+            string result = GUI.TextField(box, value ?? "", max, style);
+            if (string.IsNullOrEmpty(GUI.GetNameOfFocusedControl()) && controlName == "nombre") GUI.FocusControl("nombre");
+            return result;
         }
     }
 }

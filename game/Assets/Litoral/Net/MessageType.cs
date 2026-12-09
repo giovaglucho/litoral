@@ -9,7 +9,13 @@ namespace Litoral.Net
         /// <summary>Servidor → cliente (secuenciado): cómo están todos los personajes en un tick.</summary>
         Snapshot = 2,
 
-        /// <summary>Cliente → servidor (no confiable, redundante): los controles de los últimos ticks.</summary>
+        /// <summary>Cliente → servidor (no confiable, redundante): lo que mandó el jugador en los últimos ticks.</summary>
         Inputs = 3,
+
+        /// <summary>Servidor → cliente (confiable): quiénes están en la partida (número y nombre).</summary>
+        Roster = 4,
+
+        /// <summary>Servidor → cliente (confiable): un aviso para todos ("Juan entró a la partida").</summary>
+        Notice = 5,
     }
 }

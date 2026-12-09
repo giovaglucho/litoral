@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using Litoral.Client.Barrio;
 using Litoral.Client.Characters;
+using Litoral.Client.Parador;
+using Litoral.Client.Roles;
 using Litoral.Net;
 using Litoral.Simulation.Characters;
 using UnityEngine;
@@ -7,9 +10,11 @@ using UnityEngine;
 namespace Litoral.Client.Red
 {
     /// <summary>
-    /// El servidor de F1 dentro de la build: usa la misma escena (para que los choques sean los mismos), apaga el jugador
+    /// El servidor dentro de la build: usa la misma escena (para que los choques sean los mismos), apaga el jugador
     /// propio y le da a cada jugador conectado un cuerpo para chocar. Los cuerpos de los jugadores no chocan entre sí
-    /// (en F1 cada cliente tampoco choca con los demás). Cada 5 s anota en el log cuántos son y cuánto se manda.
+    /// (cada cliente tampoco choca con los demás). F2: los jugadores aparecen en el Parador, el servidor lleva el rol de
+    /// cada uno (el Paso y el pasamontañas, que no se pone en el Parador) y solo acepta viajes a las llegadas del Parador
+    /// y de la Ciudad. Cada 5 s anota en el log cuántos son y cuánto se manda.
     /// </summary>
     public sealed class NetServerHost : MonoBehaviour
     {
@@ -36,12 +41,35 @@ namespace Litoral.Client.Red
             player.enabled = false;
             player.Body.enabled = false;
 
-            server = new NetServer(player.Tuning, (float)runner.Clock.TickDuration)
+            var monitor = FindAnyObjectByType<PassMonitor>();
+            var roles = FindAnyObjectByType<PlayerRoleController>();
+            var parador = FindAnyObjectByType<ParadorController>();
+            RoleRules rules = null;
+            if (monitor != null && roles != null)
+            {
+                rules = new RoleRules(roles.Settings.ToTuning(), new[] { monitor.Pass },
+                    parador != null ? p => parador.InZone(p.ToUnity()) : null);
+            }
+            server = new NetServer(player.Tuning, (float)runner.Clock.TickDuration, rules)
             {
                 SpawnFor = SpawnFor,
                 CreateBody = CreateBody,
                 RemoveBody = RemoveBody,
             };
+            server.World.RespawnBelowY = player.RespawnBelowY;
+            if (parador != null)
+            {
+                Vector3[] arrivals = parador.ArrivalPoints;
+                server.World.TeleportAllowed = p =>
+                {
+                    foreach (Vector3 a in arrivals)
+                    {
+                        if ((p.ToUnity() - a).sqrMagnitude < 4f) return true;
+                    }
+                    return false;
+                };
+            }
+            server.PlayerLeft += (left, fell) => Debug.Log($"[Red] {left.Name} {(fell ? "cayó al desconectarse siendo ladrón" : "salió")}");
             server.Log += message => Debug.Log($"[Red] {message}");
             if (!server.Start(NetBootstrap.Port, !CommandLine.Has("-publico")))
             {
@@ -61,6 +89,8 @@ namespace Litoral.Client.Red
 
         private void Update()
         {
+            // El jugador de la escena no ocupa lugar (el Parador lo mueve al arrancar y eso le vuelve a prender el cuerpo).
+            if (player != null && player.Body.enabled) player.Body.enabled = false;
             server?.Poll();
             statsTimer += Time.unscaledDeltaTime;
             if (statsTimer < 5f || server == null) return;
@@ -70,9 +100,14 @@ namespace Litoral.Client.Red
             lastReceived = server.BytesReceived;
             int players = Mathf.Max(1, server.PlayerCount);
             int lost = 0;
-            foreach (ServerPlayer p in server.World.Players) lost += p.LostInputs;
+            int refused = 0;
+            foreach (ServerPlayer p in server.World.Players)
+            {
+                lost += p.LostInputs;
+                refused += p.RefusedTeleports;
+            }
             Debug.Log($"[Red] servidor: {server.PlayerCount} jugadores; por jugador manda {sent / statsTimer / players / 1024f:0.0} kB/s " +
-                $"y recibe {received / statsTimer / players / 1024f:0.0} kB/s; controles perdidos {lost}; " +
+                $"y recibe {received / statsTimer / players / 1024f:0.0} kB/s; controles perdidos {lost}; viajes rechazados {refused}; " +
                 $"{1f / Mathf.Max(Time.smoothDeltaTime, 1e-4f):0} cuadros/s");
             statsTimer = 0f;
         }

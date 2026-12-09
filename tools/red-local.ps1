@@ -1,8 +1,12 @@
-﻿# Prueba de red de F1 en esta PC: abre el servidor (sin ventana) y varias ventanas del juego conectadas, ordenadas en grilla.
+﻿# Prueba de red (F1, F2) en esta PC: abre el servidor (sin ventana) y varias ventanas del juego conectadas, ordenadas en grilla.
 # Uso: powershell -ExecutionPolicy Bypass -File tools\red-local.ps1 [-Clientes 2] [-Titere recorrido[,vaiven,...]]
-#        [-Latencia 150] [-Perdida 2] [-Segundos 60] [-Grabar builds\red\red.mp4] [-Medir]
-#   -Clientes  ventanas que maneja una persona (teclado y mouse; se juega en la ventana que tiene el foco).
-#   -Titere    una ventana más por cada guion (de fábrica: recorrido, vaiven, saltos; o la ruta de un archivo de texto).
+#        [-Latencia 150] [-Perdida 2] [-Segundos 60] [-Grabar builds\red\red.mp4] [-Medir] [-Numeros] [-Puente]
+#   -Clientes  ventanas que maneja una persona (teclado y mouse; se juega en la ventana que tiene el foco). Cada una
+#              abre la pantalla de entrada: se pone un nombre y se entra (aparece en el Parador).
+#   -Titere    una ventana más por cada guion (de fábrica: ladron, vecino, recorrido, vaiven, saltos; o un archivo de
+#              texto). Entran solos con el nombre "Títere <guion>".
+#   -Numeros   muestra en cada ventana el recuadro con los números de la red (también con F8).
+#   -Puente    arranca en el Puente en vez del Parador (como en F1).
 #   -Latencia  ida y vuelta simulada en ms en cada cliente; -Perdida  porcentaje de paquetes perdidos.
 #   -Segundos  cierra todo solo después de ese tiempo (si no, se cierra al cerrar todas las ventanas).
 #   -Grabar    graba la pantalla con las ventanas (necesita ffmpeg y -Segundos).
@@ -16,6 +20,8 @@ param(
     [int]$Segundos = 0,
     [string]$Grabar,
     [switch]$Medir,
+    [switch]$Numeros,
+    [switch]$Puente,
     [int]$Puerto = 7777
 )
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
@@ -47,7 +53,8 @@ $h = [math]::Min([math]::Floor($screenH / $rows), [math]::Floor($w * 9 / 16))
 $folder = Join-Path $BuildsPath 'red'
 New-Item -ItemType Directory -Force $folder | Out-Null
 Get-ChildItem $folder -Filter '*.log' | Remove-Item
-$common = @('-sin-mision', '-sin-policia', '-inicio-puente')
+$common = @('-sin-mision', '-sin-policia')
+if ($Puente) { $common += '-inicio-puente' }
 
 $serverLog = Join-Path $folder 'servidor.log'
 $server = Start-Process -FilePath $GameExe -PassThru -WindowStyle Hidden -ArgumentList (@('-batchmode', '-nographics', '-servidor',
@@ -67,9 +74,12 @@ for ($i = 0; $i -lt $total; $i++) {
     $name = "Ventana $($i + 1)"
     if ($i -ge $Clientes) {
         $guion = $Titere[$i - $Clientes]
-        $arguments += @('-titere', "`"$guion`"")
+        $arguments += @('-titere', "`"$guion`"", '-nombre', "`"Títere $guion`"")
         $name += " (títere: $guion)"
+    } else {
+        $arguments += '-entrar'
     }
+    if ($Numeros) { $arguments += '-red-numeros' }
     if ($Latencia -gt 0 -or $Perdida -gt 0) {
         $arguments += @('-latencia', $Latencia, '-perdida', $Perdida.ToString([Globalization.CultureInfo]::InvariantCulture))
     }

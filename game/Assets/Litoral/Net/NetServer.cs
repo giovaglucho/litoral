@@ -21,11 +21,18 @@ namespace Litoral.Net
         private readonly Dictionary<int, byte> idsByPeer = new Dictionary<int, byte>();
         private readonly List<NetPeer> peers = new List<NetPeer>();
         private readonly List<PlayerSnapshot> snapshot = new List<PlayerSnapshot>();
-        private readonly List<CharacterInput> inputs = new List<CharacterInput>();
+        private readonly List<PlayerCommand> inputs = new List<PlayerCommand>();
         private readonly NetDataWriter writer = new NetDataWriter();
         private NetManager manager;
 
-        public NetServer(MovementTuning tuning, float tickDuration) => world = new ServerWorld(tuning, tickDuration);
+        public NetServer(MovementTuning tuning, float tickDuration, RoleRules roles = null)
+        {
+            world = new ServerWorld(tuning, tickDuration, roles);
+            world.RoleChanged += OnRoleChanged;
+        }
+
+        /// <summary>Se fue un jugador; <c>fell</c>: era ladrón, así que cae (F2: "desconectarse siendo ladrón = caer").</summary>
+        public event Action<ServerPlayer, bool> PlayerLeft;
 
         /// <summary>Lugar para el jugador nuevo (número 1, 2, …).</summary>
         public Func<byte, SpawnPoint> SpawnFor { get; set; }
@@ -83,8 +90,20 @@ namespace Litoral.Net
 
         void INetEventListener.OnConnectionRequest(ConnectionRequest request)
         {
-            if (peers.Count >= MaxPlayers) request.Reject();
-            else request.AcceptIfKey(NetProtocol.ConnectionKey);
+            if (peers.Count >= MaxPlayers)
+            {
+                request.Reject();
+                return;
+            }
+            // Lo que manda el cliente al conectarse: la clave y el nombre.
+            if (!request.Data.TryGetString(out string key) || key != NetProtocol.ConnectionKey)
+            {
+                request.Reject();
+                return;
+            }
+            request.Data.TryGetString(out string name);
+            NetPeer peer = request.Accept();
+            if (peer != null) peer.Tag = PlayerNames.Clean(name);
         }
 
         void INetEventListener.OnPeerConnected(NetPeer peer)
@@ -92,7 +111,10 @@ namespace Litoral.Net
             byte id = FreeId();
             SpawnPoint spawn = SpawnFor?.Invoke(id) ?? default;
             ICharacterCollision body = CreateBody?.Invoke(id, spawn);
-            world.Add(id, spawn.Position, spawn.Yaw, body);
+            var taken = new List<string>();
+            foreach (ServerPlayer other in world.Players) taken.Add(other.Name);
+            string name = PlayerNames.Unique(peer.Tag as string ?? $"Jugador {id}", taken);
+            world.Add(id, spawn.Position, spawn.Yaw, body, name);
             idsByPeer[peer.Id] = id;
             peers.Add(peer);
             writer.Reset();
@@ -104,17 +126,54 @@ namespace Litoral.Net
             writer.Put(spawn.Yaw);
             writer.Put(Tick);
             peer.Send(writer, DeliveryMethod.ReliableOrdered);
-            Log?.Invoke($"Entró el jugador {id} ({peer}); ahora son {peers.Count}");
+            Log?.Invoke($"Entró {name} (jugador {id}, {peer}); ahora son {peers.Count}");
+            SendRoster();
+            Notice($"{name} entró a la partida.");
         }
 
         void INetEventListener.OnPeerDisconnected(NetPeer peer, DisconnectInfo info)
         {
             if (!idsByPeer.TryGetValue(peer.Id, out byte id)) return;
+            ServerPlayer player = world.Get(id);
+            bool fell = player?.Role != null && player.Role.DisconnectCountsAsFall;
             idsByPeer.Remove(peer.Id);
             peers.Remove(peer);
             world.Remove(id);
             RemoveBody?.Invoke(id);
-            Log?.Invoke($"Se fue el jugador {id} ({info.Reason}); quedan {peers.Count}");
+            string name = player?.Name ?? $"Jugador {id}";
+            Log?.Invoke($"Se fue {name} (jugador {id}, {info.Reason}){(fell ? " siendo ladrón: cae" : "")}; quedan {peers.Count}");
+            if (player != null) PlayerLeft?.Invoke(player, fell);
+            SendRoster();
+            Notice(fell ? $"{name} se desconectó siendo ladrón: cae." : $"{name} salió de la partida.");
+        }
+
+        /// <summary>Un aviso para todos los jugadores (confiable).</summary>
+        public void Notice(string text)
+        {
+            if (peers.Count == 0) return;
+            writer.Reset();
+            writer.Put((byte)MessageType.Notice);
+            writer.Put(text, 200);
+            foreach (NetPeer p in peers) p.Send(writer, DeliveryMethod.ReliableOrdered);
+        }
+
+        private void SendRoster()
+        {
+            if (peers.Count == 0) return;
+            writer.Reset();
+            writer.Put((byte)MessageType.Roster);
+            writer.Put((byte)world.Players.Count);
+            foreach (ServerPlayer p in world.Players)
+            {
+                writer.Put(p.Id);
+                writer.Put(p.Name, PlayerNames.MaxLength * 2);
+            }
+            foreach (NetPeer p in peers) p.Send(writer, DeliveryMethod.ReliableOrdered);
+        }
+
+        private void OnRoleChanged(ServerPlayer player, Litoral.Simulation.Roles.RoleEvent e)
+        {
+            if (e == Litoral.Simulation.Roles.RoleEvent.BecameRobber) Log?.Invoke($"{player.Name} es ladrón");
         }
 
         void INetEventListener.OnNetworkReceive(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
@@ -123,9 +182,13 @@ namespace Litoral.Net
             if ((MessageType)reader.GetByte() != MessageType.Inputs) return;
             uint newest = reader.GetUInt();
             int count = reader.GetByte();
-            if (count == 0 || count > NetProtocol.InputRedundancy || reader.AvailableBytes < count * InputCodec.Size) return;
+            if (count == 0 || count > NetProtocol.InputRedundancy) return;
             inputs.Clear();
-            for (int i = 0; i < count; i++) inputs.Add(InputCodec.Read(reader));
+            for (int i = 0; i < count; i++)
+            {
+                if (!InputCodec.TryRead(reader, out PlayerCommand command)) return; // paquete cortado: se descarta entero
+                inputs.Add(command);
+            }
             world.ReceiveInputs(id, newest, inputs);
         }
 

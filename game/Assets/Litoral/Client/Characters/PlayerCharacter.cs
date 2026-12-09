@@ -60,7 +60,14 @@ namespace Litoral.Client.Characters
         public void Resimulate(in CharacterInput command, float deltaTime)
         {
             CharacterMovementSystem.Tick(state, command, tuning, collision, deltaTime);
+            if (state.Position.Y < respawnBelowY) ResetToSpawn();
         }
+
+        /// <summary>Por debajo de esta altura vuelve a su lugar (el servidor hace lo mismo).</summary>
+        public float RespawnBelowY => respawnBelowY;
+
+        /// <summary>El juego lo llevó a otro lugar (un viaje): la red se lo cuenta al servidor.</summary>
+        public event System.Action<Vector3, float> Teleported;
 
         public void ClearEvents()
         {
@@ -75,6 +82,7 @@ namespace Litoral.Client.Characters
             spawnYaw = yaw;
             ResetToSpawn();
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            Teleported?.Invoke(position, yaw);
         }
 
         public void StartFlying()
@@ -107,8 +115,12 @@ namespace Litoral.Client.Characters
         private void OnEnable() => runner.Ticked += OnTick;
         private void OnDisable() => runner.Ticked -= OnTick;
 
+        /// <summary>Ticks simulados desde que arrancó (la red lo usa para saber si un viaje pasó antes o después del movimiento).</summary>
+        public uint TicksSimulated { get; private set; }
+
         private void OnTick(float deltaTime)
         {
+            TicksSimulated++;
             previousPosition = state.Position.ToUnity();
             previousYaw = state.FacingYaw;
 
