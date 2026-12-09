@@ -326,9 +326,9 @@ window.LITORAL = {
         },
         {
           titulo: "El Parador: refugio, mercado negro, lavado y timba",
-          estado: "en-curso",
+          estado: "hecho",
           fecha: "2026-12-08",
-          texto: "Primera parte aprobada: el lugar y el viaje. Un parador sobre la ruta del otro lado del río, con arco de entrada, surtidor, bar y almacén, la timba del fondo y las piezas del motel. Saliendo de la Ciudad por el Puente te pregunta a dónde vas y, tras una carga corta, aparecés ahí. Es zona segura: sin roles, sin policía y sin pasamontañas. El juego arranca acá y, si caés preso, reaparecés frente a las piezas. En la barra está Cacho: te lava la plata sucia quedándose el 25 % (el resto va a tu cuenta del banco al instante) y te guarda hasta $ 150.000 en su escondite, que no perdés si caés. Segunda parte aprobada: en un rincón del salón, una computadora vieja con el mercado negro, donde se compran una mochila más grande, un bolso y un juego de ganzúas para abrir más rápido sin romper; y en la timba, una ruleta con su plato que gira, la bolilla que cae en el número, un tablero para apostar con fichas y un cartel cuando sale un premio grande. Falta la primera misión guiada.",
+          texto: "El lugar y el viaje: un parador sobre la ruta del otro lado del río, con arco de entrada, surtidor, bar y almacén, la timba del fondo y las piezas del motel. Saliendo de la Ciudad por el Puente te pregunta a dónde vas y, tras una carga corta, aparecés ahí. Es zona segura: sin roles, sin policía y sin pasamontañas. El juego arranca acá y, si caés preso, reaparecés frente a las piezas. En la barra está Cacho: te lava la plata sucia quedándose el 25 % (el resto va a tu cuenta del banco al instante) y te guarda hasta $ 150.000 en su escondite, que no perdés si caés. En un rincón del salón, una computadora vieja con el mercado negro, donde se compran una mochila más grande, un bolso y un juego de ganzúas para abrir más rápido sin romper; y en la timba, una ruleta con su plato que gira, la bolilla que cae en el número, un tablero para apostar con fichas y un cartel cuando sale un premio grande. Y la primera vez, una misión guiada, \"Vida nueva\", te lleva de la mano: hablar con Cacho, salir a la Ciudad, ponerte el pasamontañas, robar algo del kiosco, vendérselo al reducidor, juntar la plata y volver al Parador. Cada paso se tilda arriba a la derecha y el rumbo te marca a dónde ir; se puede saltear desde las opciones.",
           fotos: [
             { src: "h3-2-lugar.jpg", pie: "El Parador: de la ruta a la barra, la timba y las piezas." },
             { src: "h3-2-ruta.jpg", pie: "Llegando por la ruta." },
@@ -336,10 +336,13 @@ window.LITORAL = {
             { src: "h3-2-destino.jpg", pie: "Saliendo por el arco: ¿a dónde vas?" },
             { src: "h3-2-mercado-hoja.jpg", pie: "La computadora con el mercado negro y la ruleta de la timba." },
             { src: "h3-2-ruleta.jpg", pie: "Pleno de $ 10.000: sale el cartel de premio grande." },
+            { src: "h3-2-mision-hoja.jpg", pie: "La misión guiada \"Vida nueva\": de Cacho al kiosco, al reducidor y de vuelta." },
+            { src: "h3-2-mision.jpg", pie: "De vuelta en el Parador: misión completada." },
           ],
           videos: [
             { src: "h3-2-parador.mp4", pie: "Lavar, guardar en el escondite, ir a la Ciudad y volver (demo grabada)." },
             { src: "h3-2-mercado.mp4", pie: "Comprar en la computadora y jugar a la ruleta (demo grabada; los números están elegidos para mostrar ganar, perder y el premio grande)." },
+            { src: "h3-2-mision.mp4", pie: "La misión guiada entera, de Cacho a Cacho (demo grabada, con dos cortes del camino a pie)." },
           ],
         },
         { titulo: "El Penal: donde empieza todo", estado: "pendiente" },

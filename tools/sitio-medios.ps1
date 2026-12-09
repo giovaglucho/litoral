@@ -122,6 +122,10 @@ $lista = [ordered]@{
     'parador-parte-b/hoja.jpg'                = 'h3-2-mercado-hoja.jpg'
     'demo-mercado.mp4@83'                     = 'h3-2-ruleta.jpg'
     'demo-mercado.mp4'                        = 'h3-2-mercado.mp4'
+    # Sesión 18: el Parador, parte C
+    'parador-parte-c/hoja.jpg'                = 'h3-2-mision-hoja.jpg'
+    'demo-mision.mp4@142'                     = 'h3-2-mision.jpg'
+    'demo-mision.mp4'                         = 'h3-2-mision.mp4'
 }
 
 foreach ($origen in $lista.Keys) {
