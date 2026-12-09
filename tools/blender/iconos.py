@@ -140,7 +140,10 @@ def tela(nombre, color, escala=160.0, rug=0.86, brillo=0.35, variacion=0.18, pli
     manchas = _rango(nt, _ruido(nt, vec, 3.0, 4.0), 0.3, 0.7, 1.0 - variacion, 1.0)
     cav = _rango(nt, _cavidad(nt, 0.06), 0.0, 1.0, 0.45, 1.0)
     tono = _gris(nt, _mate(nt, "MULTIPLY", manchas, cav))
-    nt.links.new(_mezcla(nt, 1.0, color, tono, "MULTIPLY"), bsdf.inputs["Base Color"])
+    base = _mezcla(nt, 1.0, color, tono, "MULTIPLY")
+    # Cantos más claros, como pintados (se leen en la casilla chica)
+    claro = tuple(min(1.0, c * 1.9 + 0.02) for c in color)
+    nt.links.new(_mezcla(nt, _rango(nt, _cantos(nt, 0.03), 0.05, 0.45, 0.0, 0.55), base, claro), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = rug
     bsdf.inputs["Sheen Weight"].default_value = brillo
     bsdf.inputs["Sheen Roughness"].default_value = 0.45
@@ -207,7 +210,9 @@ def polimero(nombre, color, granulado=0.0, rug=0.55, granulado_hasta=None):
     mat, nt, bsdf = _mat(nombre)
     vec = _coord(nt)
     cav = _gris(nt, _rango(nt, _cavidad(nt, 0.03), 0.0, 1.0, 0.55, 1.0))
-    nt.links.new(_mezcla(nt, 1.0, color, cav, "MULTIPLY"), bsdf.inputs["Base Color"])
+    base = _mezcla(nt, 1.0, color, cav, "MULTIPLY")
+    claro = tuple(min(1.0, c * 3.0 + 0.05) for c in color)
+    nt.links.new(_mezcla(nt, _rango(nt, _cantos(nt, 0.02), 0.05, 0.45, 0.0, 0.6), base, claro), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = rug
     normal = _bisel(nt, 0.006)
     fino = _ruido(nt, vec, 220.0, 2.0)
@@ -253,7 +258,7 @@ def papel(nombre, color=(0.86, 0.83, 0.74)):
 def tinta(nombre, color, rug=0.6):
     mat, nt, bsdf = _mat(nombre)
     vec = _coord(nt)
-    lavado = _rango(nt, _ruido(nt, vec, 45.0, 6.0), 0.3, 0.75, 0.0, 0.55)
+    lavado = _rango(nt, _ruido(nt, vec, 45.0, 6.0), 0.3, 0.75, 0.0, 0.2)
     nt.links.new(_mezcla(nt, lavado, color, (0.78, 0.74, 0.66)), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = rug
     return mat
@@ -474,9 +479,9 @@ def grupo(col, nombre, obs, lugar=(0, 0, 0), giro=(0, 0, 0)):
 
 def pistola(col):
     """Pistola Biguá: corredera de acero pavonado, armazón de polímero con empuñadura granulada."""
-    acero = metal("Pavonado", (0.045, 0.045, 0.048), 0.3, gastado=(0.42, 0.42, 0.43), desgaste=0.5)
+    acero = metal("Pavonado", (0.26, 0.26, 0.27), 0.3, gastado=(0.42, 0.42, 0.43), desgaste=0.5)
     piezas = metal("PiezasAcero", (0.05, 0.05, 0.052), 0.3, gastado=(0.5, 0.5, 0.5), desgaste=0.3, rayas=False)
-    armazon = polimero("Polimero", (0.022, 0.022, 0.024), 520.0, 0.58, granulado_hasta=0.0)
+    armazon = polimero("Polimero", (0.04, 0.04, 0.043), 520.0, 0.58, granulado_hasta=0.0)
     blanco = polimero("Punto", (0.85, 0.85, 0.8), 0.0, 0.4)
     negro = polimero("Hueco", (0.004, 0.004, 0.004), 0.0, 0.9)
 
@@ -528,40 +533,25 @@ def pistola(col):
 
 
 def ganzua(col):
-    """Juego de ganzúas: gancho y rastrillo de acero pulido con mango de goma, y el tensor."""
-    acero = metal("AceroPulido", (0.78, 0.78, 0.8), 0.18, gastado=(0.55, 0.55, 0.57), desgaste=0.3, bisel=0.002)
-    negro = goma("MangoNegro", (0.02, 0.02, 0.022))
-    rojo = goma("MangoRojo", (0.16, 0.012, 0.01))
-    g = 0.012  # espesor de la chapa
-
-    def herramienta(nombre, punta, fin, y, giro, mat_mango):
-        cuerpo = ([(-0.5, -0.022), (-0.05, -0.02), (0.0, -0.009), (fin, -0.009)] + punta +
-                  [(fin, 0.009), (0.0, 0.009), (-0.05, 0.02), (-0.5, 0.022)])
-        hoja = perfil(col, nombre, cuerpo, g, acero, plano="XY", bisel=0.002, segmentos=2)
-        funda = perfil(col, nombre + "Mango", [(-0.52, -0.034), (-0.09, -0.032), (-0.06, -0.026), (-0.06, 0.026),
-                                               (-0.09, 0.032), (-0.52, 0.034)], 0.03, mat_mango, plano="XY")
-        biselado(funda, 0.012, 4)
-        anillos = []
-        for i in range(6):  # anillos de agarre
-            anillos.append(caja(col, f"{nombre}Anillo{i}", (-0.44 + i * 0.06, 0, 0.016), (0.012, 0.1, 0.008), mat_mango))
-            cortar(funda, anillos[-1])
-        pieza = grupo(col, nombre + "Pieza", [hoja, funda] + anillos, (0, y, 0), (0, 0, giro))
-        pieza.scale = (1.0, 1.45, 1.3)  # más gruesas que las reales, para que se lean en la casilla
-        return pieza
-
-    gancho = [(0.43, -0.009), (0.46, 0.0), (0.475, 0.028), (0.468, 0.045), (0.452, 0.044), (0.456, 0.026),
-              (0.44, 0.009)]
-    rastrillo = [(0.47, -0.009), (0.485, 0.0)] + [(0.47 - k * 0.025, 0.025 if k % 2 == 0 else 0.009) for k in range(7)]
-    herramienta("Gancho", gancho, 0.4, 0.1, 6, negro)
-    herramienta("Rastrillo", rastrillo, 0.3, -0.07, -4, rojo)
-    # Tensor: chapa plana doblada en L
-    t = perfil(col, "Tensor", [(-0.32, -0.014), (0.26, -0.014), (0.26, 0.014), (-0.32, 0.014)], 0.01, acero,
-               plano="XY", bisel=0.002, segmentos=2)
-    pata = perfil(col, "TensorPata", [(0.25, -0.014), (0.27, -0.014), (0.27, 0.014), (0.25, 0.014)], 0.09, acero,
-                  plano="XY", bisel=0.002, segmentos=2)
-    pata.location = (0.0, 0.0, -0.04)
-    tensor = grupo(col, "TensorPieza", (t, pata), (0.08, -0.22, -0.02), (0, 0, -10))
-    tensor.scale = (1.0, 1.45, 1.3)
+    """Ganzúa y tensor cruzados en X: el gancho con mango ancho de goma con su agujero, el tensor de chapa doblada."""
+    acero = metal("AceroGanzua", (0.32, 0.32, 0.34), 0.25, gastado=(0.7, 0.7, 0.72), desgaste=0.8, bisel=0.004)
+    negro = goma("MangoNegro", (0.03, 0.03, 0.033))
+    # Gancho: chapa de 0,04 de ancho con la punta doblada y mango de goma con agujero para colgar
+    hoja = perfil(col, "Gancho", [(-0.05, -0.02), (0.5, -0.02), (0.56, 0.0), (0.6, 0.07), (0.585, 0.1),
+                                  (0.56, 0.095), (0.565, 0.055), (0.535, 0.02), (-0.05, 0.02)], 0.018, acero,
+                  plano="XY", bisel=0.004, segmentos=2)
+    mango = perfil(col, "Mango", [(-0.5, -0.06), (-0.04, -0.045), (0.02, -0.03), (0.02, 0.03), (-0.04, 0.045),
+                                  (-0.5, 0.06)], 0.05, negro, plano="XY")
+    biselado(mango, 0.018, 4)
+    cortar(mango, cilindro(col, "Agujero", (-0.43, 0.0, 0.0), 0.022, 0.2, negro))
+    grupo(col, "GanchoPieza", (hoja, mango, bpy.data.objects["Agujero"]), (0, 0, 0.02), (0, 0, 35))
+    # Tensor: barra plana en L que cruza por abajo
+    barra = perfil(col, "Tensor", [(-0.5, -0.022), (0.42, -0.022), (0.42, 0.022), (-0.5, 0.022)], 0.02, acero,
+                   plano="XY", bisel=0.005, segmentos=2)
+    pata = perfil(col, "TensorPata", [(0.4, -0.022), (0.44, -0.022), (0.44, 0.022), (0.4, 0.022)], 0.12, acero,
+                  plano="XY", bisel=0.005, segmentos=2)
+    pata.location = (0, 0, 0.05)
+    grupo(col, "TensorPieza", (barra, pata), (0.02, 0.0, -0.03), (0, 0, -40))
 
 
 def rinonera(col):
@@ -627,10 +617,10 @@ def rinonera(col):
 def chaleco(col):
     """Chaleco liviano portaplacas: panel de adelante con filas de cinta molle y parche de abrojo, panel de atrás,
     hombreras acolchadas que los unen y fajas laterales que abrazan."""
-    cordura = tela("Coyote", (0.14, 0.1, 0.05), escala=150.0, pliegues=0.35)
-    molle_t = cinta("Molle", (0.12, 0.088, 0.045))
-    abrojo = tela("Abrojo", (0.11, 0.08, 0.042), escala=520.0, rug=0.95, brillo=0.5)
-    hilo_c = hilo("HiloCoyote", (0.1, 0.075, 0.04))
+    cordura = tela("Oliva", (0.1, 0.095, 0.018), escala=150.0, pliegues=0.35)
+    molle_t = cinta("Molle", (0.09, 0.085, 0.016))
+    abrojo = tela("Abrojo", (0.075, 0.07, 0.014), escala=520.0, rug=0.95, brillo=0.5)
+    hilo_c = hilo("HiloOliva", (0.06, 0.065, 0.025))
     plast = polimero("Plastico", (0.03, 0.03, 0.03), 0.0, 0.5)
     fondo = 0.42  # distancia entre el panel de adelante y el de atrás
 
@@ -673,7 +663,7 @@ def chaleco(col):
 
 def titulo(col):
     """Título de parcela: hoja con guarda, encabezado, plano del lote, firmas, sello de tinta y estampilla dorada."""
-    hoja = papel("Papel", (0.74, 0.69, 0.56))
+    hoja = papel("Papel", (0.58, 0.47, 0.3))
     azul = tinta("TintaAzul", (0.06, 0.12, 0.3))
     negra = tinta("TintaNegra", (0.05, 0.05, 0.06))
     violeta = tinta("Sello", (0.32, 0.12, 0.45), 0.5)
@@ -698,15 +688,13 @@ def titulo(col):
         for (x, y, w, h) in ((0, alto / 2 - m, ancho - 2 * m + gros, gros), (0, -alto / 2 + m, ancho - 2 * m + gros, gros),
                              (-ancho / 2 + m, 0, gros, alto - 2 * m + gros), (ancho / 2 - m, 0, gros, alto - 2 * m + gros)):
             caja(col, "Guarda", (x, y, z), (w, h, 0.0004), azul)
-    texto(col, "Encabezado", "REGISTRO DEL CORDÓN", 0.028, (0, 0.425, z), azul, "ArchivoNarrow.ttf")
-    texto(col, "Titulo", "TÍTULO DE PARCELA", 0.062, (0, 0.37, z), azul, negrita=True)
-    texto(col, "Nivel", "NIVEL 1  ·  N.º 00417", 0.03, (0, 0.322, z), negra, "ArchivoNarrow.ttf")
-    lineas = ["Se otorga al titular el derecho de ocupar y edificar",
-              "la parcela descripta, dentro de un asentamiento del",
-              "distrito, con las obligaciones que fija este registro.",
-              "Superficie: 20 × 40 m  ·  Frente al camino vecinal"]
-    for i, l in enumerate(lineas):
-        texto(col, "Texto", l, 0.021, (-0.31, 0.268 - i * 0.03, z), negra, "ArchivoNarrow.ttf", alinear="LEFT")
+    caja(col, "Franja", (0, 0.4, z + 0.0002), (ancho - 0.13, 0.085, 0.0004), tinta("FranjaVerde", (0.2, 0.42, 0.1)))
+    texto(col, "Encabezado", "REGISTRO DEL CORDÓN", 0.05, (0, 0.4, z + 0.0005), papel("Letras", (0.85, 0.82, 0.72)),
+          "ArchivoNarrow.ttf", negrita=True)
+    # Como en un diploma: una palabra enorme que se lee aunque el papel quede chiquito
+    texto(col, "TituloDe", "TÍTULO DE", 0.042, (0, 0.318, z), negra, negrita=True)
+    texto(col, "Titulo", "PARCELA", 0.118, (0, 0.235, z), azul, negrita=True)
+    texto(col, "Nivel", "NIVEL 1  ·  N.º 00417", 0.028, (0, 0.165, z), negra, "ArchivoNarrow.ttf")
     # Plano del lote: terreno verde, medianeras, casilla y cotas
     caja(col, "Lote", (-0.08, -0.06, z), (0.34, 0.26, 0.0004), verde)
     for (x, y, w, h) in ((-0.08, 0.07, 0.34, 0.005), (-0.08, -0.19, 0.34, 0.005), (-0.25, -0.06, 0.005, 0.265),
@@ -751,11 +739,11 @@ def titulo(col):
 
 # nombre: (función, giro del objeto, azimut y elevación de la cámara)
 OBJETOS = {
-    "pistola": (pistola, (0, 0, 0), 12, 14),
-    "ganzua": (ganzua, (0, 0, 32), 0, 60),
+    "pistola": (pistola, (0, 0, -6), 18, 16),
+    "ganzua": (ganzua, (0, 0, 0), 0, 70),
     "rinonera": (rinonera, (0, 0, -8), 28, 18),
-    "chaleco": (chaleco, (0, 0, 0), 24, 12),
-    "titulo": (titulo, (0, 0, 9), 10, 58),
+    "chaleco": (chaleco, (0, 0, 0), 22, 14),
+    "titulo": (titulo, (0, 0, -22), 8, 64),
 }
 
 
@@ -848,6 +836,40 @@ def encuadrar(cam, luces, col, azimut, elevacion, margen=0.86, distancia=6.0):
         luz.rotation_euler = (centro - luz.location).to_track_quat("-Z", "Y").to_euler()
 
 
+def contornear(ruta, grosor=0.018, color=(0.018, 0.018, 0.02)):
+    """Borde oscuro alrededor de la silueta (como una calcomanía): se dilata el alfa y se pone debajo."""
+    import numpy as np
+    img = bpy.data.images.load(ruta)
+    w, h = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    a = px[:, :, 3]
+    radio = max(1, int(round(grosor * w)))
+    d = a.copy()
+    for _ in range(radio):  # dilatación de a un píxel (queda un octógono, suficiente)
+        p = np.pad(d, 1)
+        d = np.maximum.reduce([p[1:-1, 1:-1], p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:], p[:-2, :-2],
+                               p[2:, 2:], p[:-2, 2:], p[2:, :-2]]) if _ % 2 else np.maximum.reduce(
+            [p[1:-1, 1:-1], p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]])
+    p = np.pad(d, 1, mode="edge")  # suavizado del borde de afuera
+    d = (p[1:-1, 1:-1] * 4 + p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 8
+    borde = np.clip(d * 0.95, 0, 1)
+    sal_a = a + borde * (1 - a)
+    rgb = np.empty_like(px[:, :, :3])
+    for c in range(3):
+        rgb[:, :, c] = np.where(sal_a > 1e-4, (px[:, :, c] * a + color[c] * borde * (1 - a)) / np.maximum(sal_a, 1e-4),
+                                0)
+    # Un poco más de saturación, como los íconos pintados del género
+    gris = rgb.mean(axis=2, keepdims=True)
+    rgb = np.clip(gris + (rgb - gris) * 1.35, 0, 1)
+    px[:, :, :3] = rgb
+    px[:, :, 3] = sal_a
+    img.pixels[:] = px.ravel()
+    img.filepath_raw = ruta
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+
+
 def main():
     args = comun.argumentos()
     salida = args[0]
@@ -861,7 +883,7 @@ def main():
     escena.render.resolution_x = escena.render.resolution_y = 768
     escena.view_settings.view_transform = "AgX"
     escena.view_settings.look = "AgX - Medium High Contrast"
-    escena.view_settings.exposure = 0.45
+    escena.view_settings.exposure = 0.15
     cam, luces = estudio(escena)
     cols = {}
     for nombre in solo:
@@ -883,6 +905,7 @@ def main():
         encuadrar(cam, luces, col, azimut, elevacion)
         escena.render.filepath = os.path.join(salida, nombre + ".png")
         bpy.ops.render.render(write_still=True)
+        contornear(escena.render.filepath)
         print(f"LITORAL ícono {nombre}")
 
 
