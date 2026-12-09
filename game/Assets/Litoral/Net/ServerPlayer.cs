@@ -51,5 +51,14 @@ namespace Litoral.Net
 
         /// <summary>Pedidos de objetos que llegaron de este jugador (vuelve en cada mensaje del golpe: así sabe cuáles ya se atendieron).</summary>
         public ushort HeistRequestsSeen;
+
+        /// <summary>F3 parte B: su turno de policía (sus cosas guardadas, lo ganado y lo pendiente).</summary>
+        public readonly Litoral.Simulation.Police.PoliceDuty Duty = new Litoral.Simulation.Police.PoliceDuty();
+
+        /// <summary>F3 parte B: la última respuesta de la mesa de entradas (cuántos pedidos van, cuál fue y cómo salió).</summary>
+        public ushort PoliceRequestsSeen;
+        public PoliceRequestKind LastPoliceRequest;
+        public Litoral.Simulation.Police.PoliceRefusal LastPoliceRefusal;
+        public int LastPolicePaid;
     }
 }

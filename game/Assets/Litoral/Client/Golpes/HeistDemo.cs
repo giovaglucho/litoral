@@ -74,7 +74,8 @@ namespace Litoral.Client.Heists
         private void Awake()
         {
             folder = CommandLine.Get("-demo-golpe");
-            puppet = CommandLine.Get("-titere") == "golpe" || CommandLine.Get("-titere") == "mirar";
+            string script = CommandLine.Get("-titere");
+            puppet = script == "golpe" || script == "mirar" || script == "alarma";
             bool watcher = CommandLine.Get("-titere") == "mirar";
             if (folder == null && !puppet)
             {
@@ -100,6 +101,11 @@ namespace Litoral.Client.Heists
                 return;
             }
             if (puppet) BuildPuppetStart(P(-7f, -1.6f), P(6.5f, -1.2f));
+            if (script == "alarma")
+            {
+                BuildAlarmSteps();
+                return;
+            }
             if (CommandLine.Has("-ganzua")) BuildLockpickSteps();
             else if (CommandLine.Has("-plata")) BuildCashFenceSteps();
             else if (CommandLine.Has("-reducidor")) BuildFenceSteps();
@@ -136,6 +142,23 @@ namespace Litoral.Client.Heists
 
         /// <summary>Punto en los ejes del kiosco (X a lo largo del frente, Y hacia adentro).</summary>
         private Vector3 P(float x, float y) => frame.TransformPoint(new Vector3(x, 0f, y));
+
+        /// <summary>
+        /// F3 parte B ("-titere alarma"): un ladrón apurado que fuerza la puerta de servicio sin tocar el panel; la alarma
+        /// suena, el golpe queda denunciado y se va. Sirve para ver la marca de alarma en el mapa de la policía.
+        /// </summary>
+        private void BuildAlarmSteps()
+        {
+            HeistState S() => heist.State;
+            Add("ponerse el pasamontañas", (s, t) => Robber() || t > 5f, (s, t) => Look(), holdMask: true);
+            Walk("ir al pasillo", P(8.45f, -0.9f));
+            Walk("ir a la puerta de servicio", site.ServiceDoorOutside.position);
+            Add("forzar la puerta", (s, t) => S().ServiceDoor == DoorState.Open || t > 6f, (s, t) => Face(P(7.1f, 11.1f)), option: 0);
+            Add("esperar que suene", (s, t) => S().Police != PoliceState.None || t > 60f, (s, t) => Face(P(7.1f, 11.1f)));
+            Walk("irse por el pasillo", P(8.45f, -0.9f));
+            Walk("alejarse", P(-30f, -1.6f));
+            Add("quedarse", (s, t) => false, (s, t) => Look());
+        }
 
         private void BuildSteps()
         {

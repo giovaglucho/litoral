@@ -11,5 +11,7 @@ namespace Litoral.Simulation.Roles
 
         /// <summary>Se puso el pasamontañas en la Ciudad: deja de serlo solo saliendo de la Ciudad.</summary>
         Robber,
+        /// <summary>F3 parte B: se anotó en la comisaría (como vecino, si había cupo). Deja de serlo al terminar el turno o al salir.</summary>
+        Police,
     }
 }

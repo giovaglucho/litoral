@@ -44,6 +44,12 @@ namespace Litoral.Net
         /// <summary>Cambió el rol de un jugador (para avisar).</summary>
         public event Action<ServerPlayer, RoleEvent> RoleChanged;
 
+        /// <summary>F3 parte B: la comisaría (mesa de entradas y radio de la policía); null si el servidor no la tiene.</summary>
+        public ServerPolice Police { get; set; }
+
+        /// <summary>Segundos del servidor ahora.</summary>
+        public double Now => TickNumber * (double)tickDuration;
+
         /// <summary>F2 parte C: el golpe chico del local (null si el servidor no tiene local).</summary>
         public ServerHeist Heist { get; set; }
 
@@ -87,6 +93,7 @@ namespace Litoral.Net
         {
             if (!players.TryGetValue(id, out ServerPlayer player)) return;
             Heist?.Remove(player);
+            Police?.Abandon(player);
             players.Remove(id);
         }
 
@@ -97,7 +104,33 @@ namespace Litoral.Net
             float refill = NetProtocol.MaxInputsPerSecond * tickDuration;
             foreach (ServerPlayer p in players.Values) p.Budget = Math.Min(MaxBudget, p.Budget + refill);
             Heist?.Tick(players.Values, tickDuration);
+            if (Police == null) return;
+            if (Heist != null)
+            {
+                foreach (Litoral.Simulation.Heists.HeistEvent e in Heist.State.Events)
+                {
+                    if (e == Litoral.Simulation.Heists.HeistEvent.PoliceDispatched) Police.Alarm(Heist.Place, Heist.PlaceName, Now);
+                }
+            }
+            Police.Tick(Now);
         }
+
+        /// <summary>F3 parte B: un pedido en la mesa de entradas de la comisaría.</summary>
+        public Litoral.Simulation.Police.PoliceRefusal PoliceRequest(byte id, PoliceRequestKind kind)
+        {
+            if (Police == null || !players.TryGetValue(id, out ServerPlayer p)) return Litoral.Simulation.Police.PoliceRefusal.TooFar;
+            bool wasPolice = p.Duty.OnDuty;
+            Litoral.Simulation.Police.PoliceRefusal refusal = Police.Request(p, kind, players.Values);
+            if (refusal == Litoral.Simulation.Police.PoliceRefusal.None && wasPolice != p.Duty.OnDuty)
+            {
+                Police.Radio.Note(Now, p.Duty.OnDuty ? $"{p.Name} entró de turno" : $"{p.Name} terminó el turno");
+                Raise(p, p.Duty.OnDuty ? RoleEvent.BecamePolice : RoleEvent.PoliceShiftEnded);
+            }
+            return refusal;
+        }
+
+        /// <summary>Policías de turno ahora.</summary>
+        public int PoliceOnDuty => ServerPolice.OnDuty(players.Values);
 
         /// <summary>
         /// Llegaron controles de un jugador: <paramref name="newestFirst"/>[k] es el número <paramref name="newest"/> − k.
@@ -139,7 +172,7 @@ namespace Litoral.Net
                     Raise(p, p.Role.EnterCity());
                     break;
                 case PassCrossingKind.LeftCity:
-                    Raise(p, p.Role.LeaveCity());
+                    LeaveCity(p);
                     break;
             }
             bool holding = command.MaskHeld && (p.Role.MaskOn || !Roles.MaskBlocked(p.State.Position));
@@ -201,7 +234,19 @@ namespace Litoral.Net
             if (p.Watcher == null) return;
             bool inCity = Roles.InCity(command.TeleportPosition);
             p.Watcher.Teleport(command.TeleportPosition, inCity);
-            Raise(p, inCity ? p.Role.EnterCity() : p.Role.LeaveCity());
+            if (inCity) Raise(p, p.Role.EnterCity());
+            else LeaveCity(p);
+        }
+
+        /// <summary>Salió de la Ciudad: se terminan los roles; si estaba de turno, el turno también (cobra después).</summary>
+        private void LeaveCity(ServerPlayer p)
+        {
+            bool onDuty = p.Duty.OnDuty;
+            Raise(p, p.Role.LeaveCity());
+            if (!onDuty || Police == null) return;
+            Police.Abandon(p);
+            Police.Radio.Note(Now, $"{p.Name} dejó la Ciudad y el turno");
+            Raise(p, RoleEvent.PoliceShiftEnded);
         }
 
         private static void Place(ServerPlayer p, Vec3 position, float yaw)

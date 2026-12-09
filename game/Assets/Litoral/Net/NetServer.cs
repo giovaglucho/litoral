@@ -25,6 +25,8 @@ namespace Litoral.Net
         private readonly NetDataWriter writer = new NetDataWriter();
         private readonly NetDataWriter heistWriter = new NetDataWriter();
         private readonly Dictionary<int, byte[]> lastHeist = new Dictionary<int, byte[]>();
+        private readonly NetDataWriter policeWriter = new NetDataWriter();
+        private readonly Dictionary<int, byte[]> lastPolice = new Dictionary<int, byte[]>();
         private NetManager manager;
 
         public NetServer(MovementTuning tuning, float tickDuration, RoleRules roles = null)
@@ -81,6 +83,25 @@ namespace Litoral.Net
             SnapshotCodec.Write(writer, Tick, snapshot);
             foreach (NetPeer peer in peers) peer.Send(writer, DeliveryMethod.Sequenced);
             SendHeist();
+            SendPolice();
+        }
+
+        /// <summary>F3 parte B: a cada jugador, lo suyo de la policía (cupo, turno, respuesta y, de turno, la radio); solo si cambió.</summary>
+        private void SendPolice()
+        {
+            ServerPolice police = world.Police;
+            if (police == null) return;
+            int onDuty = world.PoliceOnDuty;
+            foreach (NetPeer peer in peers)
+            {
+                ServerPlayer player = world.Get(IdOf(peer));
+                if (player == null) continue;
+                policeWriter.Reset();
+                PoliceCodec.Write(policeWriter, player, police, onDuty);
+                if (lastPolice.TryGetValue(peer.Id, out byte[] last) && SamePrefix(last, policeWriter.Data, policeWriter.Length)) continue;
+                lastPolice[peer.Id] = policeWriter.CopyData();
+                peer.Send(policeWriter, DeliveryMethod.ReliableOrdered);
+            }
         }
 
         /// <summary>
@@ -188,6 +209,7 @@ namespace Litoral.Net
             int lost = fell && player.Bag != null ? player.Bag.TotalValue : 0;
             if (fell && player.Bag != null) player.Bag.Clear();
             lastHeist.Remove(peer.Id);
+            lastPolice.Remove(peer.Id);
             idsByPeer.Remove(peer.Id);
             peers.Remove(peer);
             world.Remove(id);
@@ -226,6 +248,18 @@ namespace Litoral.Net
         private void OnRoleChanged(ServerPlayer player, Litoral.Simulation.Roles.RoleEvent e)
         {
             if (e == Litoral.Simulation.Roles.RoleEvent.BecameRobber) Log?.Invoke($"{player.Name} es ladrón");
+            if (e == Litoral.Simulation.Roles.RoleEvent.BecamePolice)
+            {
+                string text = $"{player.Name} entró de turno en la policía ({world.PoliceOnDuty} de {world.Police?.Tuning.Slots}).";
+                Log?.Invoke(text);
+                Notice(text);
+            }
+            if (e == Litoral.Simulation.Roles.RoleEvent.PoliceShiftEnded)
+            {
+                string text = $"{player.Name} terminó el turno de policía.";
+                Log?.Invoke(text);
+                Notice(text);
+            }
         }
 
         void INetEventListener.OnNetworkReceive(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
@@ -241,6 +275,14 @@ namespace Litoral.Net
                     bool ok = world.Heist != null && world.Heist.Request(requester, request);
                     if (!ok) RefusedRequests++;
                 }
+                return;
+            }
+            if (type == MessageType.PoliceRequest)
+            {
+                PoliceRequestKind kind = PoliceCodec.ReadRequest(reader);
+                if (kind == PoliceRequestKind.None) return;
+                Litoral.Simulation.Police.PoliceRefusal refusal = world.PoliceRequest(id, kind);
+                Log?.Invoke($"Mesa de entradas: {world.Get(id)?.Name} pide {kind}: {refusal}");
                 return;
             }
             if (type != MessageType.Inputs || reader.AvailableBytes < 5) return;

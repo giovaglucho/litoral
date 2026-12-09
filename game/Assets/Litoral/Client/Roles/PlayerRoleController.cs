@@ -70,15 +70,18 @@ namespace Litoral.Client.Roles
         /// En red (F2 parte C): el rol lo decide el servidor. Si la ventana quedó distinta (por ejemplo, se soltó la tecla
         /// justo cuando acá se completaba), toma el del servidor.
         /// </summary>
-        public void SyncFromServer(bool inCity, bool maskOn, bool robber)
+        public void SyncFromServer(bool inCity, bool maskOn, bool robber, bool police = false)
         {
-            if (role == null || role.MaskInProgress) return;
-            if (role.InCity == inCity && role.MaskOn == maskOn && role.IsRobber == robber) return;
+            if (role == null || (role.MaskInProgress && police == role.IsPolice)) return;
+            if (role.InCity == inCity && role.MaskOn == maskOn && role.IsRobber == robber && role.IsPolice == police) return;
             bool wasRobber = role.IsRobber;
-            role.Restore(inCity, maskOn, robber);
+            bool wasPolice = role.IsPolice;
+            role.Restore(inCity, maskOn, robber, police);
             balaclava.SetWorn(maskOn);
             if (robber && !wasRobber) Say("AHORA SOS LADRÓN", "Lo dejás de ser solo saliendo de la Ciudad.");
-            Debug.Log($"[Red] el rol se acomodó al del servidor: {(robber ? "ladrón" : inCity ? "vecino" : "sin rol")}");
+            if (police && !wasPolice) Say("ESTÁS DE TURNO", "Sos policía hasta que termines el turno en la mesa de entradas o salgas de la Ciudad.");
+            if (!police && wasPolice) Say("TERMINÓ TU TURNO", "Volviste a ser vecino; tus cosas, de vuelta en la mochila.");
+            Debug.Log($"[Red] el rol se acomodó al del servidor: {(police ? "policía" : robber ? "ladrón" : inCity ? "vecino" : "sin rol")}");
         }
 
         private void OnCrossed(PassCrossingKind kind, string passName)

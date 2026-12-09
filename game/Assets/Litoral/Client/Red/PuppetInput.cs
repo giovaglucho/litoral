@@ -27,10 +27,53 @@ namespace Litoral.Client.Red
             public bool Crouch;
             public bool Mask;
             public string Travel;
+            public string Place;
+            public string Desk;
+            public string Map;
         }
 
         public static readonly IReadOnlyDictionary<string, string> BuiltIn = new Dictionary<string, string>
         {
+            // F3 parte B (con -cupo-policia 2): dos se anotan, el tercero no tiene cupo; el primero mira la alarma del
+            // kiosco en el mapa, vuelve, termina el turno y cobra; recién ahí el tercero se anota.
+            ["poli-a"] = @"
+3
+0.1 ir=comisaria:-1.5
+2 adelante=1 caminar
+1.5
+0.1 mesa=anotarse
+3
+2 derecha=-1 caminar
+1 giro=180
+30
+0.1 mapa=abrir
+9
+0.1 mapa=cerrar
+1 giro=180
+2 derecha=1 caminar
+1
+0.1 mesa=terminar
+600",
+            ["poli-b"] = @"
+4.5
+0.1 ir=comisaria:1.5
+2 adelante=1 caminar
+1.5
+0.1 mesa=anotarse
+3
+2 derecha=1 caminar
+1 giro=180
+600",
+            ["poli-c"] = @"
+12
+0.1 ir=comisaria
+2 adelante=1 caminar
+1.5
+0.1 mesa=anotarse
+46
+0.1 mesa=anotarse
+600",
+
             // Vuelta completa: camina, trota, dobla, corre, salta, se agacha y se para (360° por vuelta).
             ["recorrido"] = @"
 1.5
@@ -149,6 +192,39 @@ namespace Litoral.Client.Red
             return travel;
         }
 
+        /// <summary>
+        /// F3 parte B: un lugar al que el guion lo lleva de un salto ("ir=comisaria" o "ir=comisaria:-1.2", corrido a lo
+        /// largo de la mesa; necesita un servidor con -viajes-libres).
+        /// </summary>
+        public string PendingPlace { get; private set; }
+
+        public string TakePlace()
+        {
+            string place = PendingPlace;
+            PendingPlace = null;
+            return place;
+        }
+
+        /// <summary>F3 parte B: un pedido en la mesa de entradas ("mesa=anotarse", "mesa=terminar" o "mesa=cobrar").</summary>
+        public string PendingDesk { get; private set; }
+
+        public string TakeDesk()
+        {
+            string desk = PendingDesk;
+            PendingDesk = null;
+            return desk;
+        }
+
+        /// <summary>F3 parte B: abrir o cerrar el mapa grande ("mapa=abrir", "mapa=cerrar"), para filmar las marcas.</summary>
+        public string PendingMap { get; private set; }
+
+        public string TakeMap()
+        {
+            string map = PendingMap;
+            PendingMap = null;
+            return map;
+        }
+
         /// <summary>Un guion de fábrica por nombre o un archivo de texto.</summary>
         public static PuppetInput Load(string nameOrPath)
         {
@@ -187,6 +263,9 @@ namespace Litoral.Client.Red
                         case "agachar": step.Crouch = true; break;
                         case "pasamontanas": step.Mask = true; break;
                         case "viajar": step.Travel = pair.Length > 1 ? pair[1] : "ciudad"; break;
+                        case "ir": step.Place = pair.Length > 1 ? pair[1] : "comisaria"; break;
+                        case "mesa": step.Desk = pair.Length > 1 ? pair[1] : "anotarse"; break;
+                        case "mapa": step.Map = pair.Length > 1 ? pair[1] : "abrir"; break;
                     }
                 }
                 if (step.Seconds > 0f) steps.Add(step);
@@ -212,6 +291,9 @@ namespace Litoral.Client.Red
             };
             MaskHeld = step.Mask;
             if (elapsed == 0f && step.Travel != null) PendingTravel = step.Travel;
+            if (elapsed == 0f && step.Place != null) PendingPlace = step.Place;
+            if (elapsed == 0f && step.Desk != null) PendingDesk = step.Desk;
+            if (elapsed == 0f && step.Map != null) PendingMap = step.Map;
             yaw = (yaw + step.TurnRate * TickSeconds + 360f) % 360f;
             elapsed += TickSeconds;
             if (elapsed >= step.Seconds - 1e-4f)

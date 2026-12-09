@@ -57,6 +57,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Cartel_MesaEntradas
+    second: {fileID: 2100000, guid: 2d82170381c7f59479eadf1afb802f71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Cartel_Playa
     second: {fileID: 2100000, guid: 470c8b9153bb7e24f822213dcd64c434, type: 2}
   - first:

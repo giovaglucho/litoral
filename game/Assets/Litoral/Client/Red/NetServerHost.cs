@@ -92,8 +92,24 @@ namespace Litoral.Client.Red
                 server.World.BagWidth = shop.Bag.StartWidth;
                 server.World.BagHeight = shop.Bag.StartHeight;
                 heist = server.World.Heist;
+                heist.PlaceName = "el kiosco";
                 this.shop = shop;
                 shop.ShowServer(heist.State);
+            }
+
+            // F3 parte B: la comisaría (mesa de entradas con cupo, radio de la policía). "-cupo-policia N" achica el
+            // cupo para probar "no hay cupo" con pocas ventanas.
+            var desk = FindAnyObjectByType<Litoral.Client.Police.PoliceDesk>();
+            if (desk != null)
+            {
+                Litoral.Simulation.Police.PoliceTuning police = desk.Settings.ToTuning();
+                if (int.TryParse(CommandLine.Get("-cupo-policia"), out int slots) && slots > 0)
+                {
+                    police.Slots = slots;
+                    Debug.Log($"[Red] cupo de policía de prueba: {slots}");
+                }
+                int policeSeed = int.TryParse(CommandLine.Get("-semilla"), out int ps) ? ps + 23 : System.Environment.TickCount;
+                server.World.Police = new ServerPolice(police, desk.DeskPoint.ToSimulation(), policeSeed) { AlarmRadius = desk.Settings.AlarmRadius };
             }
 
             server.PlayerLeft += (left, fell) => Debug.Log($"[Red] {left.Name} {(fell ? "cayó al desconectarse siendo ladrón" : "salió")}");

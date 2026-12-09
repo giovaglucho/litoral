@@ -33,20 +33,39 @@ namespace Litoral.Simulation.Roles
 
         public bool IsRobber => Role == CityRole.Robber;
 
+        public bool IsPolice => Role == CityRole.Police;
+
         /// <summary>En red: toma el rol que decidió el servidor (corta cualquier acción de pasamontañas en curso).</summary>
-        public void Restore(bool inCity, bool maskOn, bool robber)
+        public void Restore(bool inCity, bool maskOn, bool robber, bool police = false)
         {
             InCity = inCity;
             MaskOn = maskOn;
-            Role = inCity ? (robber ? CityRole.Robber : CityRole.Neighbor) : CityRole.None;
+            Role = !inCity ? CityRole.None : robber ? CityRole.Robber : police ? CityRole.Police : CityRole.Neighbor;
             maskAction = null;
+        }
+
+        /// <summary>F3 parte B: se anota de policía. Solo un vecino (a cara descubierta, en la Ciudad).</summary>
+        public RoleEvent BecomePolice()
+        {
+            if (Role != CityRole.Neighbor || MaskOn) return RoleEvent.None;
+            Role = CityRole.Police;
+            maskAction = null;
+            return RoleEvent.BecamePolice;
+        }
+
+        /// <summary>F3 parte B: termina el turno en la comisaría y vuelve a ser vecino.</summary>
+        public RoleEvent EndPolice()
+        {
+            if (Role != CityRole.Police) return RoleEvent.None;
+            Role = CityRole.Neighbor;
+            return RoleEvent.PoliceShiftEnded;
         }
 
         /// <summary>Robar locales, casas, etc.: solo el ladrón.</summary>
         public bool CanRob => Role == CityRole.Robber;
 
         /// <summary>Vender botín: solo el ladrón (en la Ciudad) o cualquiera en el Cordón.</summary>
-        public bool CanSellLoot => Role != CityRole.Neighbor;
+        public bool CanSellLoot => Role == CityRole.Robber || Role == CityRole.None;
 
         /// <summary>Usar armas: el vecino no puede; en el Cordón cualquiera.</summary>
         public bool CanUseWeapons => Role != CityRole.Neighbor;
@@ -83,6 +102,7 @@ namespace Litoral.Simulation.Roles
         /// </summary>
         public RoleEvent Tick(bool holdingMaskKey, float speed, float deltaTime)
         {
+            if (Role == CityRole.Police) holdingMaskKey = false; // de turno no hay pasamontañas
             if (!holdingMaskKey)
             {
                 bool wasActive = MaskInProgress;

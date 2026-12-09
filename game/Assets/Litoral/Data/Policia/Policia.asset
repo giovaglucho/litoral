@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9efb609177adb4846a7907372fda1bb4, type: 3}
+  m_Name: Policia
+  m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Police.PoliceSettings
+  Slots: 4
+  DeskDistance: 2.2
+  BagWidth: 4
+  BagHeight: 3
+  ShiftCap: 1000000
+  AlarmMarkMinutes: 5
+  AlarmRadius: 45

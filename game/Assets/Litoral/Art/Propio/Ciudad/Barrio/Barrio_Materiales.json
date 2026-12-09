@@ -633,6 +633,18 @@
       "tex_color": "Cartel_Comisaria_Color.png"
     },
     {
+      "nombre": "Cartel_MesaEntradas",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "lisura": 0.35,
+      "metal": 0.0,
+      "alfa": 1.0,
+      "tex_color": "Cartel_MesaEntradas_Color.png"
+    },
+    {
       "nombre": "Cartel_Estacion",
       "color": [
         1,

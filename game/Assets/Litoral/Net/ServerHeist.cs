@@ -41,6 +41,12 @@ namespace Litoral.Net
         /// <summary>Cuántas veces abrió el local (cambia cuando vuelve a abrir: el cliente arranca de cero).</summary>
         public byte Generation { get; private set; }
 
+        /// <summary>F3 parte B: cómo se llama el local en el registro de la policía ("el kiosco").</summary>
+        public string PlaceName { get; set; } = "un local";
+
+        /// <summary>F3 parte B: dónde está (para la marca de alarma, que no es exacta).</summary>
+        public Vec3 Place => layout.FrontDoorOutside;
+
         /// <summary>El jugador que está robando (o el que tiene el menú); null si no hay nadie cerca.</summary>
         public ServerPlayer Actor { get; private set; }
 

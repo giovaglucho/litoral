@@ -205,6 +205,8 @@ namespace Litoral.Client.Interface
             if (trash != null) Consider(trash.MessageTitle, trash.MessageText, true, trash.MessageTime, Priority.Info, HudKit.Cream);
             if (parador != null) Consider(parador.MessageTitle, parador.MessageText, parador.MessageGood, parador.MessageTime, Priority.Info, HudKit.Green);
             if (mission != null) Consider(mission.MessageTitle, mission.MessageText, true, mission.MessageTime, Priority.Achievement, HudKit.Orange);
+            var desk = Litoral.Client.Police.PoliceDesk.Instance;
+            if (desk != null) Consider(desk.MessageTitle, desk.MessageText, desk.MessageGood, desk.MessageTime, Priority.Info, HudKit.Sky);
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood, custody.MessageTime, custody.MessageGood ? Priority.Info : Priority.Arrest, HudKit.Red);
         }
 
@@ -752,6 +754,14 @@ namespace Litoral.Client.Interface
                 return fenceOpen ? "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor." : "Para que el golpe cuente: cruzá el Paso.";
             bool robber = roles.Role != null && roles.Role.IsRobber;
             HeistState state = heist != null ? heist.State : null;
+            // F3 parte B: de turno, lo que importa son las alarmas (el arresto llega en la parte C).
+            if (roles.Role != null && roles.Role.IsPolice)
+            {
+                Litoral.Net.PoliceView police = Litoral.Client.Police.PoliceDesk.View;
+                return police != null && police.Marks.Count > 0
+                    ? "Hay una alarma: mirá la zona en el mapa (M)."
+                    : "Estás de turno: las alarmas salen en el mapa (M). Terminá el turno en la mesa de entradas.";
+            }
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && !heist.Mine)
                 return robber ? "Otro ladrón está robando el kiosco: esperá a que vuelva a abrir." : "Están robando el kiosco.";
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || !heist.Bag.Grid.HasLoot))
@@ -848,11 +858,14 @@ namespace Litoral.Client.Interface
 
         // ------------------------------------------------------------------ abajo al centro: rol, modo, fama y bonos
 
+        /// <summary>F3 parte B: el azul del chip de la policía (más oscuro que el del vecino).</summary>
+        private static readonly Color PoliceBlue = new Color32(24, 46, 120, 255);
+
         private void DrawRoleAndFame()
         {
             CityRole role = roles.Role?.Role ?? (monitor.InCity ? CityRole.Neighbor : CityRole.None);
-            string roleName = role == CityRole.Robber ? "LADRÓN" : role == CityRole.Neighbor ? "VECINO" : InParador ? "◆ ZONA SEGURA" : "SIN ROL";
-            Color roleColor = role == CityRole.Robber ? HudKit.Red : role == CityRole.Neighbor ? HudKit.Blue : InParador ? HudKit.GoodBack : HudKit.Brown;
+            string roleName = role == CityRole.Robber ? "LADRÓN" : role == CityRole.Police ? "★ POLICÍA" : role == CityRole.Neighbor ? "VECINO" : InParador ? "◆ ZONA SEGURA" : "SIN ROL";
+            Color roleColor = role == CityRole.Robber ? HudKit.Red : role == CityRole.Police ? PoliceBlue : role == CityRole.Neighbor ? HudKit.Blue : InParador ? HudKit.GoodBack : HudKit.Brown;
             GUIStyle chip = HudKit.Text(16, true, true, TextAnchor.MiddleCenter);
             const float h = 34f, gap = 8f;
             FameState state = fame != null ? fame.State : null;
@@ -860,6 +873,9 @@ namespace Litoral.Client.Interface
             string[] chips = state != null && fame.RobberInCity
                 ? new[] { $"VENTA +{fame.SaleBonusPercent} %", $"BOTÍN +{fame.ExtraLootPercent} %" }
                 : new string[0];
+            // De turno (F3 parte B): lo ganado en el turno, que se cobra en la mesa de entradas.
+            Litoral.Net.PoliceView police = Litoral.Client.Red.NetClientHost.Instance?.Police;
+            if (role == CityRole.Police && police != null) chips = new[] { "TURNO " + HudKit.Money(police.ShiftEarnings) };
             string mode = state == null || state.Solo ? "SOLO" : state.GroupSize == 2 ? "PAREJA" : "GRUPO";
 
             float roleWidth = HudKit.Width(roleName, chip) + 24f;

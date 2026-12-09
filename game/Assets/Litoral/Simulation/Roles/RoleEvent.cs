@@ -15,5 +15,9 @@ namespace Litoral.Simulation.Roles
 
         /// <summary>Se sacó el pasamontañas; si era ladrón en la Ciudad, lo sigue siendo.</summary>
         MaskOff,
+        /// <summary>F3 parte B: se anotó de policía en la comisaría.</summary>
+        BecamePolice,
+        /// <summary>F3 parte B: terminó el turno de policía (vuelve a ser vecino).</summary>
+        PoliceShiftEnded,
     }
 }

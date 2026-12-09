@@ -38,6 +38,8 @@ namespace Litoral.Client.Red
             public BalaclavaView Balaclava;
             public bool MaskShown;
             public bool Robber;
+            public bool Police;
+            public bool UniformShown;
             public readonly RemoteBuffer Buffer = new RemoteBuffer();
         }
 
@@ -100,6 +102,20 @@ namespace Litoral.Client.Red
 
         /// <summary>El cliente de red de esta ventana (null si no se juega en red).</summary>
         public static NetClientHost Instance { get; private set; }
+
+        /// <summary>Segundos del servidor que esta ventana estima ahora.</summary>
+        public double ServerTime => serverClock.Time;
+
+        /// <summary>F3 parte B: lo que el servidor dice de la policía (null si no se juega en red).</summary>
+        public PoliceView Police => client?.Police;
+
+        /// <summary>F3 parte B: pide algo en la mesa de entradas de la comisaría.</summary>
+        public void RequestPolice(PoliceRequestKind kind)
+        {
+            if (client == null) return;
+            client.SendPoliceRequest(kind);
+            Debug.Log($"[Red] pedido a la mesa de entradas: {kind}");
+        }
 
         /// <summary>El servidor dice que este jugador es ladrón (lo que vale; la ventana lo adelanta).</summary>
         public bool ServerRobber { get; private set; }
@@ -184,7 +200,7 @@ namespace Litoral.Client.Red
                 shoulderCamera.ExternalControl = true;
                 Debug.Log($"[Red] títere que repite la grabación \"{playback.Name}\" ({recording.Entries.Count} controles, {recording.Seconds:0.0} s)");
             }
-            else if (script == "golpe" || script == "mirar")
+            else if (script == "golpe" || script == "mirar" || script == "alarma")
             {
                 // F2 parte C: el títere que roba el kiosco es la demo del golpe, manejando al jugador en red.
                 heistPuppet = FindAnyObjectByType<Litoral.Client.Heists.HeistDemo>();
@@ -294,6 +310,31 @@ namespace Litoral.Client.Red
             puppet?.SetYaw(yaw);
         }
 
+        /// <summary>
+        /// F3 parte B: lo que el guion del títere pide de la comisaría: ir a la mesa de entradas (a 3 m, mirándola, corrido
+        /// a lo largo si dice "comisaria:N") o pedir algo en ella.
+        /// </summary>
+        private void PuppetPolice(string place, string desk)
+        {
+            Litoral.Client.Police.PoliceDesk station = Litoral.Client.Police.PoliceDesk.Instance;
+            if (station == null) return;
+            if (place != null && place.StartsWith("comisaria"))
+            {
+                string[] parts = place.Split(':');
+                float along = parts.Length > 1 ? float.Parse(parts[1], CultureInfo.InvariantCulture) : 0f;
+                Transform point = station.DeskTransform;
+                Vector3 at = point.position - point.forward * 3f + point.right * along;
+                player.Teleport(at, Quaternion.LookRotation(point.forward).eulerAngles.y);
+                monitor?.Teleport(at);
+            }
+            switch (desk)
+            {
+                case "anotarse": station.Use(PoliceRequestKind.SignUp); break;
+                case "terminar": station.Use(PoliceRequestKind.EndShift); break;
+                case "cobrar": station.Use(PoliceRequestKind.Collect); break;
+            }
+        }
+
         /// <summary>Después de cada tick del jugador: guarda lo que mandó con el resultado y lo manda.</summary>
         private void OnTick(float deltaTime)
         {
@@ -305,6 +346,13 @@ namespace Litoral.Client.Red
                 {
                     parador.StartTravel(travel == "parador" ? Litoral.Simulation.Parador.TravelDestination.Parador
                         : Litoral.Simulation.Parador.TravelDestination.Ciudad);
+                }
+                PuppetPolice(puppet.TakePlace(), puppet.TakeDesk());
+                string map = puppet.TakeMap();
+                if (map != null && Litoral.Client.Map.BigMap.Instance != null)
+                {
+                    if (map == "cerrar") Litoral.Client.Map.BigMap.Instance.Close();
+                    else Litoral.Client.Map.BigMap.Instance.Open();
                 }
             }
             if (playback != null && recorder.Enabled)
@@ -420,6 +468,11 @@ namespace Litoral.Client.Red
                 {
                     ServerRobber = snapshot.Robber;
                     SyncRole(snapshot);
+                    if (snapshot.Police != ownUniform)
+                    {
+                        ownUniform = snapshot.Police;
+                        foreach (Renderer renderer in modelTemplate.GetComponentsInChildren<Renderer>(true)) Tint(renderer, client.Id, ownUniform);
+                    }
                     if (prediction.Reconcile(snapshot, player.State, Replay, () => player.State))
                     {
                         Debug.Log($"[Red] corrección {prediction.Corrections}: {prediction.LastError * 100f:0.#} cm");
@@ -442,6 +495,13 @@ namespace Litoral.Client.Red
         private void SyncRole(in PlayerSnapshot snapshot)
         {
             if (roles == null || roles.Role == null) return;
+            // El turno de policía no se adelanta en la ventana: lo da la mesa de entradas, y se toma ni bien llega.
+            if (roles.Role.IsPolice != snapshot.Police)
+            {
+                roles.SyncFromServer(snapshot.InCity, snapshot.MaskOn, snapshot.Robber, snapshot.Police);
+                roleMismatchSince = -1f;
+                return;
+            }
             bool same = roles.Role.IsRobber == snapshot.Robber && roles.Role.MaskOn == snapshot.MaskOn && roles.Role.InCity == snapshot.InCity;
             if (same || roles.Role.MaskInProgress)
             {
@@ -450,7 +510,7 @@ namespace Litoral.Client.Red
             }
             if (roleMismatchSince < 0f) roleMismatchSince = Time.unscaledTime;
             if (Time.unscaledTime - roleMismatchSince < 0.5f + client.RoundTripMs / 1000f) return;
-            roles.SyncFromServer(snapshot.InCity, snapshot.MaskOn, snapshot.Robber);
+            roles.SyncFromServer(snapshot.InCity, snapshot.MaskOn, snapshot.Robber, snapshot.Police);
             roleMismatchSince = -1f;
         }
 
@@ -480,6 +540,12 @@ namespace Litoral.Client.Red
                         $"t={NetBootstrap.Now.ToString("0.0000", CultureInfo.InvariantCulture)}");
                 }
                 remote.Robber = snapshot.Robber;
+                remote.Police = snapshot.Police;
+                if (remote.UniformShown != snapshot.Police)
+                {
+                    remote.UniformShown = snapshot.Police;
+                    foreach (Renderer renderer in remote.View.GetComponentsInChildren<Renderer>(true)) Tint(renderer, remote.View.Id, snapshot.Police);
+                }
                 if (remote.Balaclava != null && snapshot.MaskOn != remote.MaskShown)
                 {
                     remote.MaskShown = snapshot.MaskOn;
@@ -543,12 +609,21 @@ namespace Litoral.Client.Red
             return new Remote { View = view, Balaclava = balaclava };
         }
 
-        /// <summary>Cada jugador con la ropa de un color (el 1, la de siempre), para distinguirlos.</summary>
-        private void Tint(Renderer renderer, byte id)
+        /// <summary>
+        /// Cada jugador con la ropa de un color (el 1, la de siempre), para distinguirlos; de turno, el uniforme azul de la
+        /// policía (F3 parte B), igual para todos.
+        /// </summary>
+        private void Tint(Renderer renderer, byte id, bool police = false)
         {
             if (!renderer.name.StartsWith("Ropa") || !originalColors.TryGetValue(renderer.name, out Color original)) return;
-            renderer.material.color = id <= 1 ? original : Shirts[(id - 1) % Shirts.Length] * new Color(0.75f, 0.75f, 0.75f, 1f);
+            if (police) renderer.material.color = Uniform;
+            else renderer.material.color = id <= 1 ? original : Shirts[(id - 1) % Shirts.Length] * new Color(0.75f, 0.75f, 0.75f, 1f);
         }
+
+        /// <summary>F3 parte B: el uniforme (multiplica la ropa: queda azul oscuro) y el nombre de un policía.</summary>
+        private static readonly Color Uniform = new Color(0.42f, 0.62f, 1.5f, 1f);
+        private static readonly Color PoliceName = new Color(0.55f, 0.75f, 1f, 1f);
+        private bool ownUniform;
 
         // ------------------------------------------------------------------ dibujo
 
@@ -587,8 +662,8 @@ namespace Litoral.Client.Red
                 string name = client.NameOf(remote.View.Id);
                 nameStyle.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
                 GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), name, nameStyle);
-                nameStyle.normal.textColor = remote.Robber ? (Color)HudKit.Red : Color.white;
-                GUI.Label(rect, name, nameStyle);
+                nameStyle.normal.textColor = remote.Robber ? (Color)HudKit.Red : remote.Police ? PoliceName : Color.white;
+                GUI.Label(rect, remote.Police ? "★ " + name : name, nameStyle);
             }
         }
 

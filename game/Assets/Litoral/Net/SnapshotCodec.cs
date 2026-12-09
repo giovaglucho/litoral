@@ -30,6 +30,7 @@ namespace Litoral.Net
                 if (p.MaskOn) role |= 1;
                 if (p.Robber) role |= 2;
                 if (p.InCity) role |= 4;
+                if (p.Police) role |= 8;
                 writer.Put(role);
             }
         }
@@ -55,6 +56,7 @@ namespace Litoral.Net
                 p.MaskOn = (role & 1) != 0;
                 p.Robber = (role & 2) != 0;
                 p.InCity = (role & 4) != 0;
+                p.Police = (role & 8) != 0;
                 players.Add(p);
             }
             return tick;

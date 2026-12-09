@@ -23,5 +23,11 @@ namespace Litoral.Net
 
         /// <summary>F2 parte C: el cliente pide mover un objeto o cerrar el mueble.</summary>
         HeistRequest = 7,
+
+        /// <summary>F3 parte B: el cliente pide algo en la mesa de entradas de la comisaría (anotarse, terminar, cobrar).</summary>
+        PoliceRequest = 8,
+
+        /// <summary>F3 parte B: el turno propio, el cupo, la respuesta de la mesa y, a los policías, las marcas y el registro.</summary>
+        Police = 9,
     }
 }

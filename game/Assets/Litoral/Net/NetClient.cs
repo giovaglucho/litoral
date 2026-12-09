@@ -41,6 +41,12 @@ namespace Litoral.Net
         /// <summary>F2 parte C: llegó el golpe (el lector está parado después del tipo de mensaje; hay que leerlo ahí).</summary>
         public event Action<NetDataReader> HeistReceived;
 
+        /// <summary>F3 parte B: lo de la policía cambió (turno propio, cupo, respuesta de la mesa, radio).</summary>
+        public event Action<PoliceView> PoliceReceived;
+
+        /// <summary>F3 parte B: lo último que mandó el servidor de la policía.</summary>
+        public PoliceView Police { get; } = new PoliceView();
+
         private readonly Dictionary<byte, string> roster = new Dictionary<byte, string>();
 
         public IReadOnlyDictionary<byte, string> Roster => roster;
@@ -92,8 +98,8 @@ namespace Litoral.Net
             while (incoming.TryPop(now, out byte[] data)) Handle(new NetDataReader(data));
             while (outgoing.TryPop(now, out byte[] data))
             {
-                if (Connected) server.Send(data, data.Length > 0 && data[0] == (byte)MessageType.HeistRequest
-                    ? DeliveryMethod.ReliableOrdered : DeliveryMethod.Unreliable);
+                bool reliable = data.Length > 0 && (data[0] == (byte)MessageType.HeistRequest || data[0] == (byte)MessageType.PoliceRequest);
+                if (Connected) server.Send(data, reliable ? DeliveryMethod.ReliableOrdered : DeliveryMethod.Unreliable);
             }
         }
 
@@ -118,6 +124,16 @@ namespace Litoral.Net
             writer.Reset();
             writer.Put((byte)MessageType.HeistRequest);
             request.Write(writer);
+            if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds, false);
+            else server.Send(writer, DeliveryMethod.ReliableOrdered);
+        }
+
+        /// <summary>F3 parte B: un pedido en la mesa de entradas (lo decide el servidor).</summary>
+        public void SendPoliceRequest(PoliceRequestKind kind)
+        {
+            if (!Connected) return;
+            writer.Reset();
+            PoliceCodec.WriteRequest(writer, kind);
             if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds, false);
             else server.Send(writer, DeliveryMethod.ReliableOrdered);
         }
@@ -170,6 +186,10 @@ namespace Litoral.Net
                     break;
                 case MessageType.Heist:
                     HeistReceived?.Invoke(reader);
+                    break;
+                case MessageType.Police:
+                    PoliceCodec.Read(reader, Police);
+                    PoliceReceived?.Invoke(Police);
                     break;
             }
         }

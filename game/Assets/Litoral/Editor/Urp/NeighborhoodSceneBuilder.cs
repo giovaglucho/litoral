@@ -50,6 +50,7 @@ namespace Litoral.Editor.Urp
             var streetSettings = StreetDataBuilder.GetOrCreate();
             CustodyDataBuilder.GetOrCreate();
             BankDataBuilder.GetOrCreate();
+            PoliceDataBuilder.GetOrCreate();
             TrashDataBuilder.GetOrCreate();
             ParadorDataBuilder.GetOrCreate();
             OwnArtImporter.ImportNeighborhood();
@@ -66,6 +67,7 @@ namespace Litoral.Editor.Urp
             streetSettings = AssetDatabase.LoadAssetAtPath<Litoral.Client.Map.StreetSettings>(StreetDataBuilder.AssetPath);
             var custodySettings = AssetDatabase.LoadAssetAtPath<CustodySettings>(CustodyDataBuilder.AssetPath);
             var bankSettings = AssetDatabase.LoadAssetAtPath<BankSettings>(BankDataBuilder.AssetPath);
+            var policeSettings = AssetDatabase.LoadAssetAtPath<Litoral.Client.Police.PoliceSettings>(PoliceDataBuilder.AssetPath);
             var trashSettings = AssetDatabase.LoadAssetAtPath<TrashSettings>(TrashDataBuilder.AssetPath);
             var paradorSettings = AssetDatabase.LoadAssetAtPath<ParadorSettings>(ParadorDataBuilder.AssetPath);
             var neighborhoodPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(OwnArtImporter.NeighborhoodPrefabPath);
@@ -184,6 +186,12 @@ namespace Litoral.Editor.Urp
             Wire(bankDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("bank", bank),
                 ("monitor", monitor));
 
+            // F3 parte B: la comisaría con su hall y la mesa de entradas (anotarse de policía, terminar el turno y cobrar)
+            PoliceStationSceneBuilder.Parts stationParts = PoliceStationSceneBuilder.Build(neighborhood, characterPrefab, materials);
+            var policeDesk = new GameObject("Mesa de entradas (comisaría)").AddComponent<Litoral.Client.Police.PoliceDesk>();
+            Wire(policeDesk, ("settings", policeSettings), ("player", character), ("keyboard", keyboard), ("roles", roles),
+                ("desk", stationParts.Desk), ("agent", stationParts.Agent));
+
             // H3.2: el Parador, refugio sobre la ruta del Cordón (lejos, en la misma escena): Cacho, escondite y viaje
             ParadorSceneBuilder.Parts paradorParts = ParadorSceneBuilder.Build(neighborhood, characterPrefab, materials);
             AudioSource paradorClick = Sound("Clic del Parador", null, false, 1f, 10f);
@@ -288,6 +296,8 @@ namespace Litoral.Editor.Urp
             foreach (Transform counter in bankParts.Counters) bankLength += counter.localPosition.x;
             bankLength = bankParts.Counters.Length > 0 ? 2f * bankLength / bankParts.Counters.Length : 30f;
             AddInteriorVolume(bankParts.Root, new Vector3(bankLength / 2f, 2.6f, 7f), new Vector3(bankLength, 5.2f, 14f));
+            AddInteriorVolume(stationParts.Root, new Vector3(stationParts.HallCenterX, 2.1f, PoliceStationSceneBuilder.HallDepth / 2f),
+                new Vector3(PoliceStationSceneBuilder.HallWidth, 4.2f, PoliceStationSceneBuilder.HallDepth));
 
             BuildPostProcessing();
             DynamicGI.UpdateEnvironment();
@@ -356,6 +366,11 @@ namespace Litoral.Editor.Urp
                 ("24-banco-ventanillas", BankPoint(17f, 6.2f, 1.75f), BankPoint(24f, 9.6f, 1.2f)),
                 ("25-banco-cajeros", BankPoint(24.5f, 5.5f, 1.75f), BankPoint(28.5f, 2.2f, 1.1f)),
                 ("26-banco-boveda", BankPoint(17.5f, 7.8f, 2.0f), BankPoint(20f, 13.6f, 1.4f)),
+                // F3 parte B: la comisaría y su hall con la mesa de entradas
+                ("38-comisaria-frente", StationPoint(14f, -12f, 2.2f), StationPoint(14f, 3f, 4f)),
+                ("39-comisaria-hall", StationPoint(14f, 0.8f, 1.75f), StationPoint(14f, 7f, 1.3f)),
+                ("40-comisaria-mesa", StationPoint(11.5f, 3.8f, 1.7f), StationPoint(14.2f, 6.5f, 1.3f)),
+                ("41-comisaria-costados", StationPoint(16f, 2f, 1.75f), StationPoint(8.5f, 3f, 1.0f)),
                 // H3.2: el Parador (X este, Z norte desde la esquina del predio; Y la altura)
                 ("27-parador-desde-la-ruta", ParadorPoint(8f, -9f, 1.7f), ParadorPoint(50f, 34f, 4f)),
                 ("28-parador-el-arco", ParadorPoint(20f, -14f, 2.2f), ParadorPoint(20f, 20f, 4f)),
@@ -397,6 +412,10 @@ namespace Litoral.Editor.Urp
         /// <summary>Punto en los ejes del banco (X a lo largo del frente desde la esquina, Z hacia adentro).</summary>
         private static Vector3 BankPoint(float x, float z, float y) =>
             GameObject.Find("Banco Ribereño (interior)").transform.TransformPoint(new Vector3(x, y, z));
+
+        /// <summary>Punto en los ejes de la comisaría (X a lo largo del frente desde la esquina, Z hacia adentro).</summary>
+        private static Vector3 StationPoint(float x, float z, float y) =>
+            GameObject.Find("Comisaría 4.ª (hall)").transform.TransformPoint(new Vector3(x, y, z));
 
         /// <summary>Punto del Parador en metros desde la esquina sudoeste del predio (x este, z norte, y altura).</summary>
         private static Vector3 ParadorPoint(float x, float z, float y) => ParadorSceneBuilder.Offset + new Vector3(x, y, z);

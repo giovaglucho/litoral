@@ -64,6 +64,7 @@ CARTELES_BARRIO = {
     "Cartel_Bar": ("BAR LA BARRANCA", "CAFÉ  ·  MINUTAS", (0.12, 0.06, 0.03), (1, 0.82, 0.48), 1024, 256),
     "Cartel_Banco": ("BANCO RIBEREÑO", "", (0.08, 0.1, 0.12), (0.88, 0.76, 0.44), 1024, 160),
     "Cartel_Comisaria": ("COMISARÍA 4.ª", "SECCIONAL DEL CENTRO", (0.04, 0.09, 0.28), (1, 1, 1), 1024, 256),
+    "Cartel_MesaEntradas": ("MESA DE ENTRADAS", "", (0.04, 0.09, 0.28), (1, 1, 1), 1024, 192),
     "Cartel_Estacion": ("ESTACIÓN DE SERVICIO", "COMBUSTIBLES  ·  MINIMERCADO", (0.62, 0.08, 0.04), (1, 1, 1), 1024, 256),
     "Cartel_Playa": ("ESTACIONAMIENTO", "POR HORA", (0.08, 0.18, 0.42), (1, 1, 1), 1024, 256),
     "Cartel_Limite_Entrada": ("BIENVENIDOS A LA CIUDAD", "ZONA CON POLICÍA", (0.05, 0.22, 0.12), (1, 1, 1), 1024, 192),
@@ -294,6 +295,8 @@ def construir_especial(p, huella, frentes, alto, estilo, rng, marca):
         return local_con_interior(p, frentes, alto, estilo, marca)
     if tipo == "banco":
         return banco_con_interior(p, frentes, alto, estilo, marca)
+    if tipo == "comisaria":
+        return comisaria_con_interior(p, frentes, alto, estilo, marca)
     if tipo in ("banco", "institucion"):
         muro = estilo["muro"]
         p.prisma(huella, ALTO_VEREDA, ALTO_VEREDA + alto, "Ciudad_Techo", "Ciudad_Revoque_Gris")
@@ -437,6 +440,109 @@ def fachada_institucion(p, M, largo, alto, muro, cartel, columnas, puerta_abiert
     for k in range(2):
         p.caja(M, (largo / 2, -0.5 - k * 0.35, 0.08 - k * 0.08), (portal + 1.5, 0.35 + k * 0.35, 0.16), "Ciudad_Piedra")
     p.caja(M, (largo / 2, -0.3, 4.2 + alto_cartel / 2), (ancho, 0.1, alto_cartel), cartel)
+
+
+# ---------------------------------------------------------------- comisaría con hall (F3 parte B)
+COMISARIA_FONDO = 14.0
+COMISARIA_HALL_ANCHO = 12.0   # centrado en el portal
+COMISARIA_HALL_FONDO = 8.5
+COMISARIA_HALL_ALTO = 4.2
+COMISARIA_MOSTRADOR_Y = (5.0, 5.7)
+
+
+def comisaria_con_interior(p, frentes, alto, estilo, marca):
+    """Comisaría con el hall de la guardia hueco detrás del portal (el resto del edificio, macizo): mesa de entradas
+    de pared a pared con el escritorio del agente de guardia detrás y una puerta cerrada a las dependencias; banco de
+    espera y cartelera a la izquierda, casilleros para las cosas personales a la derecha.
+    Devuelve las marcas: ejes (<marca>_O/X/Y), dónde se para el que se anota (<marca>_Mesa) y dónde va el agente
+    (<marca>_Agente). Unity pone al agente, las luces y la mesa de entradas que funciona."""
+    M, largo = frente(*frentes[0])
+    D, H, t = COMISARIA_FONDO, COMISARIA_HALL_ALTO, BANCO_PARED
+    muro, interior, piso = estilo["muro"], "Ciudad_Revoque_Celeste", "Ciudad_Piedra"
+    c = largo / 2
+    x0, x1, hy = c - COMISARIA_HALL_ANCHO / 2, c + COMISARIA_HALL_ANCHO / 2, COMISARIA_HALL_FONDO
+
+    def caja(xa, ya, za, xb, yb, zb, mat):
+        p.caja(M, ((xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2), (xb - xa, yb - ya, zb - za), mat)
+
+    # lo macizo: los costados, el fondo detrás del hall y los pisos de arriba; techo y piso
+    caja(0, 0, 0, x0, D, alto, muro)
+    caja(x1, 0, 0, largo, D, alto, muro)
+    caja(x0, hy, 0, x1, D, alto, muro)
+    caja(x0, 0, H, x1, hy, alto, muro)
+    caja(-0.02, -0.02, alto - 0.01, largo + 0.02, D + 0.02, alto + 0.03, "Ciudad_Techo")
+    caja(x0, 0, -0.12, x1, hy, 0.0, piso)
+    caja(x0 + t, t, 0.0, x1 - t, hy - t, 0.01, "Ciudad_Baldosa")
+    # paredes del hall por dentro y cielorraso
+    caja(x0, t, 0, x0 + t, hy, H, interior)
+    caja(x1 - t, t, 0, x1, hy, H, interior)
+    caja(x0, hy - t, 0, x1, hy, H, interior)
+    caja(x0 + t, t, H - 0.03, x1 - t, hy - t, H, "Ciudad_Revoque_Blanco")
+    caja(x0 + t, t, 0, x1 - t, t + 0.02, 0.12, "Ciudad_Hierro")                       # zócalos
+    # frente del hall con el portal
+    for ya, yb, mat in ((0.0, t, interior), (-0.04, 0.0, muro)):
+        caja(x0, ya, 0, c - BANCO_PUERTA / 2, yb, H, mat)
+        caja(c + BANCO_PUERTA / 2, ya, 0, x1, yb, H, mat)
+        caja(c - BANCO_PUERTA / 2, ya, 3.2, c + BANCO_PUERTA / 2, yb, H, mat)
+    fachada_institucion(p, M, largo, alto, muro, estilo["cartel"], columnas=False, puerta_abierta=True)
+    for lado in (-1, 1):                                  # hojas del portal abiertas hacia adentro
+        xh = c + lado * (BANCO_PUERTA / 2 - 0.03)
+        caja(xh - 0.03, t, 0.02, xh + 0.03, t + 1.45, 3.15, "Ciudad_Madera_Marron")
+        caja(xh - 0.05, t + 1.3, 1.0, xh + 0.05, t + 1.36, 1.3, "Ciudad_Aluminio")
+    caja(c - 1.6, t, 0.0, c + 1.6, t + 1.4, 0.02, "Ciudad_Plastico_Negro")             # felpudo
+
+    # mesa de entradas, de pared a pared (detrás, la guardia)
+    my0, my1 = COMISARIA_MOSTRADOR_Y
+    caja(x0 + t, my0, 0, x1 - t, my1, 1.05, "Ciudad_Madera_Marron")
+    caja(x0 + t, my0 - 0.08, 1.05, x1 - t, my1, 1.1, "Ciudad_Piedra")
+    caja(x0 + t, my0 - 0.02, 0.0, x1 - t, my0, 0.12, "Ciudad_Hierro")
+    caja(c - 1.1, my1 + 0.5, 0.72, c + 0.6, my1 + 1.2, 0.76, "Ciudad_Madera_Marron")  # escritorio del agente
+    for xl in (c - 1.0, c + 0.5):
+        caja(xl - 0.03, my1 + 0.55, 0, xl + 0.03, my1 + 1.15, 0.72, "Ciudad_Metal")
+    caja(c + 0.05, my1 + 0.85, 0.76, c + 0.5, my1 + 0.9, 1.1, "Ciudad_Plastico_Negro")  # monitor
+    caja(c - 0.8, my1 + 0.6, 0.76, c - 0.3, my1 + 0.95, 0.8, "Ciudad_Pintura_Blanca")    # libro de guardia
+    caja(c - 1.0, my0 + 0.15, 1.1, c - 0.4, my0 + 0.5, 1.13, "Ciudad_Pintura_Blanca")    # planilla sobre la mesa
+    caja(c - 2.6, hy - t - 0.05, 0, c - 1.4, hy - t, 2.2, "Ciudad_Madera_Marron")        # puerta a las dependencias
+    caja(c - 1.55, hy - t - 0.1, 1.0, c - 1.48, hy - t - 0.05, 1.15, "Ciudad_Aluminio")
+    for x in (x1 - t - 1.2, x1 - t - 2.3):                                              # archivos
+        caja(x, hy - t - 0.6, 0, x + 1.0, hy - t, 1.6, "Ciudad_Metal")
+    caja(c - 1.6, my0 + 0.02, 2.75, c + 1.6, my0 + 0.08, 3.35, "Cartel_MesaEntradas")   # cartel colgado
+    for xl in (c - 1.4, c + 1.4):
+        caja(xl - 0.01, my0 + 0.04, 3.35, xl + 0.01, my0 + 0.06, H - 0.03, "Ciudad_Hierro")
+
+    # izquierda: banco de espera contra la pared y cartelera
+    bx = x0 + t
+    caja(bx + 0.05, 1.3, 0.42, bx + 0.5, 4.3, 0.48, "Ciudad_Madera_Marron")
+    caja(bx, 1.3, 0.48, bx + 0.05, 4.3, 0.95, "Ciudad_Madera_Marron")
+    for yl in (1.45, 4.15):
+        caja(bx + 0.1, yl - 0.03, 0, bx + 0.45, yl + 0.03, 0.42, "Ciudad_Metal")
+    caja(bx, 1.8, 1.45, bx + 0.03, 3.8, 2.35, "Ciudad_Madera_Marron")                   # cartelera
+    for k, (yy, zz) in enumerate(((2.0, 1.6), (2.55, 1.75), (3.1, 1.55), (2.25, 2.0), (3.35, 1.95))):
+        caja(bx + 0.03, yy, zz, bx + 0.04, yy + 0.32, zz + 0.3, "Ciudad_Pintura_Blanca")
+    # derecha: casilleros para las cosas personales
+    lx = x1 - t
+    caja(lx - 0.5, 1.2, 0, lx, 4.4, 1.95, "Ciudad_Metal")
+    for k in range(9):
+        yy = 1.2 + k * 0.4
+        caja(lx - 0.51, yy - 0.01, 0.05, lx - 0.5, yy + 0.01, 1.9, "Ciudad_Hierro")
+        caja(lx - 0.53, yy + 0.25, 1.0, lx - 0.51, yy + 0.3, 1.12, "Ciudad_Aluminio")    # manijas
+    caja(lx - 0.51, 1.2, 0.95, lx - 0.5, 4.4, 0.97, "Ciudad_Hierro")                     # dos filas
+    # macetas en las esquinas del frente
+    for x in (x0 + t + 0.5, x1 - t - 0.5):
+        p.cilindro(M, (x, t + 0.5, 0.0), 0.26, 0.5, "Ciudad_Hormigon", segs=12, radio_arriba=0.32)
+        p.bola(M, (x, t + 0.5, 0.95), 0.45, "Ciudad_Follaje", ruido=0.25, achatar=1.2)
+
+    marcas = [
+        (f"{marca}_Mesa", (c, my0 - 0.6, 0.0)),
+        (f"{marca}_Agente", (c - 0.3, my1 + 1.55, 0.0)),
+    ]
+    o = M @ Vector((0, 0, 0))
+    ex = M @ Vector((1, 0, 0))
+    ey = M @ Vector((0, 1, 0))
+    resultado = [(marca + "_O", tuple(o)), (marca + "_X", tuple(ex)), (marca + "_Y", tuple(ey))]
+    for nombre, (x, y, z) in marcas:
+        resultado.append((nombre, tuple(M @ Vector((x, y, z)))))
+    return resultado
 
 
 # ---------------------------------------------------------------- banco con interior (H3.1)
@@ -799,7 +905,7 @@ def manzanas(col, metros, rng):
         e.update(extra)
         return e, alto
     plan = {
-        (0, 3): ("casas", {0: (*tienda("institucion", "Cartel_Comisaria", ancho=28.0, alto=9.0,
+        (0, 3): ("casas", {0: (*tienda("comisaria", "Cartel_Comisaria", ancho=28.0, alto=9.0,
                                        muro="Ciudad_Revoque_Blanco"), "Comisaria")}),
         (1, 3): ("playa", {}),
         (2, 3): ("deposito", {}),

@@ -214,7 +214,12 @@ namespace Litoral.Client.Map
                     Name = "Comisaría", Kind = Category.Police, Letter = "C",
                     Description = "Acá se anotan los policías (hasta 4 por ciudad). Si te agarran, terminás acá.",
                     Position = () => station.position,
-                    Status = () => "Sin policías de turno",
+                    Status = () =>
+                    {
+                        Litoral.Net.PoliceView police = Litoral.Client.Police.PoliceDesk.View;
+                        if (police == null) return "La policía se juega en red";
+                        return police.OnDutyCount == 0 ? $"Sin policías de turno (cupo {police.Slots})" : $"{police.OnDutyCount} de {police.Slots} de turno";
+                    },
                 });
             }
 
@@ -375,6 +380,7 @@ namespace Litoral.Client.Map
             hovered = null;
             DrawGround();
             DrawGpsLine(mapArea, ToScreen, 6f);
+            DrawAlarms();
             DrawPlaces();
             DrawPlayer();
             if (Route.Active) DrawFlag(ToScreen(ToUnity(Route.Target)));
@@ -497,6 +503,43 @@ namespace Litoral.Client.Map
                     HudKit.Panel(rect, new Color32(20, 18, 24, 215), 6);
                     HudKit.Label(new Rect(rect.x + 7f, rect.y + 3f, w, 18f), place.Name, style, HudKit.Cream);
                 }
+            }
+        }
+
+        /// <summary>
+        /// F3 parte B: de turno, las marcas de alarma (un círculo en la zona, no el lugar exacto) y el registro de la radio.
+        /// </summary>
+        private void DrawAlarms()
+        {
+            Litoral.Net.PoliceView police = Litoral.Client.Police.PoliceDesk.View;
+            if (police == null || !police.OnDuty) return;
+            double now = Litoral.Client.Red.NetClientHost.Instance.ServerTime;
+            foreach (Litoral.Simulation.Police.AlarmMark mark in police.Marks)
+            {
+                Vector3 center = ToUnity(mark.Center);
+                Vector2 c = ToScreen(center);
+                float r = Vector2.Distance(c, ToScreen(center + Vector3.right * mark.Radius));
+                float blink = 0.22f + 0.1f * Mathf.Sin(Time.unscaledTime * 4f);
+                HudKit.Panel(new Rect(c.x - r - 2f, c.y - r - 2f, 2f * r + 4f, 2f * r + 4f), new Color(0.85f, 0.12f, 0.1f, 0.75f), (int)(r + 2f));
+                HudKit.Panel(new Rect(c.x - r, c.y - r, 2f * r, 2f * r), new Color(0.95f, 0.25f, 0.18f, blink + 0.25f), (int)r);
+                string text = $"ALARMA · {mark.Place} · hace {Clock((float)(now - mark.Time))}";
+                GUIStyle style = HudKit.Text(13, true, true);
+                float w = HudKit.Width(text, style) + 14f;
+                var rect = new Rect(c.x - w / 2f, c.y - r - 28f, w, 22f);
+                HudKit.Panel(rect, new Color32(120, 20, 16, 230), 6);
+                HudKit.Label(new Rect(rect.x + 7f, rect.y + 3f, w, 18f), text, style, Color.white);
+            }
+            // El registro: lo último que pasó por la radio, abajo a la derecha del mapa.
+            if (police.Log.Count == 0) return;
+            int lines = Mathf.Min(5, police.Log.Count);
+            var panel = new Rect(mapArea.xMax - 470f, mapArea.yMax - 46f - lines * 24f, 456f, 34f + lines * 24f);
+            HudKit.Panel(panel, new Color32(14, 22, 48, 230), 8);
+            HudKit.Label(new Rect(panel.x + 12f, panel.y + 8f, 300f, 20f), "RADIO DE LA POLICÍA", HudKit.Text(14, true, true), HudKit.Sky);
+            for (int i = 0; i < lines; i++)
+            {
+                (double time, string line) = police.Log[police.Log.Count - 1 - i];
+                HudKit.Label(new Rect(panel.x + 12f, panel.y + 32f + i * 24f, 432f, 22f), $"hace {Clock((float)(now - time))}  ·  {line}",
+                    HudKit.Text(14, false), HudKit.Cream);
             }
         }
 

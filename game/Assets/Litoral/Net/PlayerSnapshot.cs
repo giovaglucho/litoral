@@ -31,6 +31,9 @@ namespace Litoral.Net
         /// <summary>Está en la Ciudad (fuera de ella no hay roles).</summary>
         public bool InCity;
 
+        /// <summary>Está de turno en la policía (F3 parte B): se ve de uniforme.</summary>
+        public bool Police;
+
         public static PlayerSnapshot From(byte id, CharacterState state, byte jumps, uint lastInput) => new PlayerSnapshot
         {
             Id = id,
@@ -57,6 +60,7 @@ namespace Litoral.Net
                 snapshot.MaskOn = player.Role.MaskOn;
                 snapshot.Robber = player.Role.IsRobber;
                 snapshot.InCity = player.Role.InCity;
+                snapshot.Police = player.Role.IsPolice;
             }
             return snapshot;
         }
