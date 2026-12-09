@@ -326,6 +326,7 @@ namespace Litoral.Client.Interface
         }
 
         /// <summary>Plata: "$ 21.800".</summary>
-        public static string Money(int amount) => Litoral.Client.Robo.RobberyController.Money(amount);
+        public static string Money(int amount) =>
+            "$ " + amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
     }
 }

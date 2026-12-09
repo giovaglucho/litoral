@@ -295,7 +295,7 @@ namespace Litoral.Editor.Urp
             {
                 throw new System.InvalidOperationException("[Litoral] No se pudo guardar " + ScenePath);
             }
-            RobberyTestSceneBuilder.SetBuildScenes();
+            GameScenes.SetBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Escena generada: " + ScenePath);
         }

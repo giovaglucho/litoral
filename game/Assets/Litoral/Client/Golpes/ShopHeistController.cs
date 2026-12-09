@@ -500,6 +500,6 @@ namespace Litoral.Client.Heists
         }
 
         /// <summary>Plata con punto de miles: $ 18.500.</summary>
-        public static string Money(int amount) => RobberyController.Money(amount);
+        public static string Money(int amount) => Litoral.Client.Interface.HudKit.Money(amount);
     }
 }

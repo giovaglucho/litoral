@@ -45,6 +45,8 @@ Resultado: dos o tres ventanas en el barrio; uno da el golpe chico y el otro lo 
 2. **Policía completo** (B10): comisaría con **4 cupos**, anotarse como vecino, equipo de la fuerza (sin armas hasta F7), **marcas de alarma** y registro en su mapa, **"¡rendite!"** (+20 %), esposar al rendido, secuestrar la mochila, **cortar el arresto** (otro ladrón), **coima** desde la cuenta de a $ 10.000 hasta $ 200.000 (B11), **terminar el turno y cobrar**, llamado de refuerzo, barreras en el Paso.
 3. **Fama por delitos** (B1), sin efecto en la policía (B2); **grupos de hasta 3** (arranque 4 / 2 / 1).
 4. **Tiempo de visita de 40 min** (C1).
+5. **Caer preso, rendido o no** (decidido en la sesión 18, entra al cerrar F2): esposado rendido (manos arriba) perdés solo lo de adentro de la mochila y conservás el equipo; reducido sin rendirte (corriendo o peleando) perdés todo, equipo incluido. La ganzúa no es equipo: se pierde siempre.
+6. **Los jugadores chocan entre sí** (entra al cerrar F2): hoy se atraviesan y se enciman al llegar a un lugar; para perseguir a pie y esposar tienen que chocar (en el servidor y en la predicción de cada ventana).
 Resultado: video con el supervisor de ladrón y un policía (otra ventana o títere): golpe, persecución a pie, rendición, coima o arresto y cobro. Vuelven las demos de la policía (arresto, rendición, persecución, con equipo) con un policía títere (viene de F2, punto 5).
 
 ## F4 — Lo que ya existe, en red

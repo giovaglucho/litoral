@@ -106,6 +106,6 @@ namespace Litoral.Client.Trash
             MessageTime = Time.time;
         }
 
-        public static string Money(int amount) => RobberyController.Money(amount);
+        public static string Money(int amount) => Litoral.Client.Interface.HudKit.Money(amount);
     }
 }

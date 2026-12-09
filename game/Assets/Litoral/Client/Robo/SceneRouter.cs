@@ -4,13 +4,12 @@ using UnityEngine.SceneManagement;
 namespace Litoral.Client.Robo
 {
     /// <summary>
-    /// Elige la escena: F1 robo, F2 esquina (arte y FPS), F3 pista de movimiento, F4 barrio de prueba.
-    /// Desde la línea de comandos: -benchmark va a la esquina, -demo a la pista y -demo-robo al robo
-    /// (-demo-roles se graba en el barrio, que es la escena de entrada).
+    /// Elige la escena al arrancar: el juego abre en el barrio; solo para medir, -benchmark va a la esquina de la prueba
+    /// de arte (FPS) y -demo a la pista de movimiento. (La escena vieja del robo, con su policía, se borró al cerrar F2;
+    /// las teclas F1–F4 que saltaban de escena, también.)
     /// </summary>
     public sealed class SceneRouter : MonoBehaviour
     {
-        public const string RobberyScene = "PruebaRobo";
         public const string ArtScene = "PruebaArte";
         public const string MovementScene = "PruebaMovimiento";
         public const string NeighborhoodScene = "Barrio";
@@ -29,15 +28,6 @@ namespace Litoral.Client.Robo
 
             if (CommandLine.Has("-benchmark")) SceneManager.LoadScene(ArtScene);
             else if (CommandLine.Has("-demo")) SceneManager.LoadScene(MovementScene);
-            else if (CommandLine.Has("-demo-robo")) SceneManager.LoadScene(RobberyScene);
-        }
-
-        private void Update()
-        {
-            if (Input.GetKeyDown(KeyCode.F1)) SceneManager.LoadScene(RobberyScene);
-            if (Input.GetKeyDown(KeyCode.F2)) SceneManager.LoadScene(ArtScene);
-            if (Input.GetKeyDown(KeyCode.F3)) SceneManager.LoadScene(MovementScene);
-            if (Input.GetKeyDown(KeyCode.F4)) SceneManager.LoadScene(NeighborhoodScene);
         }
     }
 }
