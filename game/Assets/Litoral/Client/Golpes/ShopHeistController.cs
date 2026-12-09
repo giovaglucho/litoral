@@ -129,9 +129,9 @@ namespace Litoral.Client.Heists
         }
 
         /// <summary>El local abre (al empezar y después de cada golpe): todo cerrado y en su lugar.</summary>
-        private void OpenShop()
+        private void OpenShop(HeistState given = null)
         {
-            state = new HeistState(layout, nextSeed++);
+            state = given ?? new HeistState(layout, nextSeed++);
             foreach (HandsUpPose hands in employeeHands) hands.Raised = false;
             for (int i = 0; i < customers.Length; i++)
             {
@@ -148,14 +148,100 @@ namespace Litoral.Client.Heists
             alarmSource.Stop();
         }
 
+        /// <summary>La opción del menú que se mantiene ahora (E o la demo), o -1. En red viaja en cada comando.</summary>
+        public int CurrentHeld
+        {
+            get
+            {
+                if (HeldOverride.HasValue) return HeldOverride.Value;
+                if (keyboard.Active && !keyboard.Frozen && Input.GetKey(Litoral.Client.Interface.MenuCursor.UseKey)) return cursor.Index;
+                return -1;
+            }
+        }
+
+        // ------------------------------------------------------------------ en red (F2 parte C)
+
+        /// <summary>En una partida en red el golpe lo corre el servidor: acá solo se copia y se muestra.</summary>
+        public bool NetMirror { get; set; }
+
+        /// <summary>El golpe es de este jugador (sin red, siempre; en red, si el servidor le dio el local).</summary>
+        public bool Mine => !NetMirror || netMine;
+
+        private bool netMine;
+
+        private byte netGeneration;
+        private bool eventsMine = true;
+        private float netCloseUntil = -1f;
+        private readonly System.Collections.Generic.List<HeistEvent> netEvents = new System.Collections.Generic.List<HeistEvent>();
+
+        /// <summary>
+        /// En el servidor: la escena muestra el golpe que corre ahí (puertas, muebles y gente), así los choques del servidor
+        /// siguen al golpe (la puerta de servicio abierta deja pasar). No corre reglas ni muestra carteles.
+        /// </summary>
+        public void ShowServer(HeistState serverState)
+        {
+            NetMirror = true;
+            if (serverState != state) OpenShop(serverState);
+        }
+
+        /// <summary>Se cerró la ventana del mueble: medio segundo sin volver a abrirla (hasta que el servidor confirme).</summary>
+        public void NetClosed() => netCloseUntil = Time.time + 0.5f;
+
+        /// <summary>Llegó el golpe del servidor. <paramref name="mine"/>: este jugador es el que roba (trae lo privado).</summary>
+        public void ApplyNet(LiteNetLib.Utils.NetDataReader reader, byte generation, bool mine)
+        {
+            if (generation != netGeneration)
+            {
+                netGeneration = generation;
+                OpenShop();
+            }
+            Litoral.Net.HeistCodec.ReadShared(reader, state);
+            GridInventory bag = Litoral.Net.HeistCodec.ReadGrid(reader);
+            if (bag != null && !Litoral.Net.HeistCodec.Same(Bag.Grid, bag)) Bag.Restore(bag);
+            if (mine) Litoral.Net.HeistCodec.ReadPrivate(reader, state, Bag.Grid);
+            else Litoral.Net.HeistCodec.ClearPrivate(state);
+            if (Time.time < netCloseUntil && state.BrowsingFixture >= 0)
+            {
+                state.BrowsingFixture = -1;
+                state.Taking.Clear();
+            }
+            Litoral.Net.HeistCodec.ReadEvents(reader, netEvents);
+            netMine = mine;
+            eventsMine = mine;
+            bonusThisTick = false;
+            foreach (HeistEvent e in netEvents) OnEvent(e);
+            eventsMine = true;
+        }
+
+        /// <summary>Lo que se oye desde afuera cuando roba otro (sin carteles: esos son para el que roba).</summary>
+        private void PublicSound(HeistEvent e)
+        {
+            switch (e)
+            {
+                case HeistEvent.PanelSmashed:
+                case HeistEvent.DoorForced:
+                case HeistEvent.RegisterBroken:
+                    crashSource.Play();
+                    break;
+                case HeistEvent.CaseSmashed:
+                    if (glassClips.Length > 0) crashSource.PlayOneShot(glassClips[UnityEngine.Random.Range(0, glassClips.Length)], 0.8f);
+                    else crashSource.Play();
+                    break;
+                case HeistEvent.AlarmRinging:
+                    alarmSource.Play();
+                    break;
+            }
+        }
+
         private void OnTick(float deltaTime)
         {
-            int held = -1;
-            if (HeldOverride.HasValue) held = HeldOverride.Value;
-            else if (keyboard.Active && !keyboard.Frozen)
+            if (NetMirror)
             {
-                if (Input.GetKey(Litoral.Client.Interface.MenuCursor.UseKey)) held = cursor.Index;
+                foreach (NpcCharacter customer in customers) customer.BeforeTick();
+                for (int i = 0; i < customers.Length; i++) customers[i].AfterTick(state.Customers[i].Body);
+                return;
             }
+            int held = CurrentHeld;
             bool isRobber = roles.Role != null && roles.Role.IsRobber;
 
             foreach (NpcCharacter customer in customers) customer.BeforeTick();
@@ -174,6 +260,11 @@ namespace Litoral.Client.Heists
 
         private void OnEvent(HeistEvent e)
         {
+            if (!eventsMine)
+            {
+                PublicSound(e);
+                return;
+            }
             switch (e)
             {
                 case HeistEvent.HeistStarted:

@@ -237,6 +237,11 @@ namespace Litoral.Client.Parador
         /// <summary>Usa una opción del menú de Cacho (la E). Envíos todavía no hace nada.</summary>
         public void Use(CachoOption option)
         {
+            if (Litoral.Client.Red.NetClientHost.Instance != null)
+            {
+                Say("CACHO, MÁS ADELANTE", "En la partida en red, Cacho (mercado, envíos y escondite) atiende desde F4.", false);
+                return;
+            }
             switch (option)
             {
                 case CachoOption.Market:

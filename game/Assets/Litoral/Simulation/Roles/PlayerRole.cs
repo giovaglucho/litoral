@@ -33,6 +33,15 @@ namespace Litoral.Simulation.Roles
 
         public bool IsRobber => Role == CityRole.Robber;
 
+        /// <summary>En red: toma el rol que decidió el servidor (corta cualquier acción de pasamontañas en curso).</summary>
+        public void Restore(bool inCity, bool maskOn, bool robber)
+        {
+            InCity = inCity;
+            MaskOn = maskOn;
+            Role = inCity ? (robber ? CityRole.Robber : CityRole.Neighbor) : CityRole.None;
+            maskAction = null;
+        }
+
         /// <summary>Robar locales, casas, etc.: solo el ladrón.</summary>
         public bool CanRob => Role == CityRole.Robber;
 

@@ -23,6 +23,8 @@ namespace Litoral.Net
         private readonly List<PlayerSnapshot> snapshot = new List<PlayerSnapshot>();
         private readonly List<PlayerCommand> inputs = new List<PlayerCommand>();
         private readonly NetDataWriter writer = new NetDataWriter();
+        private readonly NetDataWriter heistWriter = new NetDataWriter();
+        private readonly Dictionary<int, byte[]> lastHeist = new Dictionary<int, byte[]>();
         private NetManager manager;
 
         public NetServer(MovementTuning tuning, float tickDuration, RoleRules roles = null)
@@ -48,6 +50,9 @@ namespace Litoral.Net
         public ServerWorld World => world;
         public int PlayerCount => peers.Count;
         public uint Tick { get; private set; }
+
+        /// <summary>Pedidos de objetos que el servidor no aceptó (de quien no roba, de objetos que no están, etc.).</summary>
+        public int RefusedRequests { get; private set; }
         public long BytesSent => manager?.Statistics.BytesSent ?? 0;
         public long BytesReceived => manager?.Statistics.BytesReceived ?? 0;
 
@@ -75,6 +80,49 @@ namespace Litoral.Net
             writer.Reset();
             SnapshotCodec.Write(writer, Tick, snapshot);
             foreach (NetPeer peer in peers) peer.Send(writer, DeliveryMethod.Sequenced);
+            SendHeist();
+        }
+
+        /// <summary>
+        /// F2 parte C: a cada jugador, el golpe como lo tiene que ver él (lo compartido, su mochila y, si es el que roba,
+        /// lo privado). Solo cuando cambió algo o hubo avisos; por el canal confiable y en orden.
+        /// </summary>
+        private void SendHeist()
+        {
+            ServerHeist heist = world.Heist;
+            if (heist == null) return;
+            foreach (NetPeer peer in peers)
+            {
+                ServerPlayer player = world.Get(IdOf(peer));
+                if (player == null) continue;
+                bool mine = heist.Actor == player;
+                heistWriter.Reset();
+                heistWriter.Put((byte)MessageType.Heist);
+                heistWriter.Put(heist.Generation);
+                heistWriter.Put(mine);
+                heistWriter.Put(player.HeistRequestsSeen);
+                HeistCodec.WriteShared(heistWriter, heist.State);
+                HeistCodec.WriteGrid(heistWriter, player.Bag.Grid);
+                if (mine) HeistCodec.WritePrivate(heistWriter, heist.State);
+                int stateLength = heistWriter.Length;
+                HeistCodec.WriteEvents(heistWriter, heist.State.Events);
+                bool changed = !lastHeist.TryGetValue(peer.Id, out byte[] last) || !SamePrefix(last, heistWriter.Data, stateLength);
+                if (!changed && heist.State.Events.Count == 0) continue;
+                if (changed)
+                {
+                    var copy = new byte[stateLength];
+                    Array.Copy(heistWriter.Data, copy, stateLength);
+                    lastHeist[peer.Id] = copy;
+                }
+                peer.Send(heistWriter, DeliveryMethod.ReliableOrdered);
+            }
+        }
+
+        private static bool SamePrefix(byte[] last, byte[] data, int length)
+        {
+            if (last.Length != length) return false;
+            for (int i = 0; i < length; i++) if (last[i] != data[i]) return false;
+            return true;
         }
 
         /// <summary>Número del jugador que usa esa conexión (0 si no hay).</summary>
@@ -136,12 +184,16 @@ namespace Litoral.Net
             if (!idsByPeer.TryGetValue(peer.Id, out byte id)) return;
             ServerPlayer player = world.Get(id);
             bool fell = player?.Role != null && player.Role.DisconnectCountsAsFall;
+            // F2 parte C: el que cae pierde lo que lleva en la mochila (vive en el servidor).
+            int lost = fell && player.Bag != null ? player.Bag.TotalValue : 0;
+            if (fell && player.Bag != null) player.Bag.Clear();
+            lastHeist.Remove(peer.Id);
             idsByPeer.Remove(peer.Id);
             peers.Remove(peer);
             world.Remove(id);
             RemoveBody?.Invoke(id);
             string name = player?.Name ?? $"Jugador {id}";
-            Log?.Invoke($"Se fue {name} (jugador {id}, {info.Reason}){(fell ? " siendo ladrón: cae" : "")}; quedan {peers.Count}");
+            Log?.Invoke($"Se fue {name} (jugador {id}, {info.Reason}){(fell ? $" siendo ladrón: cae y pierde la mochila (valía {lost})" : "")}; quedan {peers.Count}");
             if (player != null) PlayerLeft?.Invoke(player, fell);
             SendRoster();
             Notice(fell ? $"{name} se desconectó siendo ladrón: cae." : $"{name} salió de la partida.");
@@ -178,8 +230,20 @@ namespace Litoral.Net
 
         void INetEventListener.OnNetworkReceive(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
         {
-            if (!idsByPeer.TryGetValue(peer.Id, out byte id) || reader.AvailableBytes < 6) return;
-            if ((MessageType)reader.GetByte() != MessageType.Inputs) return;
+            if (!idsByPeer.TryGetValue(peer.Id, out byte id) || reader.AvailableBytes < 2) return;
+            var type = (MessageType)reader.GetByte();
+            if (type == MessageType.HeistRequest)
+            {
+                ServerPlayer requester = world.Get(id);
+                if (requester != null) requester.HeistRequestsSeen++;
+                if (HeistRequest.TryRead(reader, out HeistRequest request) && requester != null)
+                {
+                    bool ok = world.Heist != null && world.Heist.Request(requester, request);
+                    if (!ok) RefusedRequests++;
+                }
+                return;
+            }
+            if (type != MessageType.Inputs || reader.AvailableBytes < 5) return;
             uint newest = reader.GetUInt();
             int count = reader.GetByte();
             if (count == 0 || count > NetProtocol.InputRedundancy) return;

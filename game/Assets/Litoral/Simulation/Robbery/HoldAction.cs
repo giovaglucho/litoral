@@ -19,6 +19,14 @@ namespace Litoral.Simulation.Robbery
         /// <summary>Avance de 0 a 1.</summary>
         public float Progress => Duration <= 0f ? 1f : Elapsed / Duration;
 
+        /// <summary>Copia del servidor (F2): el cliente muestra el avance que decidió el servidor.</summary>
+        public void Restore(float elapsed, bool active, bool done)
+        {
+            Elapsed = elapsed;
+            Active = active;
+            Done = done;
+        }
+
         public HoldResult Tick(bool holding, bool allowed, float deltaTime)
         {
             if (Done) return HoldResult.Idle;

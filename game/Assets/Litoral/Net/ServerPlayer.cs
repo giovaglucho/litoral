@@ -1,4 +1,5 @@
 using Litoral.Simulation.Characters;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Roles;
 using Litoral.Simulation.World;
@@ -35,5 +36,14 @@ namespace Litoral.Net
 
         /// <summary>Viajes que pidió el cliente y el servidor no aceptó (lugar no permitido).</summary>
         public int RefusedTeleports;
+
+        /// <summary>F2 parte C: la mochila vive en el servidor (plata y objetos).</summary>
+        public Backpack Bag;
+
+        /// <summary>La opción del menú que mantiene ahora (E), o -1.</summary>
+        public sbyte HeldOption = -1;
+
+        /// <summary>Pedidos de objetos que llegaron de este jugador (vuelve en cada mensaje del golpe: así sabe cuáles ya se atendieron).</summary>
+        public ushort HeistRequestsSeen;
     }
 }

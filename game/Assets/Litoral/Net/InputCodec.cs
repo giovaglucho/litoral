@@ -12,7 +12,7 @@ namespace Litoral.Net
     /// </summary>
     public static class InputCodec
     {
-        public const int Size = 6;
+        public const int Size = 7;
         public const int TeleportSize = 16;
 
         private const byte Sprint = 1, Walk = 2, Aim = 4, Jump = 8, Crouch = 16, Mask = 32, Teleport = 64, TeleportFirst = 128;
@@ -36,6 +36,7 @@ namespace Litoral.Net
             if (command.Teleport) flags |= Teleport;
             if (command.Teleport && command.TeleportFirst) flags |= TeleportFirst;
             writer.Put(flags);
+            writer.Put((byte)Math.Clamp(command.HeldOption + 1, 0, 15));
             if (!command.Teleport) return;
             writer.Put(command.TeleportPosition.X);
             writer.Put(command.TeleportPosition.Y);
@@ -63,6 +64,7 @@ namespace Litoral.Net
             input.CrouchPressed = (flags & Crouch) != 0;
             command.Input = input;
             command.MaskHeld = (flags & Mask) != 0;
+            command.HeldOption = (sbyte)(reader.GetByte() - 1);
             if ((flags & Teleport) == 0) return true;
             if (reader.AvailableBytes < TeleportSize) return false;
             command.Teleport = true;
@@ -84,7 +86,7 @@ namespace Litoral.Net
 
         private static sbyte ToSByte(float axis) => (sbyte)Math.Clamp((int)MathF.Round(axis * 127f), -127, 127);
 
-        private static ushort YawToUShort(float yaw)
+        internal static ushort YawToUShort(float yaw)
         {
             float normalized = yaw % 360f;
             if (normalized < 0f) normalized += 360f;

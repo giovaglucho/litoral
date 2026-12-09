@@ -173,6 +173,9 @@ namespace Litoral.Client.Inventory
             switch (Current)
             {
                 case Mode.Container:
+                    // F2 parte C: en red lo cierra el servidor (acá se cierra ya, para que la ventana no vuelva a abrirse).
+                    if (Net != null) Net.Request(new Litoral.Net.HeistRequest { Kind = Litoral.Net.HeistRequestKind.CloseContainer });
+                    if (Net != null) heist.NetClosed();
                     HeistSystem.CloseContainer(heist.State);
                     break;
                 case Mode.Fence:
@@ -196,8 +199,32 @@ namespace Litoral.Client.Inventory
 
         // ------------------------------------------------------------------ reglas
 
+        /// <summary>F2 parte C: en una partida en red, la mochila y los muebles los mueve el servidor.</summary>
+        private static Litoral.Client.Red.NetClientHost Net => Litoral.Client.Red.NetClientHost.Instance;
+
+        /// <summary>En red: pide el movimiento al servidor (el objeto se nombra por su celda). Devuelve si se pudo pedir.</summary>
+        private bool NetMove(GridInventory from, GridItem item, GridInventory to, int x, int y, bool rotated, bool quick)
+        {
+            Litoral.Net.HeistGrid? Which(GridInventory grid) =>
+                grid == heist.Bag.Grid ? Litoral.Net.HeistGrid.Bag : grid != null && grid == ContainerGrid ? Litoral.Net.HeistGrid.Container : (Litoral.Net.HeistGrid?)null;
+            Litoral.Net.HeistGrid? a = Which(from), b = Which(to);
+            if (a == null || b == null || item == null) return false;
+            Net.Request(new Litoral.Net.HeistRequest
+            {
+                Kind = quick ? Litoral.Net.HeistRequestKind.QuickMove : Litoral.Net.HeistRequestKind.Move,
+                From = a.Value, ItemX = (byte)item.X, ItemY = (byte)item.Y,
+                To = b.Value, X = (byte)Mathf.Max(0, x), Y = (byte)Mathf.Max(0, y), Rotated = rotated,
+            });
+            return true;
+        }
+
         private bool Move(GridInventory from, GridItem item, GridInventory to, int x, int y, bool rotated)
         {
+            if (Net != null)
+            {
+                bool allowed = Current == Mode.Container || (from == to && from == heist.Bag.Grid);
+                return allowed && NetMove(from, item, to, x, y, rotated, false);
+            }
             switch (Current)
             {
                 case Mode.Container: return HeistSystem.RequestMove(heist.State, from, item, to, x, y, rotated, false);
@@ -211,6 +238,7 @@ namespace Litoral.Client.Inventory
         {
             if (panelCount < 2) return false;
             GridInventory to = panels[0].Grid == from ? panels[1].Grid : panels[0].Grid;
+            if (Net != null) return Current == Mode.Container && NetMove(from, item, to, 0, 0, false, true);
             switch (Current)
             {
                 case Mode.Container:
@@ -247,7 +275,14 @@ namespace Litoral.Client.Inventory
                     {
                         // MB.3: de a uno, 0,75 s cada objeto.
                         foreach (GridItem item in new System.Collections.Generic.List<GridItem>(ContainerGrid.Items))
-                            HeistSystem.RequestMove(heist.State, ContainerGrid, item, heist.Bag.Grid, 0, 0, false, true);
+                        {
+                            if (Net != null)
+                            {
+                                if (!heist.State.Fixtures[heist.State.BrowsingFixture].IsHidden(item) && !heist.State.Taking.Exists(p => p.Item == item))
+                                    NetMove(ContainerGrid, item, heist.Bag.Grid, 0, 0, false, true);
+                            }
+                            else HeistSystem.RequestMove(heist.State, ContainerGrid, item, heist.Bag.Grid, 0, 0, false, true);
+                        }
                     }
                     if (Current == Mode.Trash && TrashGrid != null)
                     {
@@ -304,6 +339,7 @@ namespace Litoral.Client.Inventory
         /// </summary>
         public bool DemoBusy => animation != null || pressedButton != null
             || (heist != null && heist.State != null && heist.State.Taking.Count > 0)
+            || (Net != null && Net.WaitingForServer)
             || StillSearching();
 
         private bool StillSearching()

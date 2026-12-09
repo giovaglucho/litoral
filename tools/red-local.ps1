@@ -4,7 +4,8 @@
 #   -Clientes  ventanas que maneja una persona (teclado y mouse; se juega en la ventana que tiene el foco). Cada una
 #              abre la pantalla de entrada: se pone un nombre y se entra (aparece en el Parador).
 #   -Titere    una ventana más por cada guion (de fábrica: ladron, vecino, recorrido, vaiven, saltos; o un archivo de
-#              texto). Entran solos con el nombre "Títere <guion>".
+#              texto). Entran solos con el nombre "Títere <guion>". Con "golpe" el títere da el golpe chico al kiosco
+#              (F2 parte C) y con "mirar" un vecino lo mira desde la calle; los dos viajan al kiosco al entrar.
 #   -Numeros   muestra en cada ventana el recuadro con los números de la red (también con F8).
 #   -Puente    arranca en el Puente en vez del Parador (como en F1).
 #   -Latencia  ida y vuelta simulada en ms en cada cliente; -Perdida  porcentaje de paquetes perdidos.
@@ -57,8 +58,10 @@ $common = @('-sin-mision')
 if ($Puente) { $common += '-inicio-puente' }
 
 $serverLog = Join-Path $folder 'servidor.log'
-$server = Start-Process -FilePath $GameExe -PassThru -WindowStyle Hidden -ArgumentList (@('-batchmode', '-nographics', '-servidor',
-    '-puerto', $Puerto, '-logFile', "`"$serverLog`"") + $common)
+$serverArgs = @('-batchmode', '-nographics', '-servidor', '-puerto', $Puerto, '-logFile', "`"$serverLog`"") + $common
+# Los títeres del golpe arrancan en el kiosco: el servidor los deja viajar a cualquier lado (solo para la prueba).
+if ($Titere | Where-Object { $_ -in @('golpe', 'mirar') }) { $serverArgs += '-viajes-libres' }
+$server = Start-Process -FilePath $GameExe -PassThru -WindowStyle Hidden -ArgumentList $serverArgs
 $deadline = (Get-Date).AddSeconds(60)
 while (-not ((Test-Path $serverLog) -and (Select-String -Path $serverLog -Pattern 'Servidor escuchando' -Quiet))) {
     if ($server.HasExited -or (Get-Date) -gt $deadline) { throw "El servidor no arrancó. Log: $serverLog" }

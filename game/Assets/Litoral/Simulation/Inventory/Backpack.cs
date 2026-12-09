@@ -72,5 +72,11 @@ namespace Litoral.Simulation.Inventory
 
         /// <summary>Se pierde lo que lleva (arresto): la plata y lo de la mochila. Devuelve cuánto valía.</summary>
         public int Clear() => Grid.Clear();
+
+        /// <summary>Copia del servidor (F2): la mochila pasa a ser exactamente esta grilla.</summary>
+        public void Restore(GridInventory grid)
+        {
+            if (grid != null) Grid = grid;
+        }
     }
 }

@@ -31,6 +31,9 @@ namespace Litoral.Client.Red
         private float statsTimer;
         private long lastSent;
         private long lastReceived;
+        private ServerHeist heist;
+        private Litoral.Client.Heists.ShopHeistController shop;
+        private string lastActor;
 
         private void Start()
         {
@@ -69,6 +72,28 @@ namespace Litoral.Client.Red
                     return false;
                 };
             }
+            // Prueba: "-viajes-libres" deja viajar a cualquier lado (lo usan los títeres que arrancan en el kiosco).
+            if (CommandLine.Has("-viajes-libres"))
+            {
+                server.World.TeleportAllowed = _ => true;
+                Debug.Log("[Red] viajes libres (prueba)");
+            }
+
+            // F2 parte C: el golpe chico corre acá; el de la escena solo lo muestra (para los choques: puertas y gente).
+            var shop = FindAnyObjectByType<Litoral.Client.Heists.ShopHeistController>();
+            if (shop != null)
+            {
+                var fame = FindAnyObjectByType<Litoral.Client.Fame.FameController>();
+                float extra = fame != null ? fame.ExtraLootChance : 0f; // F2: fama de arranque para todos; la fama en red llega en F3
+                int seed = int.TryParse(CommandLine.Get("-semilla"), out int s) ? s : System.Environment.TickCount;
+                server.World.Heist = new ServerHeist(shop.Layout, shop.Tuning, seed, _ => extra);
+                server.World.BagWidth = shop.Bag.StartWidth;
+                server.World.BagHeight = shop.Bag.StartHeight;
+                heist = server.World.Heist;
+                this.shop = shop;
+                shop.ShowServer(heist.State);
+            }
+
             server.PlayerLeft += (left, fell) => Debug.Log($"[Red] {left.Name} {(fell ? "cayó al desconectarse siendo ladrón" : "salió")}");
             server.Log += message => Debug.Log($"[Red] {message}");
             if (!server.Start(NetBootstrap.Port, !CommandLine.Has("-publico")))
@@ -92,6 +117,13 @@ namespace Litoral.Client.Red
             // El jugador de la escena no ocupa lugar (el Parador lo mueve al arrancar y eso le vuelve a prender el cuerpo).
             if (player != null && player.Body.enabled) player.Body.enabled = false;
             server?.Poll();
+            if (shop != null) shop.ShowServer(heist.State); // después de cada golpe el servidor arma un local nuevo
+            string actor = heist?.Actor?.Name;
+            if (actor != lastActor)
+            {
+                Debug.Log(actor != null ? $"[Red] golpe: ahora tiene el kiosco {actor}" : "[Red] golpe: nadie en el kiosco");
+                lastActor = actor;
+            }
             statsTimer += Time.unscaledDeltaTime;
             if (statsTimer < 5f || server == null) return;
             long sent = server.BytesSent - lastSent;
@@ -108,8 +140,17 @@ namespace Litoral.Client.Red
             }
             Debug.Log($"[Red] servidor: {server.PlayerCount} jugadores; por jugador manda {sent / statsTimer / players / 1024f:0.0} kB/s " +
                 $"y recibe {received / statsTimer / players / 1024f:0.0} kB/s; controles perdidos {lost}; viajes rechazados {refused}; " +
+                $"pedidos rechazados {server.RefusedRequests}; {Bags()}; " +
                 $"{1f / Mathf.Max(Time.smoothDeltaTime, 1e-4f):0} cuadros/s");
             statsTimer = 0f;
+        }
+
+        private string Bags()
+        {
+            var parts = new List<string>();
+            foreach (ServerPlayer p in server.World.Players)
+                parts.Add($"{p.Name} lleva {p.Bag.Cash} en efectivo y {p.Bag.Grid.CountExceptCash} objetos");
+            return parts.Count == 0 ? "sin mochilas" : string.Join(", ", parts);
         }
 
         private SpawnPoint SpawnFor(byte id)

@@ -56,6 +56,11 @@ namespace Litoral.Client.Red
         private NetClient client;
         private NetInputRecorder recorder;
         private PuppetInput puppet;
+        private Litoral.Client.Heists.ShopHeistController heist;
+        private Litoral.Client.Heists.HeistDemo heistPuppet;
+        private ushort requestsSent;
+        private ushort requestsAnswered;
+        private float requestTime;
         private float tickSeconds;
         private float renderDelay = 0.1f;
         private int lagMs;
@@ -83,6 +88,45 @@ namespace Litoral.Client.Red
         private string lobbyError;
         private float connectStarted = -1f;
 
+        /// <summary>El cliente de red de esta ventana (null si no se juega en red).</summary>
+        public static NetClientHost Instance { get; private set; }
+
+        /// <summary>El servidor dice que este jugador es ladrón (lo que vale; la ventana lo adelanta).</summary>
+        public bool ServerRobber { get; private set; }
+
+        private float roleMismatchSince = -1f;
+
+        /// <summary>Ya entró a la partida (el servidor le dio la bienvenida).</summary>
+        public bool Joined => recorder != null && recorder.Enabled;
+
+        /// <summary>Hay un pedido de objetos sin respuesta del servidor (hasta 1 s).</summary>
+        public bool WaitingForServer => requestsAnswered != requestsSent && Time.unscaledTime - requestTime < 3f;
+
+        /// <summary>F2 parte C: pide al servidor mover un objeto o cerrar el mueble.</summary>
+        public void Request(in HeistRequest request)
+        {
+            if (client == null) return;
+            client.SendHeistRequest(request);
+            requestsSent++;
+            requestTime = Time.unscaledTime;
+        }
+
+        private void Awake() => Instance = this;
+
+        private static void DisableOffline<T>() where T : Behaviour
+        {
+            T component = FindAnyObjectByType<T>();
+            if (component != null) component.enabled = false;
+        }
+
+        private void OnHeist(LiteNetLib.Utils.NetDataReader reader)
+        {
+            byte generation = reader.GetByte();
+            bool mine = reader.GetBool();
+            requestsAnswered = reader.GetUShort();
+            if (heist != null) heist.ApplyNet(reader, generation, mine);
+        }
+
         private void Start()
         {
             player = FindAnyObjectByType<PlayerCharacter>();
@@ -99,9 +143,26 @@ namespace Litoral.Client.Red
             tickSeconds = (float)runner.Clock.TickDuration;
             showNumbers = CommandLine.Has("-red-numeros");
 
+            heist = FindAnyObjectByType<Litoral.Client.Heists.ShopHeistController>();
+            if (heist != null) heist.NetMirror = true;
+            // F2 parte C: la mochila vive en el servidor. Lo que todavía la cambia solo en esta PC (banco, basura,
+            // reducidor, mercado y ruleta) queda apagado en red hasta F4, que lo pasa al servidor.
+            DisableOffline<Litoral.Client.Banking.BankController>();
+            DisableOffline<Litoral.Client.Trash.TrashController>();
+            DisableOffline<Litoral.Client.Fencing.FenceController>();
+            DisableOffline<MarketController>();
+            DisableOffline<RouletteController>();
+
             ICharacterInputSource source = player.InputSource;
             string script = CommandLine.Get("-titere");
-            if (script != null)
+            if (script == "golpe" || script == "mirar")
+            {
+                // F2 parte C: el títere que roba el kiosco es la demo del golpe, manejando al jugador en red.
+                heistPuppet = FindAnyObjectByType<Litoral.Client.Heists.HeistDemo>();
+                source = heistPuppet;
+                Debug.Log("[Red] títere que da el golpe chico");
+            }
+            else if (script != null)
             {
                 puppet = PuppetInput.Load(script);
                 source = puppet;
@@ -118,9 +179,9 @@ namespace Litoral.Client.Red
             runner.Ticked += OnTick;
 
             // Los títeres no usan ni guardan el nombre de esta PC.
-            nameField = CommandLine.Get("-nombre") ?? (puppet != null ? $"Títere {puppet.Name}" : PlayerPrefs.GetString(NameKey, ""));
+            nameField = CommandLine.Get("-nombre") ?? (puppet != null ? $"Títere {puppet.Name}" : heistPuppet != null ? $"Títere {script}" : PlayerPrefs.GetString(NameKey, ""));
             serverField = CommandLine.Get("-conectar") ?? PlayerPrefs.GetString(ServerKey, $"127.0.0.1:{NetProtocol.DefaultPort}");
-            lobby = CommandLine.Has("-entrar") && puppet == null;
+            lobby = CommandLine.Has("-entrar") && puppet == null && heistPuppet == null;
             if (lobby) ModalUi.Overlay = true;
             else Connect();
         }
@@ -130,6 +191,7 @@ namespace Litoral.Client.Red
             if (runner != null) runner.Ticked -= OnTick;
             if (player != null) player.Teleported -= OnTeleported;
             client?.Dispose();
+            if (Instance == this) Instance = null;
         }
 
         private void OnApplicationQuit() => client?.Dispose();
@@ -140,7 +202,7 @@ namespace Litoral.Client.Red
             int port = address.Length > 1 && int.TryParse(address[1], out int p) ? p : NetProtocol.DefaultPort;
             string host = address[0].Length > 0 ? address[0] : "127.0.0.1";
             string name = PlayerNames.Clean(nameField);
-            if (puppet == null)
+            if (puppet == null && heistPuppet == null)
             {
                 PlayerPrefs.SetString(NameKey, name);
                 PlayerPrefs.SetString(ServerKey, serverField.Trim());
@@ -152,6 +214,7 @@ namespace Litoral.Client.Red
             client.Welcomed += OnWelcome;
             client.SnapshotReceived += OnSnapshot;
             client.NoticeReceived += NetFeed.Add;
+            client.HeistReceived += OnHeist;
             if (lagMs > 0 || lossPercent > 0f)
             {
                 client.SetLag(lagMs, lossPercent);
@@ -164,6 +227,7 @@ namespace Litoral.Client.Red
 
         private void OnWelcome(byte id, SpawnPoint spawn)
         {
+            requestsSent = requestsAnswered = 0;
             replaying = true; // la bienvenida no es un viaje para mandar
             player.Teleport(spawn.Position.ToUnity(), spawn.Yaw);
             replaying = false;
@@ -175,6 +239,7 @@ namespace Litoral.Client.Red
             recorder.Enabled = true;
             lobby = false;
             ModalUi.Overlay = false;
+            NetFeed.Add("En red por ahora: el golpe al kiosco. Banco, basura, reducidor y Cacho llegan en F4.");
             foreach (Renderer renderer in modelTemplate.GetComponentsInChildren<Renderer>(true)) Tint(renderer, id);
         }
 
@@ -206,6 +271,7 @@ namespace Litoral.Client.Red
             var command = new PlayerCommand(recorder.Take())
             {
                 MaskHeld = roles != null && (roles.ForceHoldMask || (keyboard != null && keyboard.Active && Input.GetKey(PlayerRoleController.MaskKey))),
+                HeldOption = (sbyte)(heist != null ? heist.CurrentHeld : -1),
             };
             if (hasPendingTeleport)
             {
@@ -250,6 +316,8 @@ namespace Litoral.Client.Red
             {
                 if (snapshot.Id == client.Id)
                 {
+                    ServerRobber = snapshot.Robber;
+                    SyncRole(snapshot);
                     if (prediction.Reconcile(snapshot, player.State, Replay, () => player.State))
                     {
                         Debug.Log($"[Red] corrección {prediction.Corrections}: {prediction.LastError * 100f:0.#} cm");
@@ -265,6 +333,22 @@ namespace Litoral.Client.Red
                 Destroy(remotes[id].View.gameObject);
                 remotes.Remove(id);
             }
+        }
+
+        /// <summary>Si el rol de la ventana no coincide con el del servidor por más de medio segundo (más la demora), toma el del servidor.</summary>
+        private void SyncRole(in PlayerSnapshot snapshot)
+        {
+            if (roles == null || roles.Role == null) return;
+            bool same = roles.Role.IsRobber == snapshot.Robber && roles.Role.MaskOn == snapshot.MaskOn && roles.Role.InCity == snapshot.InCity;
+            if (same || roles.Role.MaskInProgress)
+            {
+                roleMismatchSince = -1f;
+                return;
+            }
+            if (roleMismatchSince < 0f) roleMismatchSince = Time.unscaledTime;
+            if (Time.unscaledTime - roleMismatchSince < 0.5f + client.RoundTripMs / 1000f) return;
+            roles.SyncFromServer(snapshot.InCity, snapshot.MaskOn, snapshot.Robber);
+            roleMismatchSince = -1f;
         }
 
         private void Update()

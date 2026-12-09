@@ -17,5 +17,11 @@ namespace Litoral.Net
 
         /// <summary>Servidor → cliente (confiable): un aviso para todos ("Juan entró a la partida").</summary>
         Notice = 5,
+
+        /// <summary>F2 parte C: el golpe chico (lo compartido, la mochila propia y, al que roba, lo privado y los avisos).</summary>
+        Heist = 6,
+
+        /// <summary>F2 parte C: el cliente pide mover un objeto o cerrar el mueble.</summary>
+        HeistRequest = 7,
     }
 }

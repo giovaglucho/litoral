@@ -65,7 +65,9 @@ namespace Litoral.Client.Missions
             TickedAt = new float[State.Goals.Count];
             for (int i = 0; i < TickedAt.Length; i++) TickedAt[i] = -100f;
             forced = CommandLine.Has("-mision");
-            if (!forced && (CommandLine.Has("-sin-mision") || PlayerPrefs.GetInt(SavedKey, 0) != 0)) State = Silent(State);
+            // F2: en la partida en red la misión guiada todavía no corre (llega con el guardado por jugador, F4).
+            bool online = CommandLine.Has("-conectar") || CommandLine.Has("-entrar") || CommandLine.Has("-servidor");
+            if (!forced && (CommandLine.Has("-sin-mision") || online || PlayerPrefs.GetInt(SavedKey, 0) != 0)) State = Silent(State);
         }
 
         private static MissionState Silent(MissionState state)

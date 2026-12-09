@@ -38,6 +38,9 @@ namespace Litoral.Net
         /// <summary>Llegó un aviso del servidor.</summary>
         public event Action<string> NoticeReceived;
 
+        /// <summary>F2 parte C: llegó el golpe (el lector está parado después del tipo de mensaje; hay que leerlo ahí).</summary>
+        public event Action<NetDataReader> HeistReceived;
+
         private readonly Dictionary<byte, string> roster = new Dictionary<byte, string>();
 
         public IReadOnlyDictionary<byte, string> Roster => roster;
@@ -89,7 +92,8 @@ namespace Litoral.Net
             while (incoming.TryPop(now, out byte[] data)) Handle(new NetDataReader(data));
             while (outgoing.TryPop(now, out byte[] data))
             {
-                if (Connected) server.Send(data, DeliveryMethod.Unreliable);
+                if (Connected) server.Send(data, data.Length > 0 && data[0] == (byte)MessageType.HeistRequest
+                    ? DeliveryMethod.ReliableOrdered : DeliveryMethod.Unreliable);
             }
         }
 
@@ -105,6 +109,17 @@ namespace Litoral.Net
             for (int i = 0; i < count; i++) InputCodec.Write(writer, newestFirst[i]);
             if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds);
             else server.Send(writer, DeliveryMethod.Unreliable);
+        }
+
+        /// <summary>F2 parte C: pide mover un objeto o cerrar el mueble (confiable; lo decide el servidor).</summary>
+        public void SendHeistRequest(in HeistRequest request)
+        {
+            if (!Connected) return;
+            writer.Reset();
+            writer.Put((byte)MessageType.HeistRequest);
+            request.Write(writer);
+            if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds, false);
+            else server.Send(writer, DeliveryMethod.ReliableOrdered);
         }
 
         public void Dispose()
@@ -152,6 +167,9 @@ namespace Litoral.Net
                     break;
                 case MessageType.Notice:
                     NoticeReceived?.Invoke(reader.GetString(200));
+                    break;
+                case MessageType.Heist:
+                    HeistReceived?.Invoke(reader);
                     break;
             }
         }

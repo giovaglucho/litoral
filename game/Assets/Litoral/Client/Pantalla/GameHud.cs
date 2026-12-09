@@ -417,7 +417,7 @@ namespace Litoral.Client.Interface
                 Vector3 shop = ToUnity(heist.Layout.FrontDoorOutside);
                 Marker(me, k, shop, 22f, HudKit.Red, "K", 6);
             }
-            if (fence != null && fence.State != null) Marker(me, k, fence.VanPosition, 22f, HudKit.Blue, "$", 11);
+            if (fence != null && fence.isActiveAndEnabled && fence.State != null) Marker(me, k, fence.VanPosition, 22f, HudKit.Blue, "$", 11);
             if (bank != null && bank.State != null) Marker(me, k, bank.EntrancePosition, 22f, HudKit.Green, "B", 6);
             DrawArrow(new Vector2(MapSize / 2f, MapSize / 2f), player.State.FacingYaw, 26f);
             GUI.EndGroup();
@@ -603,7 +603,7 @@ namespace Litoral.Client.Interface
                 name = cash ? "Cacho" : "la ruta";
                 return true;
             }
-            if (heist != null && heist.Bag != null && heist.Bag.Grid.HasLoot && fence != null && fence.State != null && !NearShop())
+            if (heist != null && heist.Bag != null && heist.Bag.Grid.HasLoot && fence != null && fence.isActiveAndEnabled && fence.State != null && !NearShop())
             {
                 target = fence.VanPosition;
                 name = "reducidor";
@@ -746,14 +746,19 @@ namespace Litoral.Client.Interface
                 : "Volvé a la Ciudad cruzando el Puente.";
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
+            // En red (F2) el reducidor todavía no atiende: el golpe cuenta cruzando el Paso.
+            bool fenceOpen = fence != null && fence.isActiveAndEnabled;
             if (heist != null && heist.EscapePending)
-                return "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor.";
+                return fenceOpen ? "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor." : "Para que el golpe cuente: cruzá el Paso.";
             bool robber = roles.Role != null && roles.Role.IsRobber;
             HeistState state = heist != null ? heist.State : null;
+            if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && !heist.Mine)
+                return robber ? "Otro ladrón está robando el kiosco: esperá a que vuelva a abrir." : "Están robando el kiosco.";
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || !heist.Bag.Grid.HasLoot))
                 return state.Police == PoliceState.None ? "Vaciá lo que puedas y salí antes de que llegue la policía." : "Salí y alejate del local.";
             if (heist != null && (heist.Bag.Cash > 0 || heist.Bag.Grid.HasLoot))
-                return !heist.Bag.Grid.HasLoot ? "Ya tenés la plata: seguí robando o volvé al Cordón." : "Vendele lo robado al reducidor (seguí el rumbo).";
+                return !heist.Bag.Grid.HasLoot ? "Ya tenés la plata: seguí robando o volvé al Cordón."
+                    : fenceOpen ? "Vendele lo robado al reducidor (seguí el rumbo)." : "Llevá lo robado al Cordón: cruzá el Paso.";
             if (!robber) return "Ponete el pasamontañas (mantené P) para poder robar.";
             if (state != null && state.Outcome == HeistOutcome.InProgress) return "Robá el kiosco de la peatonal (seguí el rumbo).";
             if (state != null) return $"El kiosco está cerrado: vuelve a abrir en {Clock(Mathf.Max(0f, state.ReopenTimer))}.";

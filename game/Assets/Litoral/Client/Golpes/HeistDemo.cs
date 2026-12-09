@@ -65,28 +65,63 @@ namespace Litoral.Client.Heists
             public bool Begun;
         }
 
+        /// <summary>
+        /// F2 parte C: con "-titere golpe" la demo es un títere de la partida en red: espera a entrar, viaja al kiosco
+        /// (el servidor tiene que tener "-viajes-libres") y da el golpe con los controles de siempre, sin grabar cuadros.
+        /// </summary>
+        private bool puppet;
+
         private void Awake()
         {
             folder = CommandLine.Get("-demo-golpe");
-            if (folder == null)
+            puppet = CommandLine.Get("-titere") == "golpe" || CommandLine.Get("-titere") == "mirar";
+            bool watcher = CommandLine.Get("-titere") == "mirar";
+            if (folder == null && !puppet)
             {
                 enabled = false;
                 return;
             }
 
-            Directory.CreateDirectory(folder);
-            Time.captureFramerate = FramesPerSecond;
-            QualitySettings.vSyncCount = 0;
+            if (!puppet)
+            {
+                Directory.CreateDirectory(folder);
+                Time.captureFramerate = FramesPerSecond;
+                QualitySettings.vSyncCount = 0;
+            }
             shoulderCamera.ExternalControl = true;
             frame = site.transform.parent;
+            if (watcher)
+            {
+                // "-titere mirar": un vecino que entra al salón y se queda junto a la puerta mirando la caja (ve el golpe de otro).
+                BuildPuppetStart(P(-5f, -6.5f), site.FrontDoorOutside.position);
+                Walk("ir a la puerta", site.FrontDoorOutside.position);
+                Walk("entrar al salón", site.FrontDoorInside.position);
+                Add("mirar el golpe", (s, t) => false, (s, t) => Face(P(4f, 5.5f)));
+                return;
+            }
+            if (puppet) BuildPuppetStart(P(-7f, -1.6f), P(6.5f, -1.2f));
             if (CommandLine.Has("-ganzua")) BuildLockpickSteps();
             else if (CommandLine.Has("-plata")) BuildCashFenceSteps();
             else if (CommandLine.Has("-reducidor")) BuildFenceSteps();
             else BuildSteps();
         }
 
+        /// <summary>El títere en red: espera la bienvenida del servidor y recién ahí viaja a la vereda del kiosco.</summary>
+        private void BuildPuppetStart(Vector3 start, Vector3 facing)
+        {
+            Add("entrar a la partida", (s, t) => (Litoral.Client.Red.NetClientHost.Instance != null && Litoral.Client.Red.NetClientHost.Instance.Joined && t > 2f) || t > 60f,
+                (s, t) => Look());
+            Add("viajar a la vereda del kiosco", (s, t) => t >= 1f, (s, t) => Look(), begin: () =>
+            {
+                yaw = Heading(start, facing);
+                character.Teleport(start, yaw);
+                monitor.Teleport(start);
+            });
+        }
+
         private void Start()
         {
+            if (puppet) return; // en red el que maneja al jugador es NetClientHost (con esta demo como títere)
             Vector3 start = P(-7f, -1.6f);
             yaw = Heading(start, P(6.5f, -1.2f));
             character.Teleport(start, yaw);
@@ -111,7 +146,7 @@ namespace Litoral.Client.Heists
 
             Walk("llegar al panel como vecino", panel);
             Add("ver que no se puede", (s, t) => t >= 2.2f, (s, t) => Face(P(6.5f, 0f)), option: 0);
-            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(6.5f, 0f)), holdMask: true);
+            Add("ponerse el pasamontañas", (s, t) => Robber() || t > 5f, (s, t) => Face(P(6.5f, 0f)), holdMask: true);
             Add("pausa", (s, t) => t >= 1.2f, (s, t) => Face(P(6.5f, 0f)));
             Add("manipular el panel", (s, t) => S().Alarm == AlarmState.Disabled || t > 12f, (s, t) => Face(P(6.5f, 0f)), option: 0);
             Walk("ir al pasillo", P(8.45f, -0.9f));
@@ -160,7 +195,7 @@ namespace Litoral.Client.Heists
             Vector3 cashier = site.Employees[0].Spot.position;
             Add("mirar la mochila", (s, t) => t >= 3.2f, (s, t) => Face(P(5.2f, 0f)), begin: () => inventory.DemoBackpack(true));
             Add("cerrar la mochila", (s, t) => t >= 0.5f, (s, t) => Face(P(5.2f, 0f)), begin: () => inventory.DemoBackpack(false));
-            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            Add("ponerse el pasamontañas", (s, t) => Robber() || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
             Walk("ir al pasillo", P(8.45f, -0.9f));
             Walk("ir a la puerta de servicio", site.ServiceDoorOutside.position);
             Add("ver el menú (romper o ganzúa)", (s, t) => t >= 2.6f, (s, t) => Face(P(7.1f, 11.1f)));
@@ -216,7 +251,7 @@ namespace Litoral.Client.Heists
         {
             GridInventory Bag() => heist.Bag.Grid;
             GridInventory Offer() => fence.State.Offer;
-            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            Add("ponerse el pasamontañas", (s, t) => Robber() || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
             Add("la mochila llena: plata en pilas de hasta $ 25.000", (s, t) => t >= 4.2f, (s, t) => Look(), begin: () => inventory.DemoBackpack(true));
             Add("cerrar la mochila", (s, t) => t >= 0.4f, (s, t) => Look(), begin: () => inventory.DemoBackpack(false));
             Vector3 corner = P(48f, -6.5f);
@@ -263,7 +298,7 @@ namespace Litoral.Client.Heists
             bool famous = CommandLine.Has("-fama-puntos");
             string Bonus() => S().LastBonus ?? "";
 
-            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            Add("ponerse el pasamontañas", (s, t) => Robber() || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
             if (famous) Add("mirar la fama (de 4 sube a 5)", (s, t) => t >= 3.5f, (s, t) => Face(P(5.2f, 0f)));
             Walk("ir a la puerta", site.FrontDoorOutside.position);
             Walk("entrar", P(5.4f, 2.2f));
@@ -477,6 +512,10 @@ namespace Litoral.Client.Heists
             input.Aim = aim.HasValue;
             return input;
         }
+
+        /// <summary>Ya es ladrón: en red, cuando lo confirma el servidor (la ventana lo adelanta).</summary>
+        private bool Robber() => puppet ? Litoral.Client.Red.NetClientHost.Instance != null && Litoral.Client.Red.NetClientHost.Instance.ServerRobber
+            : roles.Role.IsRobber;
 
         private CharacterInput Look() => new CharacterInput { LookYaw = yaw, LookPitch = pitch };
     }

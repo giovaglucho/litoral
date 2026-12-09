@@ -243,7 +243,7 @@ namespace Litoral.Simulation.Tests
         {
             var command = new PlayerCommand(new CharacterInput { MoveForward = 1f, Sprint = true })
             {
-                MaskHeld = true, Teleport = true, TeleportPosition = new Vec3(10f, 2f, -3f), TeleportYaw = 45f, TeleportFirst = true,
+                MaskHeld = true, Teleport = true, TeleportPosition = new Vec3(10f, 2f, -3f), TeleportYaw = 45f, TeleportFirst = true, HeldOption = 2,
             };
             var writer = new NetDataWriter();
             InputCodec.Write(writer, command);
@@ -252,6 +252,7 @@ namespace Litoral.Simulation.Tests
             Assert.IsTrue(read.MaskHeld && read.Teleport && read.TeleportFirst && read.Input.Sprint);
             Assert.AreEqual(command.TeleportPosition, read.TeleportPosition);
             Assert.AreEqual(45f, read.TeleportYaw);
+            Assert.AreEqual(2, read.HeldOption);
             byte[] cut = writer.CopyData();
             System.Array.Resize(ref cut, cut.Length - 3);
             Assert.IsFalse(InputCodec.TryRead(new NetDataReader(cut), out _), "cortado: no se usa");

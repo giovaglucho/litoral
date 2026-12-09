@@ -66,6 +66,21 @@ namespace Litoral.Client.Roles
             }
         }
 
+        /// <summary>
+        /// En red (F2 parte C): el rol lo decide el servidor. Si la ventana quedó distinta (por ejemplo, se soltó la tecla
+        /// justo cuando acá se completaba), toma el del servidor.
+        /// </summary>
+        public void SyncFromServer(bool inCity, bool maskOn, bool robber)
+        {
+            if (role == null || role.MaskInProgress) return;
+            if (role.InCity == inCity && role.MaskOn == maskOn && role.IsRobber == robber) return;
+            bool wasRobber = role.IsRobber;
+            role.Restore(inCity, maskOn, robber);
+            balaclava.SetWorn(maskOn);
+            if (robber && !wasRobber) Say("AHORA SOS LADRÓN", "Lo dejás de ser solo saliendo de la Ciudad.");
+            Debug.Log($"[Red] el rol se acomodó al del servidor: {(robber ? "ladrón" : inCity ? "vecino" : "sin rol")}");
+        }
+
         private void OnCrossed(PassCrossingKind kind, string passName)
         {
             if (role == null) return;

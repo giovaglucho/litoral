@@ -18,6 +18,13 @@ namespace Litoral.Net
         /// <summary>El viaje pasó antes del movimiento de este tick (si no, después). El servidor repite el mismo orden.</summary>
         public bool TeleportFirst;
 
-        public PlayerCommand(CharacterInput input) : this() => Input = input;
+        /// <summary>F2 parte C: la opción del menú junto al objeto que se mantiene (E), o -1 si ninguna.</summary>
+        public sbyte HeldOption;
+
+        public PlayerCommand(CharacterInput input) : this()
+        {
+            Input = input;
+            HeldOption = -1;
+        }
     }
 }

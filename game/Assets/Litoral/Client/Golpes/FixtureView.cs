@@ -29,7 +29,18 @@ namespace Litoral.Client.Heists
         public bool Emptied { get; set; }
         public bool Smashed { get; set; }
 
-        private void Awake() => Store();
+        private void Awake()
+        {
+            Store();
+            // F2 parte C: lo que gira o se desliza (puertas de muebles, cajones, manijas) no choca: al abrirse empujaría al
+            // personaje, y en red eso pasa distinto en el servidor y en la ventana (y lo deja trabado). Solo frena la hoja
+            // de la puerta de servicio mientras está cerrada (Blocker).
+            if (Moving == null) return;
+            foreach (Collider part in Moving.GetComponentsInChildren<Collider>(true))
+            {
+                if (part != Blocker) part.enabled = false;
+            }
+        }
 
         private void Store()
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Litoral.Simulation.Characters;
+using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Roles;
 using Litoral.Simulation.World;
@@ -40,6 +41,13 @@ namespace Litoral.Net
         /// <summary>Cambió el rol de un jugador (para avisar).</summary>
         public event Action<ServerPlayer, RoleEvent> RoleChanged;
 
+        /// <summary>F2 parte C: el golpe chico del local (null si el servidor no tiene local).</summary>
+        public ServerHeist Heist { get; set; }
+
+        /// <summary>Tamaño de la mochila con que entra cada jugador.</summary>
+        public int BagWidth { get; set; } = 5;
+        public int BagHeight { get; set; } = 3;
+
         public ServerPlayer Get(byte id) => players.TryGetValue(id, out ServerPlayer p) ? p : null;
 
         public ServerPlayer Add(byte id, Vec3 spawn, float yaw, ICharacterCollision collision, string name = null)
@@ -60,17 +68,24 @@ namespace Litoral.Net
                 player.Role = new PlayerRole(Roles.Tuning, inCity);
                 player.Watcher = new PassWatcher(Roles.Passes, spawn, inCity);
             }
+            player.Bag = new Backpack(BagWidth, BagHeight);
             players[id] = player;
             return player;
         }
 
-        public void Remove(byte id) => players.Remove(id);
+        public void Remove(byte id)
+        {
+            if (!players.TryGetValue(id, out ServerPlayer player)) return;
+            Heist?.Remove(player);
+            players.Remove(id);
+        }
 
         /// <summary>Un tick del servidor: recarga lo que cada jugador puede procesar (tope de controles por segundo).</summary>
         public void Tick()
         {
             float refill = NetProtocol.MaxInputsPerSecond * tickDuration;
             foreach (ServerPlayer p in players.Values) p.Budget = Math.Min(MaxBudget, p.Budget + refill);
+            Heist?.Tick(players.Values, tickDuration);
         }
 
         /// <summary>
@@ -98,6 +113,7 @@ namespace Litoral.Net
         /// <summary>Lo mismo que hace el cliente en un tick, en el mismo orden: moverse, caerse del mapa, viajar; y el rol.</summary>
         private void Step(ServerPlayer p, in PlayerCommand command)
         {
+            p.HeldOption = command.HeldOption;
             if (command.Teleport && command.TeleportFirst) Travel(p, command);
             CharacterMovementSystem.Tick(p.State, command.Input, tuning, p.Collision, tickDuration);
             if (p.State.JustJumped) p.Jumps++;
