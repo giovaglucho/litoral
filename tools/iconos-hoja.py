@@ -40,7 +40,7 @@ def hoja(familia):
     T, CH, cols = 220, 74, 6
     fuente, chica = ImageFont.truetype(FUENTE, 17), ImageFont.truetype(FUENTE, 13)
     filas = (len(lista) + cols - 1) // cols
-    alto_celda = T + 64 + CH
+    alto_celda = T + 64 + 2 * CH
     img = Image.new("RGBA", (cols * (T + 16) + 16, filas * alto_celda + 70), (24, 25, 28, 255))
     d = ImageDraw.Draw(img)
     hechos = 0

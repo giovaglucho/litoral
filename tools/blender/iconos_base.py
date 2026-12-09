@@ -283,6 +283,150 @@ def hilo(nombre, color):
 
 # ================================================================ piezas
 
+def brillante(nombre, color, rug=0.25, cantos=0.35, distancia=0.015):
+    """Plástico liso de aparato (carcasas, estuches): reflejo limpio y cantos un poco más claros."""
+    mat, nt, bsdf = _mat(nombre)
+    claro = tuple(min(1.0, c * 1.8 + 0.04) for c in color)
+    nt.links.new(_mezcla(nt, _rango(nt, _cantos(nt, distancia), 0.05, 0.45, 0.0, cantos), color, claro),
+                 bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rug
+    bsdf.inputs["Coat Weight"].default_value = 0.3
+    nt.links.new(_bisel(nt, 0.004), bsdf.inputs["Normal"])
+    return mat
+
+
+def carton(nombre, color=(0.42, 0.28, 0.15)):
+    """Cartón corrugado: manchas, fibras y cantos aplastados más claros."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    manchas = _rango(nt, _ruido(nt, vec, 6.0, 4.0), 0.3, 0.75, 0.82, 1.08)
+    tono = _mezcla(nt, 1.0, color, _gris(nt, manchas), "MULTIPLY")
+    claro = tuple(min(1.0, c * 1.55) for c in color)
+    nt.links.new(_mezcla(nt, _rango(nt, _cantos(nt, 0.02), 0.05, 0.5, 0.0, 0.7), tono, claro), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.85
+    nt.links.new(_bump(nt, _ruido(nt, vec, 300.0, 6.0), 0.15, 0.001, _bisel(nt, 0.006)), bsdf.inputs["Normal"])
+    return mat
+
+
+def vidrio(nombre, color=(0.9, 0.95, 0.92), rug=0.02):
+    mat, nt, bsdf = _mat(nombre)
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Transmission Weight"].default_value = 1.0
+    bsdf.inputs["Roughness"].default_value = rug
+    bsdf.inputs["IOR"].default_value = 1.5
+    return mat
+
+
+def liquido(nombre, color, densidad=6.0):
+    """Líquido de color dentro de un vidrio (whisky, perfume): vidrio teñido con volumen que absorbe."""
+    mat, nt, bsdf = _mat(nombre)
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Transmission Weight"].default_value = 1.0
+    bsdf.inputs["Roughness"].default_value = 0.0
+    bsdf.inputs["IOR"].default_value = 1.36
+    vol = nt.nodes.new("ShaderNodeVolumeAbsorption")
+    vol.inputs["Color"].default_value = (*color, 1)
+    vol.inputs["Density"].default_value = densidad
+    nt.links.new(vol.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+    return mat
+
+
+def pantalla(nombre, arriba, abajo, brillo=1.2):
+    """Pantalla encendida: degradé que emite luz, con vidrio brillante encima."""
+    mat, nt, bsdf = _mat(nombre)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    color = _mezcla(nt, _rango(nt, sep.outputs["Y"], 0.0, 1.0), abajo, arriba)
+    nt.links.new(color, bsdf.inputs["Base Color"])
+    nt.links.new(color, bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = brillo
+    bsdf.inputs["Roughness"].default_value = 0.08
+    bsdf.inputs["Coat Weight"].default_value = 1.0
+    return mat
+
+
+def billete(nombre, color, claro):
+    """Papel moneda: fondo con guilloche (ondas finas) y manchas suaves."""
+    mat, nt, bsdf = _mat(nombre)
+    vec = _coord(nt)
+    onda = nt.nodes.new("ShaderNodeTexWave")
+    onda.wave_profile = "SIN"
+    onda.inputs["Scale"].default_value = 60.0
+    onda.inputs["Distortion"].default_value = 6.0
+    onda.inputs["Detail"].default_value = 2.0
+    nt.links.new(vec, onda.inputs["Vector"])
+    nt.links.new(_mezcla(nt, _rango(nt, onda.outputs["Fac"], 0.2, 0.9, 0.0, 0.35), color, claro), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.7
+    nt.links.new(_bump(nt, _ruido(nt, vec, 200.0, 4.0), 0.1, 0.0005), bsdf.inputs["Normal"])
+    return mat
+
+
+def torno(col, nombre, perfil_rz, mat, lados=48, suave_ang=40, tapas=True):
+    """Sólido de revolución alrededor de Z: perfil de puntos (radio, altura), de abajo hacia arriba."""
+    bm = bmesh.new()
+    anillos = []
+    for r, z in perfil_rz:
+        anillo = [bm.verts.new((r * math.cos(2 * math.pi * k / lados), r * math.sin(2 * math.pi * k / lados), z))
+                  for k in range(lados)]
+        anillos.append(anillo)
+    for a, b in zip(anillos, anillos[1:]):
+        for k in range(lados):
+            bm.faces.new((a[k], a[(k + 1) % lados], b[(k + 1) % lados], b[k]))
+    for anillo, invertir in ((anillos[0], True), (anillos[-1], False)):
+        if tapas and perfil_rz[0 if invertir else -1][0] > 1e-4:
+            bm.faces.new(list(reversed(anillo)) if invertir else anillo)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    ob = _objeto(col, nombre, bm, mat)
+    return suave(ob, suave_ang)
+
+
+def eslabon(col, nombre, largo, alambre, mat):
+    """Un eslabón (toro estirado) acostado en el plano XY, largo en X."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=alambre / (largo * 0.3), major_segments=16,
+                                     minor_segments=8)
+    ob = bpy.context.active_object
+    for c in ob.users_collection:
+        c.objects.unlink(ob)
+    col.objects.link(ob)
+    ob.name = nombre
+    ob.scale = (largo * 0.5, largo * 0.3, largo * 0.3)
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.transform_apply(scale=True)
+    ob.select_set(False)
+    ob.data.materials.append(mat)
+    return suave(ob, 60)
+
+
+def cadena(col, nombre, puntos, mat, largo=0.03, alambre=0.005):
+    """Cadena de eslabones que sigue una curva: dos filas desfasadas, una acostada y otra parada."""
+    guia = curva(col, nombre + "Guia", puntos, mat, orden=4)
+    guia.hide_render = True
+    piezas = []
+    for i, (giro, corrimiento) in enumerate((((0, 0, 0), 0.0), ((90, 0, 0), largo * 0.8))):
+        e = eslabon(col, f"{nombre}{i}", largo, alambre, mat)
+        if giro[0]:
+            e.rotation_euler = (math.radians(90), 0, 0)
+            bpy.context.view_layer.objects.active = e
+            e.select_set(True)
+            bpy.ops.object.transform_apply(rotation=True)
+            e.select_set(False)
+        for v in e.data.vertices:
+            v.co.x += corrimiento
+        ar = e.modifiers.new("Fila", "ARRAY")
+        ar.fit_type = "FIT_CURVE"
+        ar.curve = guia
+        ar.use_relative_offset = False
+        ar.use_constant_offset = True
+        ar.constant_offset_displace = (largo * 1.6, 0, 0)
+        cu = e.modifiers.new("Curva", "CURVE")
+        cu.object = guia
+        piezas.append(e)
+    return piezas
+
+
 def _objeto(col, nombre, bm, mat):
     me = bpy.data.meshes.new(nombre)
     bm.normal_update()
