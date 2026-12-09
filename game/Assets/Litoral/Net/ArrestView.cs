@@ -29,6 +29,20 @@ namespace Litoral.Net
         /// <summary>Policía: segundos hasta poder volver a gritar "¡rendite!".</summary>
         public float OrderCooldown;
 
+        /// <summary>F3 parte D: el saldo de la cuenta según el servidor.</summary>
+        public int Balance;
+
+        /// <summary>F3 parte D, esposado: la coima ofrecida que espera respuesta, cuánto le queda, ofertas que quedan y la anterior.</summary>
+        public int BribeAmount;
+        public float BribeLeft;
+        public int BribeOffersLeft;
+        public int BribeLast;
+
+        /// <summary>F3 parte D, policía: le ofrecen coima: quién, cuánto y cuánto le queda para contestar.</summary>
+        public byte BribeFrom;
+        public int BribeOffer;
+        public float BribeOfferLeft;
+
         /// <summary>Las últimas novedades (la ventana muestra las de número mayor al último visto).</summary>
         public readonly List<ArrestNews> News = new List<ArrestNews>();
     }

@@ -18,5 +18,11 @@ namespace Litoral.Simulation.Police
         NothingToCollect,
         /// <summary>La plata no entra en la mochila.</summary>
         NoRoom,
+        /// <summary>F3 parte D: la Ciudad no está pidiendo refuerzos.</summary>
+        NoCall,
+        /// <summary>F3 parte D: lejos del poste de la barrera.</summary>
+        BarrierFar,
+        /// <summary>F3 parte D: la barrera ya está baja o hay que esperar para volver a bajarla.</summary>
+        BarrierWait,
     }
 }

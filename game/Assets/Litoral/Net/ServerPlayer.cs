@@ -92,5 +92,14 @@ namespace Litoral.Net
         /// <summary>F3 parte C: lo último que le pasó con el arresto (viaja en su mensaje; la ventana muestra lo nuevo).</summary>
         public readonly System.Collections.Generic.List<ArrestNews> News = new System.Collections.Generic.List<ArrestNews>();
         public ushort NewsCount;
+
+        /// <summary>F3 parte D: el saldo de su cuenta del Banco Ribereño (lo informa la ventana hasta F4).</summary>
+        public int BankBalance;
+
+        /// <summary>F3 parte D: coima de este arresto: la oferta que espera respuesta, cuánto le queda, ofertas hechas y la anterior.</summary>
+        public int BribeAmount;
+        public float BribeLeft;
+        public int BribeOffers;
+        public int BribeLast;
     }
 }

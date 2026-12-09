@@ -37,6 +37,23 @@ namespace Litoral.Simulation.Police
             return PoliceRefusal.None;
         }
 
+        /// <summary>
+        /// F3 parte D: responde el llamado de refuerzo desde donde esté (sin ir a la mesa), con las mismas condiciones del
+        /// cupo y el bono del refuerzo por un rato.
+        /// </summary>
+        public static PoliceRefusal Reinforce(PlayerRole role, PoliceDuty duty, ref Backpack bag, int onDuty, bool callOpen,
+            PoliceTuning tuning)
+        {
+            if (!callOpen) return PoliceRefusal.NoCall;
+            PoliceRefusal refusal = SignUp(role, duty, ref bag, onDuty, true, tuning);
+            if (refusal == PoliceRefusal.None) duty.ReinforceLeft = tuning.ReinforceMinutes * 60f;
+            return refusal;
+        }
+
+        /// <summary>Si la Ciudad pide refuerzos: pocos policías de turno y una alarma reciente.</summary>
+        public static bool CallOpen(int onDuty, int recentAlarms, PoliceTuning tuning) =>
+            recentAlarms > 0 && onDuty < tuning.ReinforceBelow && onDuty < tuning.Slots;
+
         /// <summary>Termina el turno en la mesa: devuelve el equipo, recupera lo suyo y cobra lo que entre.</summary>
         public static PoliceRefusal EndShift(PlayerRole role, PoliceDuty duty, ref Backpack bag, bool atDesk,
             PoliceTuning tuning, out int paid)
@@ -80,6 +97,7 @@ namespace Litoral.Simulation.Police
         private static void CloseShift(PoliceDuty duty, ref Backpack bag, PoliceTuning tuning)
         {
             duty.OnDuty = false;
+            duty.ReinforceLeft = 0f;
             duty.PendingPay += Math.Min(duty.ShiftEarnings, tuning.ShiftCap);
             duty.ShiftEarnings = 0;
             if (duty.Personal != null) bag = duty.Personal; // el bolso de la fuerza (y lo que tenga) queda en la comisaría

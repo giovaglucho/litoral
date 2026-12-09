@@ -47,6 +47,10 @@ namespace Litoral.Simulation.Police
             return (int)Math.Round(raw / 100.0) * 100;
         }
 
+        /// <summary>F3 parte D: con el bono del refuerzo activo, el pago sube (redondeado a 100).</summary>
+        public static int WithReinforce(PoliceTuning tuning, int pay, bool reinforcing) =>
+            reinforcing && pay > 0 ? (int)Math.Round(pay * (1.0 + tuning.ReinforceBonus) / 100.0) * 100 : pay;
+
         /// <summary>Lo que paga secuestrar la mochila: solo si llevaba algo.</summary>
         public static int SeizePay(PoliceTuning tuning, int seizedValue) => seizedValue > 0 ? tuning.SeizePay : 0;
     }

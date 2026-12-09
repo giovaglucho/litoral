@@ -10,7 +10,8 @@ namespace Litoral.Net
     public static class ArrestCodec
     {
         /// <summary>Lo que ve <paramref name="p"/>: lo que hace, lo que le hacen, su estado, la orden y sus novedades.</summary>
-        public static void Write(NetDataWriter w, ServerPlayer p, IEnumerable<ServerPlayer> players)
+        /// <param name="offersAllowed">Ofertas de coima por arresto (de los datos).</param>
+        public static void Write(NetDataWriter w, ServerPlayer p, IEnumerable<ServerPlayer> players, int offersAllowed = 2)
         {
             w.Put((byte)MessageType.Arrest);
             bool doing = p.Hold != null && p.Hold.Elapsed > 0f;
@@ -32,6 +33,20 @@ namespace Litoral.Net
             w.Put(p.OrderTimer > 0f ? p.OrderedBy : (byte)0);
             w.Put(Tenths(p.OrderTimer));
             w.Put(Tenths(p.OrderCooldown));
+            w.Put(p.BankBalance);
+            bool detained = c != null && c.Detained;
+            w.Put(detained ? p.BribeAmount : 0);
+            w.Put(Tenths(detained && p.BribeAmount > 0 ? p.BribeLeft : 0f));
+            w.Put((byte)(detained ? Math.Max(0, offersAllowed - p.BribeOffers) : 0));
+            w.Put(detained ? p.BribeLast : 0);
+            ServerPlayer briber = null;
+            foreach (ServerPlayer other in players)
+            {
+                if (other != p && other.BribeAmount > 0 && other.DetainedBy == p.Id && other.Custody != null && other.Custody.Detained) { briber = other; break; }
+            }
+            w.Put(briber != null ? briber.Id : (byte)0);
+            w.Put(briber != null ? briber.BribeAmount : 0);
+            w.Put(Tenths(briber != null ? briber.BribeLeft : 0f));
             w.Put((byte)p.News.Count);
             foreach (ArrestNews n in p.News)
             {
@@ -69,6 +84,14 @@ namespace Litoral.Net
             view.OrderedBy = r.GetByte();
             view.OrderLeft = r.GetUShort() / 10f;
             view.OrderCooldown = r.GetUShort() / 10f;
+            view.Balance = r.GetInt();
+            view.BribeAmount = r.GetInt();
+            view.BribeLeft = r.GetUShort() / 10f;
+            view.BribeOffersLeft = r.GetByte();
+            view.BribeLast = r.GetInt();
+            view.BribeFrom = r.GetByte();
+            view.BribeOffer = r.GetInt();
+            view.BribeOfferLeft = r.GetUShort() / 10f;
             view.News.Clear();
             int count = r.GetByte();
             for (int i = 0; i < count; i++)
@@ -97,6 +120,23 @@ namespace Litoral.Net
                 }
                 view.News.Add(n);
             }
+        }
+
+        public static void WriteRequest(NetDataWriter w, ArrestRequestKind kind, int amount)
+        {
+            w.Put((byte)MessageType.ArrestRequest);
+            w.Put((byte)kind);
+            w.Put(amount);
+        }
+
+        /// <summary>Lee un pedido (el tipo ya se leyó). None si no se entiende.</summary>
+        public static ArrestRequestKind ReadRequest(NetDataReader r, out int amount)
+        {
+            amount = 0;
+            if (r.AvailableBytes < 5) return ArrestRequestKind.None;
+            var kind = (ArrestRequestKind)r.GetByte();
+            amount = r.GetInt();
+            return kind >= ArrestRequestKind.Balance && kind <= ArrestRequestKind.Reject ? kind : ArrestRequestKind.None;
         }
 
         private static byte Fraction(float value) => (byte)Math.Clamp((int)Math.Round(value * 255f), 0, 255);

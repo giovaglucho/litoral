@@ -25,5 +25,13 @@ namespace Litoral.Net
         Escaped = 10,
         /// <summary>Ladrón: se le escapó a un policía (Other) que lo reducía.</summary>
         GotAway = 11,
+        /// <summary>Ladrón: Other aceptó la coima de Amount (sale de la cuenta); queda libre con todo.</summary>
+        BribePaid = 12,
+        /// <summary>Policía: aceptó la coima de Amount de Other (se suma al turno).</summary>
+        BribeTaken = 13,
+        /// <summary>Ladrón: Other rechazó la coima (Bonus: no contestó a tiempo).</summary>
+        BribeRejected = 14,
+        /// <summary>Policía: Other le ofreció Amount de coima.</summary>
+        BribeOffered = 15,
     }
 }

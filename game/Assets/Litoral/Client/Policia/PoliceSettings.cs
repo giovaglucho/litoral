@@ -29,6 +29,18 @@ namespace Litoral.Client.Police
         public int ArrestPayMax;
         [Tooltip("Pago por secuestrar la mochila de un ladrón (si llevaba algo)")] public int SeizePay;
 
+        [Header("Coima, refuerzo y barrera (F3 parte D)")]
+        [Tooltip("Coima: de a cuánto se ofrece")] public int BribeStep;
+        [Tooltip("Coima: lo máximo que se puede ofrecer")] public int BribeMax;
+        [Tooltip("Segundos que tiene el policía para contestar (mientras, la entrega se frena)")] public float BribeAnswerSeconds;
+        [Tooltip("Ofertas de coima por arresto (la segunda, más alta)")] public int BribeOffers;
+        [Tooltip("La Ciudad pide refuerzos con menos de estos policías de turno y una alarma en el mapa")] public int ReinforceBelow;
+        [Tooltip("Lo que cobra de más quien responde el refuerzo (0,25 = +25 %)")] public float ReinforceBonus;
+        [Tooltip("Minutos que dura el bono del refuerzo")] public float ReinforceMinutes;
+        [Tooltip("m: a cuánto del poste se baja la barrera del Paso")] public float BarrierDistance;
+        [Tooltip("Segundos que la barrera queda baja")] public float BarrierSeconds;
+        [Tooltip("Segundos de espera para volver a bajarla (desde que sube)")] public float BarrierCooldown;
+
         [Tooltip("Versión de los datos (el generador completa lo que falta)")] public int Version;
 
         public PoliceTuning ToTuning() => new PoliceTuning
@@ -51,6 +63,16 @@ namespace Litoral.Client.Police
             ArrestPayMin = ArrestPayMin,
             ArrestPayMax = ArrestPayMax,
             SeizePay = SeizePay,
+            BribeStep = BribeStep,
+            BribeMax = BribeMax,
+            BribeAnswerSeconds = BribeAnswerSeconds,
+            BribeOffers = BribeOffers,
+            ReinforceBelow = ReinforceBelow,
+            ReinforceBonus = ReinforceBonus,
+            ReinforceMinutes = ReinforceMinutes,
+            BarrierDistance = BarrierDistance,
+            BarrierSeconds = BarrierSeconds,
+            BarrierCooldown = BarrierCooldown,
         };
     }
 }

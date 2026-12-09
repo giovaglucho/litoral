@@ -210,6 +210,8 @@ namespace Litoral.Client.Interface
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood, custody.MessageTime, custody.MessageGood ? Priority.Info : Priority.Arrest, HudKit.Red);
             var arrest = Litoral.Client.Police.ArrestController.Instance;
             if (arrest != null) Consider(arrest.MessageTitle, arrest.MessageText, arrest.MessageGood, arrest.MessageTime, arrest.MessageGood ? Priority.Achievement : Priority.Arrest, arrest.MessageGood ? HudKit.Sky : HudKit.Red);
+            var barrier = Litoral.Client.Police.PassBarrierView.Instance;
+            if (barrier != null) Consider(barrier.MessageTitle, barrier.MessageText, barrier.MessageGood, barrier.MessageTime, barrier.MessageGood ? Priority.Info : Priority.Alarm, barrier.MessageGood ? HudKit.Sky : HudKit.Red);
         }
 
         private void Consider(string title, string text, bool good, float time, Priority priority, Color accent)
@@ -743,7 +745,7 @@ namespace Litoral.Client.Interface
         private string Urgent()
         {
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Detained)
-                return "Estás esposado: si un compañero llega a tiempo, te puede cortar el arresto (mantiene E a tu lado).";
+                return "Estás esposado: un compañero te puede cortar el arresto (E a tu lado), o le ofrecés coima al policía desde tu cuenta del banco (E).";
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
             return null;
@@ -761,7 +763,7 @@ namespace Litoral.Client.Interface
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Detained)
-                return "Estás esposado: si un compañero llega a tiempo, te puede cortar el arresto (mantiene E a tu lado).";
+                return "Estás esposado: un compañero te puede cortar el arresto (E a tu lado), o le ofrecés coima al policía desde tu cuenta del banco (E).";
             // En red (F2) el reducidor todavía no atiende: el golpe cuenta cruzando el Paso.
             bool fenceOpen = fence != null && fence.isActiveAndEnabled;
             if (heist != null && heist.EscapePending)
@@ -772,9 +774,16 @@ namespace Litoral.Client.Interface
             if (roles.Role != null && roles.Role.IsPolice)
             {
                 var arrestNear = Litoral.Client.Police.ArrestController.Instance;
+                Litoral.Net.PoliceView duty = Litoral.Client.Police.PoliceDesk.View;
                 if (arrestNear != null && arrestNear.RobberInEarshot())
                     return "Hay un ladrón cerca: F para gritarle \"¡rendite!\"; al rendido se lo esposa con E y al que no, pegado y manteniendo E.";
                 Litoral.Net.PoliceView police = Litoral.Client.Police.PoliceDesk.View;
+                var barrierNear = Litoral.Client.Police.PassBarrierView.Instance;
+                if (barrierNear != null && barrierNear.MenuOpen) return "La barrera cierra el Paso a los ladrones un rato: E para bajarla.";
+                string reinforce = police != null && police.ReinforceLeft > 0f
+                    ? $" Refuerzo: cobrás más por {Mathf.CeilToInt(police.ReinforceLeft / 60f)} min." : "";
+                if (police != null && police.Marks.Count > 0) return "Hay una alarma: mirá la zona en el mapa (M)." + reinforce;
+                if (reinforce.Length > 0) return "Respondiste el llamado de refuerzo." + reinforce;
                 return police != null && police.Marks.Count > 0
                     ? "Hay una alarma: mirá la zona en el mapa (M)."
                     : police != null && police.ShiftEarnings > 0

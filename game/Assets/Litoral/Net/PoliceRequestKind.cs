@@ -10,5 +10,9 @@ namespace Litoral.Net
         EndShift = 2,
         /// <summary>Cobrar lo que quedó pendiente.</summary>
         Collect = 3,
+        /// <summary>F3 parte D: responder el llamado de refuerzo (desde donde esté).</summary>
+        Reinforce = 4,
+        /// <summary>F3 parte D: bajar la barrera del Paso (al lado del poste).</summary>
+        Barrier = 5,
     }
 }

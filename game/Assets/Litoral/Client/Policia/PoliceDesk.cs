@@ -36,7 +36,11 @@ namespace Litoral.Client.Police
         [Tooltip("El agente de guardia, detrás de la mesa (el menú sale a su lado)")]
         [SerializeField] private Transform agent;
 
+        /// <summary>F3 parte D: responder el llamado de refuerzo (desde donde esté).</summary>
+        public const KeyCode ReinforceKey = KeyCode.R;
+
         private readonly MenuCursor cursor = new MenuCursor();
+        private bool callShown;
         private readonly List<Option> options = new List<Option>();
         private PoliceTuning tuning;
         private ushort answersSeen;
@@ -73,6 +77,21 @@ namespace Litoral.Client.Police
 
         private bool Waiting => Time.unscaledTime - waitingSince < 3f;
 
+        /// <summary>F3 parte D: la Ciudad pide refuerzos y este jugador puede responder (vecino a cara descubierta, sin turno).</summary>
+        public bool CallForMe
+        {
+            get
+            {
+                PoliceView police = View;
+                PlayerRole role = roles != null ? roles.Role : null;
+                return police != null && police.CallOpen && !police.OnDuty && police.PendingPay <= 0 && role != null &&
+                    role.Role == CityRole.Neighbor && !role.MaskOn;
+            }
+        }
+
+        /// <summary>F3 parte D: de turno por el refuerzo: segundos que le quedan al bono (0: sin bono).</summary>
+        public float ReinforceLeft => View != null && View.OnDuty ? View.ReinforceLeft : 0f;
+
         private void Awake() => Instance = this;
 
         private void OnDestroy()
@@ -102,6 +121,15 @@ namespace Litoral.Client.Police
                 waitingSince = -100f;
                 Answer(police);
             }
+            bool call = CallForMe;
+            if (call && !callShown)
+            {
+                int bonus = Mathf.RoundToInt(Tuning.ReinforceBonus * 100f);
+                Say("LA CIUDAD PIDE REFUERZOS", $"Hay pocos policías y sonó una alarma. R para responder: entrás de turno acá mismo y cobrás {bonus} % más por {Mathf.RoundToInt(Tuning.ReinforceMinutes)} min.", true);
+                Debug.Log("[Red] la Ciudad pide refuerzos");
+            }
+            callShown = call;
+            if (call && !Waiting && keyboard.Active && !keyboard.Frozen && !ModalUi.Open && Input.GetKeyDown(ReinforceKey)) Use(PoliceRequestKind.Reinforce);
             if (!Near || ModalUi.Open)
             {
                 cursor.Reset();
@@ -162,7 +190,12 @@ namespace Litoral.Client.Police
             switch (police.LastRefusal)
             {
                 case PoliceRefusal.None:
-                    if (police.LastRequest == PoliceRequestKind.SignUp) return; // lo dice el rol ("ESTÁS DE TURNO")
+                    if (police.LastRequest == PoliceRequestKind.SignUp || police.LastRequest == PoliceRequestKind.Barrier) return; // lo dicen el rol y la barrera
+                    if (police.LastRequest == PoliceRequestKind.Reinforce)
+                    {
+                        Say("RESPONDISTE EL LLAMADO", $"Estás de turno, con {Mathf.RoundToInt(Tuning.ReinforceBonus * 100f)} % más por {Mathf.RoundToInt(Tuning.ReinforceMinutes)} min. Tus cosas quedaron en la comisaría.", true);
+                        return;
+                    }
                     if (police.LastPaid > 0)
                     {
                         Say("COBRASTE " + HudKit.Money(police.LastPaid), police.PendingPay > 0
@@ -178,6 +211,9 @@ namespace Litoral.Client.Police
                 case PoliceRefusal.Unpaid: Say("COBRÁ LO ANTERIOR", "Antes de otro turno, cobrá lo que te quedó del último.", false); break;
                 case PoliceRefusal.NoRoom: Say("NO TE ENTRA LA PLATA", "Hacé lugar en la mochila y volvé a cobrar.", false); break;
                 case PoliceRefusal.NothingToCollect: Say("NO HAY NADA PARA COBRAR", "", false); break;
+                case PoliceRefusal.NoCall: Say("YA NO HACE FALTA", "La Ciudad ya no pide refuerzos.", false); break;
+                case PoliceRefusal.BarrierFar: Say("ACERCATE AL POSTE", "La barrera se baja desde el poste.", false); break;
+                case PoliceRefusal.BarrierWait: Say("TODAVÍA NO", "La barrera ya está baja o hay que esperar para volver a bajarla.", false); break;
             }
         }
 

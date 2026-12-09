@@ -15,5 +15,10 @@ namespace Litoral.Simulation.Police
 
         /// <summary>Lo que quedó sin cobrar (no entraba en la mochila o se fue sin pasar por la mesa).</summary>
         public int PendingPay;
+
+        /// <summary>F3 parte D: segundos que le quedan al bono del refuerzo (entró respondiendo el llamado).</summary>
+        public float ReinforceLeft;
+
+        public bool Reinforcing => OnDuty && ReinforceLeft > 0f;
     }
 }

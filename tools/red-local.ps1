@@ -4,7 +4,7 @@
 #   -Clientes  ventanas que maneja una persona (teclado y mouse; se juega en la ventana que tiene el foco). Cada una
 #              abre la pantalla de entrada: se pone un nombre y se entra (aparece en el Parador).
 #   -Titere    una ventana más por cada guion (de fábrica: ladron, vecino, recorrido, vaiven, saltos, choque-a, choque-b,
-#              quieto, poli-a, poli-b, poli-c, agente, lalo, beto, caro; o un archivo de
+#              quieto, poli-a, poli-b, poli-c, agente, lalo, beto, caro, sosa, tano, vera; o un archivo de
 #              texto). Entran solos con el nombre "Títere <guion>". Con "golpe" el títere da el golpe chico al kiosco
 #              (F2 parte C) y con "mirar" un vecino lo mira desde la calle; los dos viajan al kiosco al entrar.
 #              También puede ser una grabación de controles (F2 parte D): el títere repite lo que hizo esa ventana.
@@ -15,6 +15,8 @@
 #   -SinChoques  los jugadores se atraviesan como antes de F3 (para comparar).
 #   -BotinPrueba  efectivo con que entra cada uno (F3 parte C: para ver el secuestro de la mochila al caer preso).
 #   -MochilaPrueba  mochila comprada con que entra cada uno, "6x4" (F3 parte C: rendido la conserva, reducido la pierde).
+#   -CuentaPrueba  saldo en la cuenta del banco de cada uno (F3 parte D: para ofrecer coima).
+#   -BarreraPrueba  segundos que la barrera del Paso queda baja (F3 parte D; el real es 60).
 #   -CupoPolicia  achica el cupo de la comisaría (el real es 4) para probar "no hay cupo" con pocas ventanas.
 #   -Latencia  ida y vuelta simulada en ms en cada cliente; -Perdida  porcentaje de paquetes perdidos.
 #   -Segundos  cierra todo solo después de ese tiempo (si no, se cierra al cerrar todas las ventanas).
@@ -37,6 +39,8 @@ param(
     [int]$CupoPolicia = 0,
     [int]$BotinPrueba = 0,
     [string]$MochilaPrueba,
+    [int]$CuentaPrueba = -1,
+    [int]$BarreraPrueba = 0,
     [int]$Puerto = 7777
 )
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
@@ -86,6 +90,10 @@ if ($Titere | Where-Object { $_ -like 'poli*' }) { $serverArgs += '-viajes-libre
 if ($Titere | Where-Object { $_ -in @('agente', 'lalo', 'beto', 'caro') }) { $serverArgs += '-viajes-libres' }
 if ($BotinPrueba -gt 0) { $serverArgs += @('-botin-prueba', $BotinPrueba) }
 if ($MochilaPrueba) { $serverArgs += @('-mochila-prueba', $MochilaPrueba) }
+# F3 parte D: coima, refuerzo y barrera.
+if ($Titere | Where-Object { $_ -in @('sosa', 'tano', 'vera') }) { $serverArgs += '-viajes-libres' }
+if ($CuentaPrueba -ge 0) { $serverArgs += @('-cuenta-prueba', $CuentaPrueba) }
+if ($BarreraPrueba -gt 0) { $serverArgs += @('-barrera-prueba', $BarreraPrueba) }
 $server = Start-Process -FilePath $GameExe -PassThru -WindowStyle Hidden -ArgumentList $serverArgs
 $deadline = (Get-Date).AddSeconds(60)
 while (-not ((Test-Path $serverLog) -and (Select-String -Path $serverLog -Pattern 'Servidor escuchando' -Quiet))) {

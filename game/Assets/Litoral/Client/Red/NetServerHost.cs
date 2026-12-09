@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Litoral.Client.Barrio;
 using Litoral.Client.Characters;
 using Litoral.Client.Parador;
+using Litoral.Client.Police;
 using Litoral.Client.Roles;
 using Litoral.Net;
 using Litoral.Simulation.Characters;
@@ -103,6 +104,11 @@ namespace Litoral.Client.Red
             if (desk != null)
             {
                 Litoral.Simulation.Police.PoliceTuning police = desk.Settings.ToTuning();
+                if (float.TryParse(CommandLine.Get("-barrera-prueba"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float barrierSeconds) && barrierSeconds > 0f)
+                {
+                    police.BarrierSeconds = barrierSeconds;
+                    Debug.Log($"[Red] barrera de prueba: {barrierSeconds} s baja");
+                }
                 if (int.TryParse(CommandLine.Get("-cupo-policia"), out int slots) && slots > 0)
                 {
                     police.Slots = slots;
@@ -110,6 +116,12 @@ namespace Litoral.Client.Red
                 }
                 int policeSeed = int.TryParse(CommandLine.Get("-semilla"), out int ps) ? ps + 23 : System.Environment.TickCount;
                 server.World.Police = new ServerPolice(police, desk.DeskPoint.ToSimulation(), policeSeed) { AlarmRadius = desk.Settings.AlarmRadius };
+                // F3 parte D: la barrera del Paso (el poste, del lado de la Ciudad, junto a la baranda).
+                if (monitor != null)
+                {
+                    server.World.Police.Barrier = PassBarrierView.Create(monitor.Pass);
+                    Debug.Log($"[Red] barrera en {monitor.Pass.Name}: {police.BarrierSeconds} s baja, {police.BarrierCooldown} s de espera");
+                }
 
                 // F3 parte C: el arresto entre jugadores (rendirse, esposar, reducir, cortar, la entrega y el pago).
                 var custodyController = FindAnyObjectByType<Litoral.Client.Custody.CustodyController>();
@@ -131,6 +143,12 @@ namespace Litoral.Client.Red
                 server.World.StartBagWidth = bagW;
                 server.World.StartBagHeight = bagH;
                 Debug.Log($"[Red] mochila de prueba: {bagW}x{bagH} para cada uno");
+            }
+            // Prueba: "-cuenta-prueba N" pone N pesos en la cuenta del banco de cada uno (para la coima).
+            if (server.World.Arrests != null && int.TryParse(CommandLine.Get("-cuenta-prueba"), out int testBalance) && testBalance >= 0)
+            {
+                server.World.Arrests.TestBalance = testBalance;
+                Debug.Log($"[Red] cuenta de prueba: {testBalance} en el banco para cada uno");
             }
             // Prueba: "-botin-prueba N" da N pesos en efectivo a cada uno al entrar (para ver el secuestro de la mochila).
             if (int.TryParse(CommandLine.Get("-botin-prueba"), out int testCash) && testCash > 0)

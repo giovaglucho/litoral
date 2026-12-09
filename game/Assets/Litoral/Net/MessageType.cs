@@ -32,5 +32,8 @@ namespace Litoral.Net
 
         /// <summary>F3 parte C: lo del arresto de cada uno (lo que hace con otro, lo que le hacen, la entrega y las novedades).</summary>
         Arrest = 10,
+
+        /// <summary>F3 parte D: el cliente informa su saldo, ofrece coima o la contesta (tipo y monto).</summary>
+        ArrestRequest = 11,
     }
 }

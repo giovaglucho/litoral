@@ -49,7 +49,11 @@ namespace Litoral.Net
         /// <summary>Una línea para la radio de la policía.</summary>
         public event Action<string> Radio;
 
+        /// <summary>Servidor de prueba: todos con este saldo en la cuenta (−1: el que informa cada ventana).</summary>
+        public int TestBalance { get; set; } = -1;
+
         public int Arrests { get; private set; }
+        public int Bribes { get; private set; }
         public int Cuts { get; private set; }
         public int Escapes { get; private set; }
 
@@ -83,6 +87,13 @@ namespace Litoral.Net
                 RobberCustody c = p.Custody;
                 if (c.Detained)
                 {
+                    if (p.BribeAmount > 0)
+                    {
+                        // F3 parte D: con una coima esperando respuesta, la entrega se frena.
+                        p.BribeLeft -= deltaTime;
+                        if (p.BribeLeft <= 0f) Answer(p, false, true);
+                        continue;
+                    }
                     CustodySystem.Tick(c, Custody, false, 0f, deltaTime);
                     if (c.Events.Contains(CustodyEvent.HandoverDue)) Handover(p);
                 }
@@ -230,6 +241,7 @@ namespace Litoral.Net
                 ServerPlayer officer = Find(target.DetainedBy);
                 CustodySystem.Release(target.Custody);
                 target.DetainedBy = 0;
+                ClearBribe(target);
                 Cuts++;
                 AddNews(target, new ArrestNews { Kind = ArrestNewsKind.CutFree, Other = actor.Name });
                 AddNews(actor, new ArrestNews { Kind = ArrestNewsKind.CutDone, Other = target.Name });
@@ -243,6 +255,7 @@ namespace Litoral.Net
             if (!CustodySystem.Detain(target.Custody, Tuning.HandoverSeconds)) return;
             target.DetainedBy = actor.Id;
             target.DetainedOrdered = ordered;
+            ClearBribe(target);
             target.Hold = null;
             AddNews(actor, new ArrestNews { Kind = ArrestNewsKind.DetainedSomeone, Other = target.Name, Bonus = ordered });
             AddNews(target, new ArrestNews { Kind = ArrestNewsKind.Detained, Other = actor.Name, Bonus = kind == ArrestKind.Cuff });
@@ -292,6 +305,7 @@ namespace Litoral.Net
             if (officer != null && officer.Duty.OnDuty)
             {
                 int pay = ArrestRules.ArrestPay(Tuning, random.NextDouble(), p.DetainedOrdered) + ArrestRules.SeizePay(Tuning, report.LostValue);
+                pay = ArrestRules.WithReinforce(Tuning, pay, officer.Duty.Reinforcing);
                 paid = PoliceDeskSystem.Earn(officer.Duty, pay, Tuning);
                 AddNews(officer, new ArrestNews { Kind = ArrestNewsKind.ArrestPaid, Other = p.Name, Amount = paid, Bonus = p.DetainedOrdered });
             }
@@ -302,6 +316,97 @@ namespace Litoral.Net
             Announce?.Invoke($"{p.Name} cayó preso{(officer != null ? $": lo arrestó {officer.Name}" : "")}.");
             p.DetainedBy = 0;
             p.DetainedOrdered = false;
+            ClearBribe(p);
+        }
+
+        // ------------------------------------------------------------------ la coima (F3 parte D)
+
+        /// <summary>Un pedido de una ventana: su saldo, una oferta de coima o la respuesta del policía.</summary>
+        public BribeRefusal Request(ServerPlayer p, ArrestRequestKind kind, int amount, IEnumerable<ServerPlayer> players)
+        {
+            scratch.Clear();
+            scratch.AddRange(players);
+            Ensure(p);
+            switch (kind)
+            {
+                case ArrestRequestKind.Balance:
+                    if (TestBalance < 0) p.BankBalance = Math.Max(0, amount);
+                    return BribeRefusal.None;
+                case ArrestRequestKind.Offer:
+                {
+                    ServerPlayer officer = Find(p.DetainedBy);
+                    BribeRefusal refusal = BribeRules.Check(Tuning, p.Custody.Detained && officer != null && officer.Duty.OnDuty,
+                        p.BribeAmount > 0, p.BribeOffers, p.BribeLast, amount, p.BankBalance);
+                    if (refusal != BribeRefusal.None)
+                    {
+                        Log?.Invoke($"{p.Name} quiso ofrecer {amount} de coima y no vale ({refusal})");
+                        return refusal;
+                    }
+                    p.BribeAmount = amount;
+                    p.BribeLeft = Tuning.BribeAnswerSeconds;
+                    p.BribeOffers++;
+                    AddNews(officer, new ArrestNews { Kind = ArrestNewsKind.BribeOffered, Other = p.Name, Amount = amount });
+                    Log?.Invoke($"{p.Name} le ofrece {amount} de coima a {officer.Name}");
+                    return BribeRefusal.None;
+                }
+                case ArrestRequestKind.Accept:
+                case ArrestRequestKind.Reject:
+                {
+                    ServerPlayer robber = null;
+                    foreach (ServerPlayer other in scratch)
+                    {
+                        if (other.BribeAmount > 0 && other.DetainedBy == p.Id && other.Custody != null && other.Custody.Detained) { robber = other; break; }
+                    }
+                    if (robber == null) return BribeRefusal.NotDetained;
+                    Answer(robber, kind == ArrestRequestKind.Accept, false);
+                    return BribeRefusal.None;
+                }
+                default:
+                    return BribeRefusal.BadAmount;
+            }
+        }
+
+        /// <summary>El policía contestó (o se le pasó el tiempo): acepta y lo suelta con todo, o sigue la entrega.</summary>
+        private void Answer(ServerPlayer robber, bool accept, bool timeout)
+        {
+            ServerPlayer officer = Find(robber.DetainedBy);
+            int amount = robber.BribeAmount;
+            robber.BribeLast = amount;
+            robber.BribeAmount = 0;
+            robber.BribeLeft = 0f;
+            if (!accept || officer == null || !officer.Duty.OnDuty || robber.BankBalance < amount)
+            {
+                AddNews(robber, new ArrestNews { Kind = ArrestNewsKind.BribeRejected, Other = officer?.Name ?? "", Amount = amount, Bonus = timeout });
+                Log?.Invoke($"{officer?.Name ?? "nadie"} {(timeout ? "no contestó" : "rechazó")} la coima de {amount} de {robber.Name}");
+                if (!timeout) Radio?.Invoke($"{officer?.Name} rechazó una coima de {robber.Name}");
+                return;
+            }
+            robber.BankBalance -= amount;
+            int taken = PoliceDeskSystem.Earn(officer.Duty, amount, Tuning);
+            CustodySystem.Release(robber.Custody);
+            robber.DetainedBy = 0;
+            robber.DetainedOrdered = false;
+            robber.OrderTimer = 0f;
+            Bribes++;
+            AddNews(robber, new ArrestNews { Kind = ArrestNewsKind.BribePaid, Other = officer.Name, Amount = amount });
+            AddNews(officer, new ArrestNews { Kind = ArrestNewsKind.BribeTaken, Other = robber.Name, Amount = taken });
+            Log?.Invoke($"{officer.Name} aceptó la coima de {amount} de {robber.Name} (le quedan {robber.BankBalance} en la cuenta; suma {taken} al turno)");
+            ClearBribe(robber);
+        }
+
+        private static void ClearBribe(ServerPlayer p)
+        {
+            p.BribeAmount = 0;
+            p.BribeLeft = 0f;
+            p.BribeOffers = 0;
+            p.BribeLast = 0;
+        }
+
+        /// <summary>Un jugador nuevo: el saldo de prueba, si lo hay.</summary>
+        public void Joined(ServerPlayer p)
+        {
+            Ensure(p);
+            if (TestBalance >= 0) p.BankBalance = TestBalance;
         }
 
         private static void AddNews(ServerPlayer p, ArrestNews news)

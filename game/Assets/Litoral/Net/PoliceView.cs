@@ -21,6 +21,14 @@ namespace Litoral.Net
         public PoliceRefusal LastRefusal;
         public int LastPaid;
 
+        /// <summary>F3 parte D: la Ciudad pide refuerzos; el bono propio del refuerzo (segundos).</summary>
+        public bool CallOpen;
+        public float ReinforceLeft;
+
+        /// <summary>F3 parte D: la barrera del Paso: segundos que le quedan baja y hasta poder volver a bajarla.</summary>
+        public float BarrierLeft;
+        public float BarrierCooldown;
+
         /// <summary>Solo de turno: las marcas de alarma y el registro.</summary>
         public readonly List<AlarmMark> Marks = new List<AlarmMark>();
         public readonly List<(double time, string text)> Log = new List<(double, string)>();

@@ -98,7 +98,7 @@ namespace Litoral.Net
                 ServerPlayer player = world.Get(IdOf(peer));
                 if (player == null) continue;
                 arrestWriter.Reset();
-                ArrestCodec.Write(arrestWriter, player, world.Players);
+                ArrestCodec.Write(arrestWriter, player, world.Players, world.Arrests.Tuning.BribeOffers);
                 if (lastArrest.TryGetValue(peer.Id, out byte[] last) && SamePrefix(last, arrestWriter.Data, arrestWriter.Length)) continue;
                 lastArrest[peer.Id] = arrestWriter.CopyData();
                 peer.Send(arrestWriter, DeliveryMethod.ReliableOrdered);
@@ -111,12 +111,13 @@ namespace Litoral.Net
             ServerPolice police = world.Police;
             if (police == null) return;
             int onDuty = world.PoliceOnDuty;
+            bool callOpen = police.CallOpen(world.Players);
             foreach (NetPeer peer in peers)
             {
                 ServerPlayer player = world.Get(IdOf(peer));
                 if (player == null) continue;
                 policeWriter.Reset();
-                PoliceCodec.Write(policeWriter, player, police, onDuty);
+                PoliceCodec.Write(policeWriter, player, police, onDuty, callOpen);
                 if (lastPolice.TryGetValue(peer.Id, out byte[] last) && SamePrefix(last, policeWriter.Data, policeWriter.Length)) continue;
                 lastPolice[peer.Id] = policeWriter.CopyData();
                 peer.Send(policeWriter, DeliveryMethod.ReliableOrdered);
@@ -304,6 +305,14 @@ namespace Litoral.Net
                 if (kind == PoliceRequestKind.None) return;
                 Litoral.Simulation.Police.PoliceRefusal refusal = world.PoliceRequest(id, kind);
                 Log?.Invoke($"Mesa de entradas: {world.Get(id)?.Name} pide {kind}: {refusal}");
+                return;
+            }
+            if (type == MessageType.ArrestRequest)
+            {
+                ArrestRequestKind kind = ArrestCodec.ReadRequest(reader, out int amount);
+                if (kind == ArrestRequestKind.None) return;
+                Litoral.Simulation.Police.BribeRefusal refusal = world.ArrestRequest(id, kind, amount);
+                if (kind != ArrestRequestKind.Balance) Log?.Invoke($"Arresto: {world.Get(id)?.Name} pide {kind} {amount}: {refusal}");
                 return;
             }
             if (type != MessageType.Inputs || reader.AvailableBytes < 5) return;

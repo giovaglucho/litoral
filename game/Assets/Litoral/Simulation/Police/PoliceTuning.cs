@@ -50,5 +50,25 @@ namespace Litoral.Simulation.Police
 
         /// <summary>Lo que paga secuestrar la mochila de un ladrón (si llevaba algo).</summary>
         public int SeizePay;
+
+        // F3 parte D: coima, llamado de refuerzo y barrera en el Paso (GDD §4, B11).
+
+        /// <summary>Coima: de a cuánto se ofrece, el máximo, segundos que tiene el policía para contestar y ofertas por arresto.</summary>
+        public int BribeStep;
+        public int BribeMax;
+        public float BribeAnswerSeconds;
+        public int BribeOffers;
+
+        /// <summary>Refuerzo: la Ciudad lo pide con menos de estos policías de turno y una alarma reciente.</summary>
+        public int ReinforceBelow;
+
+        /// <summary>Refuerzo: cuánto más cobra quien responde y por cuántos minutos.</summary>
+        public float ReinforceBonus;
+        public float ReinforceMinutes;
+
+        /// <summary>Barrera en el Paso: a cuánto del poste se baja, cuánto queda baja y cuánto hay que esperar para volver a bajarla.</summary>
+        public float BarrierDistance;
+        public float BarrierSeconds;
+        public float BarrierCooldown;
     }
 }

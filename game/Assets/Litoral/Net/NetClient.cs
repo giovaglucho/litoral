@@ -103,7 +103,7 @@ namespace Litoral.Net
             while (incoming.TryPop(now, out byte[] data)) Handle(new NetDataReader(data));
             while (outgoing.TryPop(now, out byte[] data))
             {
-                bool reliable = data.Length > 0 && (data[0] == (byte)MessageType.HeistRequest || data[0] == (byte)MessageType.PoliceRequest);
+                bool reliable = data.Length > 0 && (data[0] == (byte)MessageType.HeistRequest || data[0] == (byte)MessageType.PoliceRequest || data[0] == (byte)MessageType.ArrestRequest);
                 if (Connected) server.Send(data, reliable ? DeliveryMethod.ReliableOrdered : DeliveryMethod.Unreliable);
             }
         }
@@ -139,6 +139,16 @@ namespace Litoral.Net
             if (!Connected) return;
             writer.Reset();
             PoliceCodec.WriteRequest(writer, kind);
+            if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds, false);
+            else server.Send(writer, DeliveryMethod.ReliableOrdered);
+        }
+
+        /// <summary>F3 parte D: el saldo de la cuenta, una oferta de coima o la respuesta del policía.</summary>
+        public void SendArrestRequest(ArrestRequestKind kind, int amount)
+        {
+            if (!Connected) return;
+            writer.Reset();
+            ArrestCodec.WriteRequest(writer, kind, amount);
             if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds, false);
             else server.Send(writer, DeliveryMethod.ReliableOrdered);
         }

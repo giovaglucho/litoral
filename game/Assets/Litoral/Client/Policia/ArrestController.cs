@@ -1,3 +1,4 @@
+using Litoral.Client.Banking;
 using Litoral.Client.Characters;
 using Litoral.Client.Custody;
 using Litoral.Client.Interface;
@@ -34,6 +35,11 @@ namespace Litoral.Client.Police
         private ushort newsSeen;
         private float mismatchSince = -1f;
         private bool orderPending;
+        private BankController bank;
+        private int reportedBalance = -1;
+        private int offer;
+        private float bribeSentAt = -100f;
+        private readonly MenuCursor bribeCursor = new MenuCursor();
         private ArrestKind loggedDoing;
         private ArrestKind loggedSuffering;
         private Camera view;
@@ -48,8 +54,26 @@ namespace Litoral.Client.Police
         private string targetDetail;
         private bool targetInReach;
 
-        /// <summary>Hay un jugador al lado con el menú del arresto (manda sobre el menú del local).</summary>
-        public bool MenuOpen => TargetId != 0;
+        /// <summary>Hay un jugador al lado con el menú del arresto o el de la coima (manda sobre el menú del local).</summary>
+        public bool MenuOpen => TargetId != 0 || BribeMenu != BribeSide.None;
+
+        private enum BribeSide { None, Offer, Answer }
+
+        /// <summary>F3 parte D: el menú de la coima: el esposado ofrece, el policía contesta.</summary>
+        private BribeSide BribeMenu
+        {
+            get
+            {
+                ArrestView arrest = View;
+                if (arrest == null || custody == null || custody.State == null || ModalUi.Open || Tuning == null) return BribeSide.None;
+                if (arrest.BribeFrom != 0 && roles.Role != null && roles.Role.IsPolice) return BribeSide.Answer;
+                if (custody.State.Status == CustodyStatus.Detained && arrest.Status == CustodyStatus.Detained && arrest.DetainedBy != 0) return BribeSide.Offer;
+                return BribeSide.None;
+            }
+        }
+
+        /// <summary>F3 parte D, títeres: "coima=N" ofrece N; "coima=aceptar" o "coima=rechazar" contesta.</summary>
+        public string PuppetBribe { get; set; }
 
         /// <summary>Los títeres: mantener E sobre el otro y gritar "¡rendite!".</summary>
         public bool PuppetHold { get; set; }
@@ -91,6 +115,7 @@ namespace Litoral.Client.Police
             keyboard = FindAnyObjectByType<KeyboardMouseInput>();
             roles = FindAnyObjectByType<PlayerRoleController>();
             custody = FindAnyObjectByType<CustodyController>();
+            bank = FindAnyObjectByType<BankController>();
         }
 
         private void Update()
@@ -103,8 +128,10 @@ namespace Litoral.Client.Police
                 loggedDoing = arrest.Doing;
                 loggedSuffering = arrest.Suffering;
             }
+            ReportBalance();
             News(arrest);
             SyncCustody(arrest);
+            Bribe(arrest);
             FindTarget();
             bool police = roles.Role != null && roles.Role.IsPolice;
             if (police && (PuppetOrder || (keyboard.Active && !ModalUi.Open && Input.GetKeyDown(OrderKey))))
@@ -113,6 +140,74 @@ namespace Litoral.Client.Police
                 Debug.Log("[Red] arresto: ¡rendite!");
             }
             PuppetOrder = false;
+        }
+
+        // ------------------------------------------------------------------ la coima (F3 parte D)
+
+        /// <summary>El saldo de la cuenta lo lleva la ventana hasta F4: se le informa al servidor cada vez que cambia.</summary>
+        private void ReportBalance()
+        {
+            int balance = bank != null && bank.State != null && bank.State.Account.IsOpen ? bank.State.Account.Balance : 0;
+            if (balance == reportedBalance) return;
+            reportedBalance = balance;
+            host.RequestArrest(ArrestRequestKind.Balance, balance);
+        }
+
+        private void Bribe(ArrestView arrest)
+        {
+            string puppet = PuppetBribe;
+            PuppetBribe = null;
+            BribeSide side = BribeMenu;
+            if (side == BribeSide.None)
+            {
+                bribeCursor.Reset();
+                offer = 0;
+                return;
+            }
+            bool keys = keyboard != null && keyboard.Active && !ModalUi.Open;
+            if (side == BribeSide.Answer)
+            {
+                int index = bribeCursor.Update("coima", 2);
+                bool chosen = keys && Input.GetKeyDown(MenuCursor.UseKey);
+                if (puppet == "aceptar") { index = 0; chosen = true; }
+                if (puppet == "rechazar") { index = 1; chosen = true; }
+                if (!chosen || Time.unscaledTime - bribeSentAt < 1f) return;
+                bribeSentAt = Time.unscaledTime;
+                host.RequestArrest(index == 0 ? ArrestRequestKind.Accept : ArrestRequestKind.Reject, 0);
+                Debug.Log($"[Red] coima: {(index == 0 ? "acepta" : "rechaza")} {arrest.BribeOffer} de {host.NameOf(arrest.BribeFrom)}");
+                return;
+            }
+            int min = BribeRules.MinOffer(Tuning, arrest.BribeLast);
+            int max = BribeRules.MaxOffer(Tuning, arrest.Balance);
+            if (offer < min) offer = min;
+            if (keys)
+            {
+                float wheel = MenuCursor.Wheel;
+                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.UpArrow) || wheel > 0f) offer += Tuning.BribeStep;
+                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.DownArrow) || wheel < 0f) offer -= Tuning.BribeStep;
+            }
+            offer = Mathf.Clamp(offer, min, Mathf.Max(min, max));
+            bool send = keys && Input.GetKeyDown(MenuCursor.UseKey);
+            if (puppet != null && int.TryParse(puppet, out int amount))
+            {
+                offer = amount;
+                send = true;
+            }
+            if (!send || OfferBlocked(arrest, min, max) != null || Time.unscaledTime - bribeSentAt < 1f) return;
+            bribeSentAt = Time.unscaledTime;
+            host.RequestArrest(ArrestRequestKind.Offer, offer);
+            Debug.Log($"[Red] coima: ofrece {offer} (en la cuenta {arrest.Balance})");
+        }
+
+        /// <summary>Por qué no se puede ofrecer ahora (null: se puede).</summary>
+        private string OfferBlocked(ArrestView arrest, int min, int max)
+        {
+            if (arrest.BribeAmount > 0) return $"esperando respuesta ({Mathf.CeilToInt(arrest.BribeLeft)} s)";
+            if (arrest.BribeOffersLeft <= 0) return "ya no podés ofrecer más en este arresto";
+            if (max < min) return arrest.BribeLast > 0 ? $"para subir la oferta necesitás {HudKit.Money(min)} en la cuenta"
+                : $"necesitás al menos {HudKit.Money(Tuning.BribeStep)} en la cuenta del banco";
+            if (offer > max) return "no te alcanza la cuenta";
+            return null;
         }
 
         // ------------------------------------------------------------------ lo que dice el servidor
@@ -203,6 +298,21 @@ namespace Litoral.Client.Police
                 case ArrestNewsKind.GotAway:
                     Say("TE ZAFASTE", $"{n.Other} te quería reducir y te alejaste a tiempo.", true);
                     break;
+                case ArrestNewsKind.BribeOffered:
+                    Say("TE OFRECEN COIMA", $"{n.Other} te ofrece {HudKit.Money(n.Amount)}. Si aceptás, lo soltás con todo y la coima se suma al turno.", true);
+                    break;
+                case ArrestNewsKind.BribeTaken:
+                    Say($"COIMA: +{HudKit.Money(n.Amount)}", $"Soltaste a {n.Other}. Se cobra al terminar el turno, con lo demás.", true);
+                    break;
+                case ArrestNewsKind.BribePaid:
+                    if (bank != null && bank.State != null) bank.State.Account.Withdraw(n.Amount);
+                    Say("¡ARREGLADO!", $"{n.Other} aceptó {HudKit.Money(n.Amount)} de tu cuenta: te soltó y conservás todo.", true);
+                    break;
+                case ArrestNewsKind.BribeRejected:
+                    Say(n.Bonus ? "NO TE CONTESTÓ" : "RECHAZÓ LA COIMA", View != null && View.BribeOffersLeft > 0
+                        ? $"{n.Other} no la tomó: sigue la entrega. Podés ofrecer otra vez, más."
+                        : $"{n.Other} no la tomó: sigue la entrega.", false);
+                    break;
             }
         }
 
@@ -220,6 +330,7 @@ namespace Litoral.Client.Police
         {
             TargetId = 0;
             TargetKind = ArrestKind.None;
+            if (BribeMenu != BribeSide.None) return;
             if (custody.State.Status != CustodyStatus.Free || roles.Role == null || ModalUi.Open) return;
             bool police = roles.Role.IsPolice;
             bool robber = roles.Role.IsRobber && !police;
@@ -285,6 +396,18 @@ namespace Litoral.Client.Police
             ArrestView arrest = View;
             if (arrest == null || custody == null || custody.State == null || custody.State.InReport) return false;
             float handover = Tuning != null && Tuning.HandoverSeconds > 0f ? Tuning.HandoverSeconds : 10f;
+            if (arrest.BribeFrom != 0 && roles.Role != null && roles.Role.IsPolice)
+            {
+                text = $"{host.NameOf(arrest.BribeFrom).ToUpperInvariant()} TE OFRECE {HudKit.Money(arrest.BribeOffer)} · {Mathf.CeilToInt(arrest.BribeOfferLeft)} s";
+                progress = Tuning != null && Tuning.BribeAnswerSeconds > 0f ? Mathf.Clamp01(1f - arrest.BribeOfferLeft / Tuning.BribeAnswerSeconds) : -1f;
+                return true;
+            }
+            if (custody.State.Status == CustodyStatus.Detained && arrest.BribeAmount > 0)
+            {
+                text = $"OFRECISTE {HudKit.Money(arrest.BribeAmount)} · ESPERANDO A {host.NameOf(arrest.DetainedBy).ToUpperInvariant()}";
+                progress = Tuning != null && Tuning.BribeAnswerSeconds > 0f ? Mathf.Clamp01(1f - arrest.BribeLeft / Tuning.BribeAnswerSeconds) : -1f;
+                return true;
+            }
             if (custody.State.Status == CustodyStatus.Detained)
             {
                 if (arrest.Suffering == ArrestKind.Cut)
@@ -319,6 +442,39 @@ namespace Litoral.Client.Police
             return false;
         }
 
+        /// <summary>El menú de la coima, junto al otro (o al propio, si no se lo ve). True si lo dibujó.</summary>
+        private bool DrawBribe()
+        {
+            BribeSide side = BribeMenu;
+            ArrestView arrest = View;
+            if (side == BribeSide.None || arrest == null) return false;
+            byte otherId = side == BribeSide.Answer ? arrest.BribeFrom : arrest.DetainedBy;
+            Vector3 anchor = player.transform.position + Vector3.up * 2.1f;
+            foreach (NetClientHost.RemoteInfo other in host.Others)
+            {
+                if (other.Id == otherId) anchor = other.Position + Vector3.up * 1.7f;
+            }
+            Vector3 screen = view.WorldToScreenPoint(anchor);
+            if (screen.z <= 0f) screen = new Vector3(Screen.width * 0.5f, Screen.height * 0.55f, 1f);
+            HudKit.Begin();
+            if (side == BribeSide.Answer)
+            {
+                Rect answer = ObjectMenu.Open(screen, $"Coima de {host.NameOf(otherId)}", 2);
+                float y = ObjectMenu.FirstRow(answer);
+                y = ObjectMenu.Row(answer, y, bribeCursor.Index == 0, $"Aceptar {HudKit.Money(arrest.BribeOffer)}", "lo soltás con todo; se suma al turno", true);
+                ObjectMenu.Row(answer, y, bribeCursor.Index == 1, "Rechazar", $"sigue la entrega · {Mathf.CeilToInt(arrest.BribeOfferLeft)} s para contestar", true);
+                return true;
+            }
+            int min = BribeRules.MinOffer(Tuning, arrest.BribeLast);
+            int max = BribeRules.MaxOffer(Tuning, arrest.Balance);
+            string blocked = OfferBlocked(arrest, min, max);
+            int shown = Mathf.Clamp(offer < min ? min : offer, min, Mathf.Max(min, max));
+            Rect rect = ObjectMenu.Open(screen, "Coima", 1, blocked == null ? 0 : 1);
+            ObjectMenu.Row(rect, ObjectMenu.FirstRow(rect), true, $"Ofrecer {HudKit.Money(arrest.BribeAmount > 0 ? arrest.BribeAmount : shown)}",
+                blocked ?? $"← → o rueda: el monto · en tu cuenta: {HudKit.Money(arrest.Balance)}", blocked == null);
+            return true;
+        }
+
         /// <summary>Policía: hay un ladrón suelto a distancia de escuchar el "¡rendite!".</summary>
         public bool RobberInEarshot()
         {
@@ -336,9 +492,11 @@ namespace Litoral.Client.Police
 
         private void OnGUI()
         {
-            if (TargetId == 0 || ModalUi.Open) return;
+            if (ModalUi.Open) return;
             if (view == null) view = Camera.main;
             if (view == null) return;
+            if (DrawBribe()) return;
+            if (TargetId == 0) return;
             Vector3 screen = view.WorldToScreenPoint(targetHead);
             if (screen.z <= 0f) return;
             HudKit.Begin();

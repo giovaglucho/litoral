@@ -32,6 +32,12 @@ namespace Litoral.Net
         /// <summary>Radio del círculo de una marca de alarma (m).</summary>
         public float AlarmRadius { get; set; } = 45f;
 
+        /// <summary>F3 parte D: la barrera del Paso (null si el lugar no tiene).</summary>
+        public PassBarrier Barrier { get; set; }
+
+        /// <summary>F3 parte D: si la Ciudad pide refuerzos ahora.</summary>
+        public bool CallOpen(IEnumerable<ServerPlayer> players) => PoliceDeskSystem.CallOpen(OnDuty(players), Radio.Marks.Count, Tuning);
+
         public bool AtDesk(ServerPlayer p) => (p.State.Position - Desk).HorizontalLength <= Tuning.DeskDistance;
 
         public static int OnDuty(IEnumerable<ServerPlayer> players)
@@ -61,6 +67,13 @@ namespace Litoral.Net
                 case PoliceRequestKind.Collect:
                     refusal = PoliceDeskSystem.Collect(p.Duty, p.Bag, AtDesk(p), out paid);
                     break;
+                case PoliceRequestKind.Reinforce:
+                    refusal = p.Role == null ? PoliceRefusal.NotNeighbor
+                        : PoliceDeskSystem.Reinforce(p.Role, p.Duty, ref p.Bag, OnDuty(players), CallOpen(players), Tuning);
+                    break;
+                case PoliceRequestKind.Barrier:
+                    refusal = Barrier == null ? PoliceRefusal.BarrierFar : Barrier.Lower(p.Duty.OnDuty, p.State.Position, p.Name, Tuning);
+                    break;
                 default:
                     refusal = PoliceRefusal.TooFar;
                     break;
@@ -77,6 +90,15 @@ namespace Litoral.Net
         public AlarmMark Alarm(Vec3 place, string placeName, double time) =>
             Radio.Alarm(place, placeName, AlarmRadius, time, (float)random.NextDouble(), 0.3f + 0.7f * (float)random.NextDouble());
 
-        public void Tick(double now) => Radio.Expire(now, Tuning.AlarmMarkMinutes);
+        /// <summary>Un tick: vencen las marcas, corre la barrera y el bono del refuerzo.</summary>
+        public void Tick(double now, float deltaTime, IEnumerable<ServerPlayer> players)
+        {
+            Radio.Expire(now, Tuning.AlarmMarkMinutes);
+            if (Barrier != null && Barrier.Tick(deltaTime, Tuning)) Radio.Note(now, $"Subió la barrera en {Barrier.Name}");
+            foreach (ServerPlayer p in players)
+            {
+                if (p.Duty.ReinforceLeft > 0f) p.Duty.ReinforceLeft = Math.Max(0f, p.Duty.ReinforceLeft - deltaTime);
+            }
+        }
     }
 }

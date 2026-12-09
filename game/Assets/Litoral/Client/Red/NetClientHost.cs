@@ -142,6 +142,14 @@ namespace Litoral.Client.Red
         public PoliceView Police => client?.Police;
 
         /// <summary>F3 parte B: pide algo en la mesa de entradas de la comisaría.</summary>
+        /// <summary>F3 parte D: el saldo, una oferta de coima o la respuesta.</summary>
+        public void RequestArrest(ArrestRequestKind kind, int amount)
+        {
+            if (client == null) return;
+            client.SendArrestRequest(kind, amount);
+            if (kind != ArrestRequestKind.Balance) Debug.Log($"[Red] pedido del arresto: {kind} {amount}");
+        }
+
         public void RequestPolice(PoliceRequestKind kind)
         {
             if (client == null) return;
@@ -257,6 +265,7 @@ namespace Litoral.Client.Red
             // F3 parte C: el arresto (en red lo decide el servidor) y, rendido o esposado, quieto como en el servidor.
             custody = FindAnyObjectByType<Litoral.Client.Custody.CustodyController>();
             arrest = gameObject.AddComponent<Litoral.Client.Police.ArrestController>();
+            gameObject.AddComponent<Litoral.Client.Police.PassBarrierView>(); // F3 parte D: la barrera del Paso
             recorder.Frozen = () => custody != null && custody.State != null && custody.State.Immobile;
             player.SetInputSource(recorder);
             player.Teleported += OnTeleported;
@@ -374,6 +383,27 @@ namespace Litoral.Client.Red
                 monitor?.Teleport(at);
                 return;
             }
+            Litoral.Simulation.Police.PassBarrier barrier = Litoral.Client.Police.PassBarrierView.Instance?.Barrier;
+            if (place != null && barrier != null && (place == "barrera" || place.StartsWith("paso")))
+            {
+                // F3 parte D: "ir=barrera" al lado del poste, mirando al Paso; "ir=paso:N" a N m del Paso, del lado de la
+                // Ciudad, mirando hacia afuera.
+                Vector3 a = barrier.A.ToUnity(), b = barrier.B.ToUnity(), post = barrier.Post.ToUnity();
+                Vector3 middle = (a + b) * 0.5f;
+                Vector3 outward = middle - post;
+                outward.y = 0f;
+                Vector3 along = b - a;
+                along.y = 0f;
+                along.Normalize();
+                outward = Vector3.Project(outward, Vector3.Cross(Vector3.up, along)).normalized;
+                string[] parts = place.Split(':');
+                float meters = parts.Length > 1 ? float.Parse(parts[1], CultureInfo.InvariantCulture) : 4f;
+                Vector3 at = place == "barrera" ? post - outward * 0.9f : middle - outward * meters;
+                if (Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore)) at.y = hit.point.y + 0.05f;
+                player.Teleport(at, Quaternion.LookRotation(outward).eulerAngles.y);
+                monitor?.Teleport(at);
+                return;
+            }
             if (place != null && place.StartsWith("comisaria"))
             {
                 string[] parts = place.Split(':');
@@ -388,6 +418,10 @@ namespace Litoral.Client.Red
                 case "anotarse": station.Use(PoliceRequestKind.SignUp); break;
                 case "terminar": station.Use(PoliceRequestKind.EndShift); break;
                 case "cobrar": station.Use(PoliceRequestKind.Collect); break;
+                case "refuerzo": station.Use(PoliceRequestKind.Reinforce); break;
+                case "barrera":
+                    if (Litoral.Client.Police.PassBarrierView.Instance != null) Litoral.Client.Police.PassBarrierView.Instance.PuppetLower = true;
+                    break;
             }
         }
 
@@ -407,6 +441,8 @@ namespace Litoral.Client.Red
                 if (custody != null) custody.DemoHoldSurrender = puppet.SurrenderHeld;
                 arrest.PuppetHold = puppet.ArrestHeld;
                 if (puppet.TakeOrder()) arrest.PuppetOrder = true;
+                string bribe = puppet.TakeBribe();
+                if (bribe != null) arrest.PuppetBribe = bribe;
                 string map = puppet.TakeMap();
                 if (map != null && Litoral.Client.Map.BigMap.Instance != null)
                 {
@@ -513,6 +549,9 @@ namespace Litoral.Client.Red
             {
                 if (remote.Buffer.Sample(time, out PlayerSnapshot seen)) player.Crowd.AddOther(seen.Position, seen.BodyHeight(player.Tuning), remote.View.Id);
             }
+            // F3 parte D: la barrera baja frena al ladrón (igual que en el servidor).
+            Litoral.Simulation.Police.PassBarrier barrier = Litoral.Client.Police.PassBarrierView.Instance?.Barrier;
+            if (barrier != null && roles != null && roles.Role != null && roles.Role.IsRobber && !roles.Role.IsPolice) barrier.AddTo(player.Crowd);
         }
 
         private void OnSnapshot(uint tick, List<PlayerSnapshot> players)

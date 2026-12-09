@@ -43,7 +43,25 @@ namespace Litoral.Editor
         /// <summary>Completa lo que agregó cada versión. Devuelve si cambió algo.</summary>
         private static bool Migrate(PoliceSettings settings)
         {
-            if (settings.Version >= 2) return false;
+            if (settings.Version >= 3) return false;
+            if (settings.Version < 2) MigrateArrest(settings);
+            // F3 parte D (GDD §4 y B11): coima de a $ 10.000 hasta $ 200.000; refuerzo +25 % por 15 min; barrera un rato.
+            settings.BribeStep = 10000;
+            settings.BribeMax = 200000;
+            settings.BribeAnswerSeconds = 10f;
+            settings.BribeOffers = 2;
+            settings.ReinforceBelow = 2;
+            settings.ReinforceBonus = 0.25f;
+            settings.ReinforceMinutes = 15f;
+            settings.BarrierDistance = 2.5f;
+            settings.BarrierSeconds = 60f;
+            settings.BarrierCooldown = 180f;
+            settings.Version = 3;
+            return true;
+        }
+
+        private static void MigrateArrest(PoliceSettings settings)
+        {
             // F3 parte C, el arresto (GDD §4 "Pagos del policía": arresto $ 9.000–15.000, secuestro $ 4.000, "¡rendite!" +20 % por 20 s).
             settings.ReachDistance = 1.8f;
             settings.CuffSeconds = 2f;
@@ -58,7 +76,6 @@ namespace Litoral.Editor
             settings.ArrestPayMax = 15000;
             settings.SeizePay = 4000;
             settings.Version = 2;
-            return true;
         }
     }
 }

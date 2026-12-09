@@ -124,6 +124,7 @@ namespace Litoral.Net
             if (StartBagWidth > 0 && StartBagHeight > 0) player.Bag.Upgrade(StartBagWidth, StartBagHeight);
             if (StartCash > 0) player.Bag.AddCash(StartCash);
             players[id] = player;
+            arrests?.Joined(player);
             return player;
         }
 
@@ -151,7 +152,14 @@ namespace Litoral.Net
                     if (e == Litoral.Simulation.Heists.HeistEvent.PoliceDispatched) Police.Alarm(Heist.Place, Heist.PlaceName, Now);
                 }
             }
-            Police.Tick(Now);
+            Police.Tick(Now, tickDuration, players.Values);
+        }
+
+        /// <summary>F3 parte D: un pedido del arresto (saldo, coima, respuesta).</summary>
+        public Litoral.Simulation.Police.BribeRefusal ArrestRequest(byte id, ArrestRequestKind kind, int amount)
+        {
+            if (arrests == null || !players.TryGetValue(id, out ServerPlayer p)) return Litoral.Simulation.Police.BribeRefusal.NotDetained;
+            return arrests.Request(p, kind, amount, players.Values);
         }
 
         /// <summary>F3 parte B: un pedido en la mesa de entradas de la comisaría.</summary>
@@ -160,9 +168,12 @@ namespace Litoral.Net
             if (Police == null || !players.TryGetValue(id, out ServerPlayer p)) return Litoral.Simulation.Police.PoliceRefusal.TooFar;
             bool wasPolice = p.Duty.OnDuty;
             Litoral.Simulation.Police.PoliceRefusal refusal = Police.Request(p, kind, players.Values);
+            if (refusal == Litoral.Simulation.Police.PoliceRefusal.None && kind == PoliceRequestKind.Barrier)
+                Police.Radio.Note(Now, $"{p.Name} bajó la barrera en {Police.Barrier.Name}");
             if (refusal == Litoral.Simulation.Police.PoliceRefusal.None && wasPolice != p.Duty.OnDuty)
             {
-                Police.Radio.Note(Now, p.Duty.OnDuty ? $"{p.Name} entró de turno" : $"{p.Name} terminó el turno");
+                Police.Radio.Note(Now, !p.Duty.OnDuty ? $"{p.Name} terminó el turno"
+                    : kind == PoliceRequestKind.Reinforce ? $"{p.Name} respondió el llamado de refuerzo" : $"{p.Name} entró de turno");
                 Raise(p, p.Duty.OnDuty ? RoleEvent.BecamePolice : RoleEvent.PoliceShiftEnded);
             }
             return refusal;
@@ -247,6 +258,8 @@ namespace Litoral.Net
                 }
                 p.Crowd.AddOther(other.State.Position, CharacterMovementSystem.HeightOf(other.State, tuning), other.Id);
             }
+            // F3 parte D: la barrera baja frena a los ladrones (vecinos y policías pasan).
+            if (Police?.Barrier != null && p.Role != null && p.Role.IsRobber && !p.Role.IsPolice) Police.Barrier.AddTo(p.Crowd);
         }
 
         /// <summary>Segundos del servidor de un momento en dieciseisavos de tick (la misma cuenta en la ventana y acá).</summary>

@@ -15,7 +15,7 @@ namespace Litoral.Simulation.Tests
     /// <summary>F3 parte C: el arresto entre jugadores en el servidor (rendirse, esposar, reducir, cortar, la entrega y el pago).</summary>
     public sealed class ServerArrestTests
     {
-        private const float Dt = 1f / 30f;
+        internal const float Dt = 1f / 30f;
 
         private static MovementTuning Movement() => new MovementTuning
         {
@@ -29,12 +29,15 @@ namespace Litoral.Simulation.Tests
             new RoleTuning { MaskOnSeconds = 1f, MaskOffSeconds = 0.5f, CancelSpeed = 0.5f },
             new[] { new CityPass("El Paso", new Vec3(0f, 0f, -50f), new Vec3(0f, 0f, 50f), new Vec3(-10f, 0f, 0f)) });
 
-        private static PoliceTuning Police() => new PoliceTuning
+        internal static PoliceTuning Police() => new PoliceTuning
         {
             Slots = 4, DeskDistance = 2f, BagWidth = 4, BagHeight = 3, ShiftCap = 1000000, AlarmMarkMinutes = 5f,
             ReachDistance = 1.8f, CuffSeconds = 2f, ReduceSeconds = 5f, HandoverSeconds = 8f, CutSeconds = 3f,
             OrderRange = 15f, OrderSeconds = 20f, OrderBonus = 0.2f, OrderCooldown = 3f,
             ArrestPayMin = 9000, ArrestPayMax = 15000, SeizePay = 4000,
+            BribeStep = 10000, BribeMax = 200000, BribeAnswerSeconds = 10f, BribeOffers = 2,
+            ReinforceBelow = 2, ReinforceBonus = 0.25f, ReinforceMinutes = 15f,
+            BarrierDistance = 2.5f, BarrierSeconds = 60f, BarrierCooldown = 180f,
         };
 
         private static CustodyTuning Custody() => new CustodyTuning
@@ -43,7 +46,7 @@ namespace Litoral.Simulation.Tests
             SurrenderFromDownSeconds = 1.5f, ReviveHealth = 30f, ReportSeconds = 2.5f, RespawnSeconds = 5f, AutoChooseSeconds = 12f,
         };
 
-        private sealed class Game
+        internal sealed class Game
         {
             public readonly ServerWorld World;
             private readonly Dictionary<byte, uint> seq = new Dictionary<byte, uint>();
@@ -86,9 +89,9 @@ namespace Litoral.Simulation.Tests
             }
         }
 
-        private static PlayerCommand Idle() => new PlayerCommand(default);
-        private static PlayerCommand HoldX() => new PlayerCommand(default) { SurrenderHeld = true };
-        private static PlayerCommand HoldE() => new PlayerCommand(default) { ArrestHeld = true };
+        internal static PlayerCommand Idle() => new PlayerCommand(default);
+        internal static PlayerCommand HoldX() => new PlayerCommand(default) { SurrenderHeld = true };
+        internal static PlayerCommand HoldE() => new PlayerCommand(default) { ArrestHeld = true };
 
         [Test]
         public void ElRendidoSeEsposaEsperaLaEntregaYCaeConservandoElEquipo()

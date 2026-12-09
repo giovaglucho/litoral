@@ -31,4 +31,14 @@ MonoBehaviour:
   ArrestPayMin: 9000
   ArrestPayMax: 15000
   SeizePay: 4000
-  Version: 2
+  BribeStep: 10000
+  BribeMax: 200000
+  BribeAnswerSeconds: 10
+  BribeOffers: 2
+  ReinforceBelow: 2
+  ReinforceBonus: 0.25
+  ReinforceMinutes: 15
+  BarrierDistance: 2.5
+  BarrierSeconds: 60
+  BarrierCooldown: 180
+  Version: 3

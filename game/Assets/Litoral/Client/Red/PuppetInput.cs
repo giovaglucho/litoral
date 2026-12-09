@@ -33,6 +33,7 @@ namespace Litoral.Client.Red
             public bool Surrender;
             public bool Arrest;
             public bool Order;
+            public string Bribe;
         }
 
         public static readonly IReadOnlyDictionary<string, string> BuiltIn = new Dictionary<string, string>
@@ -82,6 +83,57 @@ namespace Litoral.Client.Red
             // 1) El agente grita "¡rendite!", Lalo se rinde y lo esposa; Caro llega y le corta el arresto.
             // 2) Beto no se rinde: el agente lo quiere reducir y se le escapa; lo alcanza y lo reduce: cae preso sin equipo.
             // 3) Lalo vuelve, se rinde otra vez y cae preso conservando el equipo. El agente cobra en la mesa de entradas.
+            // F3 parte D (con -Titere sosa,tano,alarma,vera): la coima, el refuerzo y la barrera. La coima: Sosa se anota y grita; Tano se rinde, lo esposa y ofrece $ 20.000 (rechazada) y después
+            // $ 50.000 (aceptada): queda libre con todo. Después Sosa baja la barrera del Paso y Tano, que quiere salir
+            // corriendo de la Ciudad, choca con ella; cuando sube, cruza.
+            ["sosa"] = @"
+3
+0.1 ir=comisaria
+2 adelante=1 caminar
+1.5
+0.1 mesa=anotarse
+2
+0.1 ir=56,277,270
+7.2
+0.1 rendite
+1.5
+3.5 adelante=1 caminar
+3 arresto
+4
+0.1 coima=rechazar
+3
+0.1 coima=aceptar
+6
+0.1 ir=barrera
+1.5
+0.1 mesa=barrera
+120",
+            ["tano"] = @"
+1.3
+0.1 ir=50,277,90
+1.5
+3.5 pasamontanas
+9.9
+2 rendirse
+6
+0.1 coima=20000
+4
+0.1 coima=50000
+9
+0.1 ir=paso:9
+1.5
+6 adelante=1 correr
+21
+5 adelante=1 correr
+90",
+            // F3 parte D: una vecina en el Puente; con un solo policía de turno y la alarma del kiosco, la Ciudad pide
+            // refuerzos y ella responde ahí mismo. Desde atrás se ve a Tano chocar con la barrera.
+            ["vera"] = @"
+1
+0.1 ir=paso:16
+33
+0.1 mesa=refuerzo
+120",
             ["agente"] = @"
 3
 0.1 ir=comisaria
@@ -317,6 +369,16 @@ namespace Litoral.Client.Red
             return order;
         }
 
+        /// <summary>F3 parte D: la coima al empezar el paso ("coima=N" ofrece, "coima=aceptar" o "coima=rechazar" contesta).</summary>
+        public string PendingBribe { get; private set; }
+
+        public string TakeBribe()
+        {
+            string bribe = PendingBribe;
+            PendingBribe = null;
+            return bribe;
+        }
+
         /// <summary>Un guion de fábrica por nombre o un archivo de texto.</summary>
         public static PuppetInput Load(string nameOrPath)
         {
@@ -361,6 +423,7 @@ namespace Litoral.Client.Red
                         case "rendirse": step.Surrender = true; break;
                         case "arresto": step.Arrest = true; break;
                         case "rendite": step.Order = true; break;
+                        case "coima": step.Bribe = pair.Length > 1 ? pair[1] : "aceptar"; break;
                     }
                 }
                 if (step.Seconds > 0f) steps.Add(step);
@@ -388,6 +451,7 @@ namespace Litoral.Client.Red
             SurrenderHeld = step.Surrender;
             ArrestHeld = step.Arrest;
             if (elapsed == 0f && step.Order) PendingOrder = true;
+            if (elapsed == 0f && step.Bribe != null) PendingBribe = step.Bribe;
             if (elapsed == 0f && step.Travel != null) PendingTravel = step.Travel;
             if (elapsed == 0f && step.Place != null) PendingPlace = step.Place;
             if (elapsed == 0f && step.Desk != null) PendingDesk = step.Desk;

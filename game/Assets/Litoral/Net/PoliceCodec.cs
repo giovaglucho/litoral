@@ -18,11 +18,11 @@ namespace Litoral.Net
         {
             if (r.AvailableBytes < 1) return PoliceRequestKind.None;
             var kind = (PoliceRequestKind)r.GetByte();
-            return kind >= PoliceRequestKind.SignUp && kind <= PoliceRequestKind.Collect ? kind : PoliceRequestKind.None;
+            return kind >= PoliceRequestKind.SignUp && kind <= PoliceRequestKind.Barrier ? kind : PoliceRequestKind.None;
         }
 
         /// <summary>Lo que ve <paramref name="p"/>: el cupo, su turno, la última respuesta y, de turno, la radio.</summary>
-        public static void Write(NetDataWriter w, ServerPlayer p, ServerPolice police, int onDuty)
+        public static void Write(NetDataWriter w, ServerPlayer p, ServerPolice police, int onDuty, bool callOpen = false)
         {
             w.Put((byte)MessageType.Police);
             w.Put((byte)onDuty);
@@ -34,6 +34,10 @@ namespace Litoral.Net
             w.Put((byte)p.LastPoliceRequest);
             w.Put((byte)p.LastPoliceRefusal);
             w.Put(p.LastPolicePaid);
+            w.Put(callOpen);
+            w.Put(Tenths(p.Duty.ReinforceLeft));
+            w.Put(Tenths(police.Barrier != null ? police.Barrier.DownLeft : 0f));
+            w.Put(Tenths(police.Barrier != null ? police.Barrier.CooldownLeft : 0f));
             if (!p.Duty.OnDuty) return;
             w.Put((byte)police.Radio.Marks.Count);
             foreach (AlarmMark m in police.Radio.Marks)
@@ -54,6 +58,9 @@ namespace Litoral.Net
             }
         }
 
+        /// <summary>Segundos en décimas (cambia el mensaje como mucho diez veces por segundo).</summary>
+        private static ushort Tenths(float seconds) => (ushort)System.Math.Clamp((int)System.Math.Ceiling(seconds * 10f), 0, ushort.MaxValue);
+
         /// <summary>Lee lo que mandó el servidor (el tipo ya se leyó).</summary>
         public static void Read(NetDataReader r, PoliceView view)
         {
@@ -66,6 +73,10 @@ namespace Litoral.Net
             view.LastRequest = (PoliceRequestKind)r.GetByte();
             view.LastRefusal = (PoliceRefusal)r.GetByte();
             view.LastPaid = r.GetInt();
+            view.CallOpen = r.GetBool();
+            view.ReinforceLeft = r.GetUShort() / 10f;
+            view.BarrierLeft = r.GetUShort() / 10f;
+            view.BarrierCooldown = r.GetUShort() / 10f;
             view.Marks.Clear();
             view.Log.Clear();
             if (!view.OnDuty) return;
