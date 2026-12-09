@@ -144,6 +144,10 @@ $lista = [ordered]@{
     'demo-fichas.mp4'                         = 'h3-2-fichas.mp4'
     'demo-plata-mesa.mp4'                     = 'h3-2-plata-mesa.mp4'
     'demo-cajero-lleno.mp4'                   = 'h3-2-cajero-lleno.mp4'
+    'arte/iconos/resumen-a1-a9.jpg'           = 'f5-iconos-cambios.jpg'
+    'arte/iconos/hoja-vehiculos.jpg'          = 'f5-iconos-vehiculos.jpg'
+    'arte/iconos/hoja-armas.jpg'              = 'f5-iconos-armas.jpg'
+    'arte/iconos/juego-lingote.jpg'           = 'f5-lingote.jpg'
 }
 
 foreach ($origen in $lista.Keys) {

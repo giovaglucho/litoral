@@ -5,7 +5,7 @@ window.LITORAL = {
   version: "0.13.0",
   ahora: {
     titulo: "Multijugador primero",
-    texto: "Cambiamos el rumbo: el juego se arma para personas desde ahora, como en el género. Lo próximo es una prueba chica de red (dos ventanas en la misma PC, dos personajes que se ven y se mueven a la par) y, antes, dejar todos los íconos fieles al género.",
+    texto: "Cambiamos el rumbo: el juego se arma para personas desde ahora, como en el género. Los íconos ya quedaron fieles al género; ahora viene una prueba chica de red: dos ventanas en la misma PC, dos personajes que se ven y se mueven a la par.",
   },
   hitos: [
     {
@@ -452,7 +452,18 @@ window.LITORAL = {
       titulo: "El árbol de Envíos",
       resumen: "Todo lo que se puede desbloquear y comprar, con su ícono.",
       tareas: [
-        { titulo: "Íconos de todos los objetos", estado: "en-curso" },
+        {
+          titulo: "Íconos de todos los objetos",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Los 197 objetos del juego tienen su ícono, modelado y fotografiado en Blender. Antes de cerrarlos los comparamos uno por uno con el género: el auto más caro es en realidad un helicóptero, cada auto cumple su función (sedán chico, camioneta grande, pick-up de dos asientos, rural familiar), los fusiles son del tipo que corresponde y las rarezas son cinco, con cada objeto en la que le toca por lo que vale. Eso también cambió en el juego: el lingote de oro ahora ocupa dos casillas y se apila de a cinco.",
+          fotos: [
+            { src: "f5-iconos-cambios.jpg", pie: "Lo que cambió al compararlos con el género: vehículos, fusiles y rarezas." },
+            { src: "f5-iconos-vehiculos.jpg", pie: "La familia de los vehículos: cada auto llega como un folleto con su llave." },
+            { src: "f5-iconos-armas.jpg", pie: "Las armas, con sus versiones II y III." },
+            { src: "f5-lingote.jpg", pie: "En el juego: el lingote, legendario, ocupa dos casillas." },
+          ],
+        },
         { titulo: "El árbol entero", estado: "pendiente" },
         { titulo: "El mercado negro completo", estado: "pendiente" },
         { titulo: "Mochilas y riñonera", estado: "pendiente" },
