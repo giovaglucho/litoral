@@ -1,6 +1,6 @@
 # Documento de diseño — Litoral (nombre provisorio)
 
-Versión 3.1 · 2026-12-09 · Estado: **borrador para aprobar** (F0 de la hoja de ruta 4). La 3.0 fue aprobada por el supervisor (sesión 13), con los ajustes de las sesiones 18 y 19.
+Versión 3.1 · 2026-12-09 · Estado: **aprobado por el supervisor** (sesión 20, F0 de la hoja de ruta 4: "apruebo absolutamente todo"). La 3.0 fue aprobada por el supervisor (sesión 13), con los ajustes de las sesiones 18 y 19.
 Reemplaza a la 3.0, que a su vez reemplazó a la 2.0.
 
 **Cambios de la 3.1 respecto de la 3.0** (sesión 19): **sin jugadores IA, multijugador primero**. Cada policía, ladrón y vecino es una persona; la gente que no juega es solo el barrio (empleados, clientes, transeúntes); **si no hay policías conectados, no viene nadie**; bots al final y opcionales (§1 y pilar 1, §4, §5, §9, §12, §16 y §19). Y la **propuesta de fidelidad** aprobada (sesión 19), con los rótulos que usa `docs/HITOS.md`:

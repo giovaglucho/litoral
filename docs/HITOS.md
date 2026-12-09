@@ -1,6 +1,6 @@
 # Hitos
 
-# Hoja de ruta 4 (sesión 19, 2026-12-09) — borrador para aprobar
+# Hoja de ruta 4 (sesión 19, 2026-12-09) — aprobada (sesión 20)
 
 Reemplaza a la hoja de ruta 3, que queda más abajo como historia. Sale del GDD 3.1.
 
@@ -10,12 +10,12 @@ Reemplaza a la hoja de ruta 3, que queda más abajo como historia. Sale del GDD 
 
 **Rótulos:** A1–A9, B1–B12 y C1–C10 son los puntos de la propuesta de fidelidad aprobada en la sesión 19 (lista en el encabezado de `docs/GDD.md`).
 
-## F0 — Documentos 🔄 en curso
+## F0 — Documentos ✅ aprobado (2026-12-09)
 1. GDD 3.1: propuesta de fidelidad (A, B y C) y "sin jugadores IA, multijugador primero".
 2. Comparación sistema por sistema de Litoral contra el género (privada, en la carpeta de referencia).
 3. Esta hoja de ruta.
 4. ADR 0005: librería de red.
-Resultado: una página para aprobar antes de tocar código.
+Resultado: una página para aprobar antes de tocar código. ✅ **Aprobado entero** (sesión 20), con las 4 cosas nuevas (reloj "RASTRILLAJE EN 40 MIN", rangos agente/sargento/oficial/comisario, ropa "Borrón y cuenta nueva", ruleta compartida). Lo que haga falta ajustar se ajusta sobre la marcha.
 
 **Entre F0 y F1: correcciones del catálogo y los íconos A1–A9** (aprobadas; no dependen de la red). Se hacen después de F0 porque el GDD 3.1 fija qué representa cada ícono (vehículos, armas, rarezas).
 

@@ -1,6 +1,6 @@
 # 0005 — Librería de red
 
-Fecha: 2026-12-09 · Estado: **propuesta, esperando el OK del supervisor** (F0 de la hoja de ruta 4)
+Fecha: 2026-12-09 · Estado: **aceptada** (sesión 20, con F0); se valida en F1
 
 ## Contexto
 - Sesión 19: **multijugador primero, sin jugadores IA**. Los 3 roles los juegan personas; la red deja de ser el hito H8 y pasa a ser lo primero (F1–F4).
@@ -21,7 +21,7 @@ Fecha: 2026-12-09 · Estado: **propuesta, esperando el OK del supervisor** (F0 d
 | **F. Capa propia sobre LiteNetLib** | Librería de UDP en C# puro, MIT (paquetes confiables y no confiables por canal) | **Encaja con lo que ya tenemos**: la simulación corre igual en el servidor, los clientes mandan los mismos inputs, el títere es un cliente más. Anda dentro y fuera de Unity (tests y herramientas sin abrir el editor). Trae **latencia y pérdida de paquetes simuladas** para probar "como por internet" en la misma PC. Sin proveedor ni costo | Hay que escribir nosotros la replicación (qué estado se manda, cada cuánto, solo lo cercano) y la predicción. Más código, pero es el que justamente se valida en F1 |
 | G. Capa propia sobre Unity Transport | Igual que F, con el transporte de Unity | Oficial, con simulador de red | Solo anda dentro de Unity (los tests y herramientas de consola no lo pueden usar); API más baja |
 
-## Decisión (propuesta)
+## Decisión
 **F: una capa propia y chica sobre LiteNetLib.**
 - **Servidor**: una build de Unity sin ventana (o una de las ventanas, para probar) que corre `Litoral.Simulation` a 30 Hz con el mapa cargado. Es el único que decide.
 - **Hacia el servidor**: los inputs de cada jugador, numerados por tick (canal no confiable y redundante: cada paquete repite los últimos inputs).

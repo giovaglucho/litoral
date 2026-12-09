@@ -35,7 +35,7 @@ server/      (más adelante) servidor dedicado
 - **Presentación** (`Litoral.Client`): MonoBehaviours, cámara, animación, VFX, UI, audio. Lee el estado de la simulación y envía inputs; no decide reglas.
 - **Tick fijo** para la simulación (objetivo 30 Hz). Los sistemas son pequeños y con una sola responsabilidad; las acciones siguen el patrón **Iniciar → Completar / Cancelar**, y los eventos por tick se limpian al final.
 - **Datos de diseño en ScriptableObjects / JSON** (armas, botín, precios, tiempos). Ningún número de balance hardcodeado en el código.
-- **Red** (a partir del hito de multijugador): servidor autoritativo, cliente con predicción. En escritorio se puede usar UDP. La elección de librería se documenta en un ADR en `docs/decisiones/`.
+- **Red, desde F1 (multijugador primero, sesión 19):** servidor autoritativo que corre `Litoral.Simulation`, cliente con predicción del propio movimiento, capa propia sobre LiteNetLib (ADR 0005). **No hay jugadores IA** (policía y ladrones son personas; el barrio sí tiene empleados, clientes y transeúntes). Para probar: varias ventanas en la PC del supervisor y **títeres** (un cliente que repite un guion o una grabación de controles, sin decidir nada). Bots, solo al final y como un jugador más (ADR 0002).
 - **Escenas y prefabs se generan por scripts de editor** (`game/Assets/Editor/`) cuando sea posible, para que el usuario no tenga que hacer clics.
 
 ## Convenciones
