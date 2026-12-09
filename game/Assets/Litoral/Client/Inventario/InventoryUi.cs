@@ -201,7 +201,7 @@ namespace Litoral.Client.Inventory
             switch (Current)
             {
                 case Mode.Container: return HeistSystem.RequestMove(heist.State, from, item, to, x, y, rotated, false);
-                case Mode.Fence: return fence.State.Trading && GridInventory.TryMove(from, item, to, x, y, rotated);
+                case Mode.Fence: return fence.State.Trading && Offerable(item, to) && GridInventory.TryMove(from, item, to, x, y, rotated);
                 case Mode.Trash: return TrashSystem.CanTake(trash.State, item) && GridInventory.TryMove(from, item, to, x, y, rotated);
                 default: return from == to && GridInventory.TryMove(from, item, to, x, y, rotated);
             }
@@ -216,13 +216,16 @@ namespace Litoral.Client.Inventory
                 case Mode.Container:
                     return HeistSystem.RequestMove(heist.State, from, item, to, 0, 0, false, true);
                 case Mode.Fence:
-                    return fence.State.Trading && GridInventory.TryQuickMove(from, item, to);
+                    return fence.State.Trading && Offerable(item, to) && GridInventory.TryQuickMove(from, item, to);
                 case Mode.Trash:
                     return TrashSystem.CanTake(trash.State, item) && GridInventory.TryQuickMove(from, item, to);
                 default:
                     return false;
             }
         }
+
+        /// <summary>La plata no se le ofrece al reducidor (no la compra: ya es plata).</summary>
+        private bool Offerable(GridItem item, GridInventory to) => to != fence.State.Offer || FenceSystem.CanOffer(item.Item);
 
         private GridInventory ContainerGrid
         {
@@ -344,7 +347,7 @@ namespace Litoral.Client.Inventory
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), dim);
             panelCount = 0;
             Backpack bag = heist.Bag;
-            string cash = "Efectivo encima: " + ShopHeistController.Money(bag.Cash) + " (plata sucia)";
+            string cash = "Efectivo: " + ShopHeistController.Money(bag.Cash) + " (plata sucia, hasta $ 25.000 por casilla)";
 
             switch (Current)
             {
@@ -493,13 +496,23 @@ namespace Litoral.Client.Inventory
             GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 2), white);
             GUI.color = previous;
             // En una pila, la cantidad va en la segunda línea a la derecha (el nombre queda en una sola línea si no hay lugar).
-            bool stacked = placed.Count > 1;
+            // La plata no lleva "×N": la pila es el monto, que ya se ve abajo.
+            bool stacked = placed.Count > 1 && !item.IsCash;
             float nameHeight = stacked && rect.height < Cell * 1.5f ? 15f : rect.height - 20;
             GUI.Label(new Rect(rect.x + 3, rect.y + 2, rect.width - 4, rect.height - 18),
-                FitName(item.Name, rect.width - 4, nameHeight), itemName);
+                FitName(ShortName(item), rect.width - 4, nameHeight), itemName);
             string value = item.Opens ? "Abrilo" : ShopHeistController.Money(placed.Value);
             GUI.Label(new Rect(rect.x + 4, rect.yMax - 20, rect.width - 8, 16), value, itemValue);
             if (stacked) GUI.Label(new Rect(rect.x + 4, rect.y + 17, rect.width - 6, 16), "×" + placed.Count, itemCount);
+        }
+
+        /// <summary>Nombre corto para la casilla: la plata como "Plata" y las fichas como "Ficha 25k" (el nombre entero está en el detalle).</summary>
+        public static string ShortName(LootItem item)
+        {
+            if (item.IsCash) return "Plata";
+            if (!item.IsChip) return item.Name;
+            int value = item.Value;
+            return "Ficha " + (value % 1000 == 0 ? value / 1000 + "k" : value.ToString());
         }
 
         /// <summary>
@@ -653,9 +666,11 @@ namespace Litoral.Client.Inventory
                 Vector2Int cell = CellAt(panels[i].Area, mouse);
                 GridItem item = panels[i].Grid.ItemAt(cell.x, cell.y);
                 if (item == null || Covered(item) || menuItem != null) return;
-                string line = $"{item.Item.Name} · {ItemColors.RarityName(item.Item.Rarity)} · " +
+                string line = item.Item.IsCash
+                    ? $"Efectivo · {ShopHeistController.Money(item.Count)} (plata sucia; hasta {ShopHeistController.Money(item.Item.StackLimit)} por casilla)"
+                    : $"{item.Item.Name} · {ItemColors.RarityName(item.Item.Rarity)} · " +
                     (item.Item.Opens ? "clic derecho → Abrir" : item.Count > 1 ? $"{item.Count} × {ShopHeistController.Money(item.Item.Value)}" : $"vale {ShopHeistController.Money(item.Item.Value)}");
-                if (Current == Mode.Fence) line += $" · el reducidor paga {ShopHeistController.Money(FenceSystem.PriceOf(item.Item, fence.Tuning, fence.State.PriceFactor) * item.Count)}";
+                if (Current == Mode.Fence && !item.Item.IsCash) line += $" · el reducidor paga {ShopHeistController.Money(FenceSystem.PriceOf(item.Item, fence.Tuning, fence.State.PriceFactor) * item.Count)}";
                 var rect = new Rect(mouse.x + 16, mouse.y + 12, 470, 30);
                 GUI.Box(rect, GUIContent.none, panelStyle);
                 GUI.Label(new Rect(rect.x + 10, rect.y + 4, rect.width - 20, 24), line, small);

@@ -135,8 +135,15 @@ namespace Litoral.Client.Fencing
                     break;
                 case FenceEvent.Collected:
                     clickSource.Play();
-                    Say("+ " + Money(State.LastCollected) + " EN EFECTIVO",
-                        $"Juntaste la plata. Llevás encima {Money(heist.Bag.TotalValue)}: es plata sucia, se pierde si te agarran.", true);
+                    if (State.TableCash > 0)
+                        Say("+ " + Money(State.LastCollected) + " EN EFECTIVO",
+                            $"No te entra todo: quedan {Money(State.TableCash)} sobre la mesa. Hacé lugar en la mochila y volvé a juntar.", false);
+                    else
+                        Say("+ " + Money(State.LastCollected) + " EN EFECTIVO",
+                            $"Juntaste la plata. Llevás encima {Money(heist.Bag.Cash)}: es plata sucia, se pierde si te agarran.", true);
+                    break;
+                case FenceEvent.NoRoom:
+                    Say("NO TE ENTRA", $"La mochila está llena: hacé lugar para juntar los {Money(State.TableCash)} de la mesa.", false);
                     break;
                 case FenceEvent.CollectCancelled:
                     Say("TE MOVISTE", "La plata sigue sobre la mesa: hay que quedarse quieto hasta juntarla toda.", false);
@@ -159,6 +166,9 @@ namespace Litoral.Client.Fencing
 
         /// <summary>Cierra la ventana de venta: lo que no se vendió vuelve a la mochila.</summary>
         public void CloseTrade() => FenceSystem.CloseTrade(State, heist.Bag);
+
+        /// <summary>La mochila del jugador (la plata ocupa lugar: lo que no entra queda sobre la mesa).</summary>
+        public Litoral.Simulation.Inventory.Backpack Bag => heist.Bag;
 
         private void PlaceVan()
         {

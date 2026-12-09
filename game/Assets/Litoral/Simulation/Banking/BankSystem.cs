@@ -43,10 +43,11 @@ namespace Litoral.Simulation.Banking
         }
 
         /// <summary>Por qué el cajero no da plata ahora (None = puede).</summary>
-        public static BankRefusal CanWithdraw(BankState state)
+        public static BankRefusal CanWithdraw(BankState state, Backpack bag = null)
         {
             if (!state.Account.IsOpen) return BankRefusal.NoAccount;
             if (state.Account.Balance <= 0) return BankRefusal.NoBalance;
+            if (bag != null && bag.CashRoom <= 0) return BankRefusal.NoRoom;
             return BankRefusal.None;
         }
 
@@ -98,7 +99,7 @@ namespace Litoral.Simulation.Banking
         private static void UpdateWithdraw(BankState state, bool holding, bool still, Backpack bag, BankTuning tuning,
             float deltaTime)
         {
-            BankRefusal refusal = CanWithdraw(state);
+            BankRefusal refusal = CanWithdraw(state, bag);
             if (state.Withdrawing == null)
             {
                 if (!holding || state.WaitRelease) return;
@@ -120,7 +121,9 @@ namespace Litoral.Simulation.Banking
                 case HoldResult.Completed:
                     state.Withdrawing = null;
                     state.WaitRelease = true;
-                    state.LastWithdrawn = state.Account.Withdraw(tuning.WithdrawAmount);
+                    // Saca solo lo que entra en la mochila (la plata es un objeto de la grilla).
+                    int room = bag.CashRoom;
+                    state.LastWithdrawn = state.Account.Withdraw(tuning.WithdrawAmount < room ? tuning.WithdrawAmount : room);
                     bag.AddCash(state.LastWithdrawn);
                     state.Events.Add(BankEvent.Withdrawn);
                     break;

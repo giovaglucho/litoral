@@ -20,14 +20,16 @@ namespace Litoral.Simulation.Parador
             return moved;
         }
 
-        /// <summary>Saca efectivo del escondite (lo que haya). Devuelve cuánto sacó.</summary>
+        /// <summary>Saca efectivo del escondite (lo que haya y entre en la mochila). Devuelve cuánto sacó.</summary>
         public static int Withdraw(CashStash stash, Backpack bag, int amount, out ParadorRefusal refusal)
         {
             refusal = ParadorRefusal.None;
             if (stash.Amount <= 0) refusal = ParadorRefusal.StashEmpty;
             else if (amount <= 0) refusal = ParadorRefusal.InvalidAmount;
+            else if (bag.CashRoom <= 0) refusal = ParadorRefusal.NoRoom;
             if (refusal != ParadorRefusal.None) return 0;
-            int moved = stash.Take(amount);
+            int room = bag.CashRoom;
+            int moved = stash.Take(amount < room ? amount : room);
             bag.AddCash(moved);
             return moved;
         }

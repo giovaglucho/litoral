@@ -19,7 +19,10 @@ namespace Litoral.Client.Parador
     /// ruta y viaja a la Ciudad; ahí entra por el Puente, vuelve a salir y elige el Parador. Cada frame se guarda como JPG.
     /// Con "-demo-cacho &lt;carpeta&gt;" (o "-demo-mercado"; sesión 19) recorre el menú de Cacho (Mercado negro, Envíos en gris,
     /// Escondite, Hablar), abre el mercado desde Cacho, compra la mochila mediana y ganzúas (que van a la mochila) y juega una
-    /// tirada de la ruleta: cuenta regresiva, no va más, paga y el tablero queda limpio (el número está elegido).
+    /// tirada de la ruleta con fichas (el número está elegido).
+    /// Con "-demo-fichas &lt;carpeta&gt;" (sesión 19, tarea 3) va directo a la timba con $ 60.000 en tres pilas: Cambiar (compra
+    /// fichas con el efectivo), Tab a Jugar, apuesta con fichas, gana en fichas, las vuelve a cambiar por efectivo y abre la
+    /// mochila con las pilas de plata.
     /// </summary>
     public sealed class ParadorDemo : MonoBehaviour, ICharacterInputSource
     {
@@ -46,6 +49,8 @@ namespace Litoral.Client.Parador
         private float pitch = 8f;
         private bool finished;
         private bool marketDemo;
+        private bool chipsDemo;
+        private const int ChipsCash = 60000;
 
         private sealed class Step
         {
@@ -66,6 +71,11 @@ namespace Litoral.Client.Parador
             }
             if (folder == null)
             {
+                folder = CommandLine.Get("-demo-fichas");
+                chipsDemo = folder != null;
+            }
+            if (folder == null)
+            {
                 enabled = false;
                 return;
             }
@@ -79,6 +89,14 @@ namespace Litoral.Client.Parador
         {
             character.SetInputSource(this);
             yaw = character.State.FacingYaw;
+            if (chipsDemo)
+            {
+                bank.Bag.AddCash(ChipsCash);
+                bank.Bag.Grid.Add(new LootItem(LootItem.LockpickName, 50, 1, 1, ItemRarity.Common, 20), 3);
+                BuildChipsSteps();
+                StartCoroutine(Record());
+                return;
+            }
             if (marketDemo)
             {
                 bank.Bag.AddCash(MarketCash);
@@ -172,8 +190,28 @@ namespace Litoral.Client.Parador
                 () => { ParadorHud.Highlight = null; inventory.DemoBackpack(true); });
             Add("cerrar la mochila", t => t >= 0.6f, (s, t) => Face(cacho), () => inventory.DemoBackpack(false));
 
-            // 3. La ruleta por tiradas: cuenta regresiva, no va más, paga y el tablero queda limpio
-            Walk("salir de la barra", P(45.2f, 32.2f));
+            // 3. La ruleta con fichas: se compran con el efectivo y se juega una tirada
+            WalkToRoulette(wheelSpot);
+            AddRoulette(wheelSpot, new[] { 4, 2, 0, 0, 0 }, sellBack: false);
+        }
+
+        /// <summary>Sesión 19, tarea 3: la plata como objeto y la ruleta con fichas, de la puerta del bar a la timba.</summary>
+        private void BuildChipsSteps()
+        {
+            Vector3 wheelSpot = P(63.9f, 38.5f);
+            Add("mirar el bar", t => t >= 1.0f, (s, t) => Face(P(48f, 32f)));
+            Add("la mochila: $ 60.000 en tres pilas", t => t >= 3.6f, (s, t) => Face(P(48f, 32f)), () => inventory.DemoBackpack(true));
+            Add("cerrar la mochila", t => t >= 0.6f, (s, t) => Face(P(48f, 32f)), () => inventory.DemoBackpack(false));
+            Walk("cruzar la playa", P(30f, 20f));
+            Walk("frente a la puerta", P(45.2f, 22f));
+            Walk("llegar a la galería", P(45.2f, 27.6f));
+            Walk("entrar al bar", P(45.2f, 32.2f));
+            WalkToRoulette(wheelSpot);
+            AddRoulette(wheelSpot, new[] { 10, 4, 1, 0, 0 }, sellBack: true);
+        }
+
+        private void WalkToRoulette(Vector3 wheelSpot)
+        {
             Walk("cruzar el salón", P(52.5f, 38f));
             Walk("hacia la timba", P(56.5f, 36.5f));
             Walk("frente a la puerta de la timba", P(57.2f, 33f));
@@ -181,21 +219,60 @@ namespace Litoral.Client.Parador
             Walk("rodear el truco", P(61f, 35.5f));
             Walk("a la mesa de ruleta", P(63f, 36.4f));
             Add("mirar la mesa", t => t >= 1.2f, (s, t) => Face(wheelSpot));
-            Add("jugar (E)", t => t >= 1.2f, (s, t) => Face(wheelSpot), () => roulette.Open());
+        }
+
+        /// <summary>Menú Jugar / Cambiar, compra de fichas, una tirada ganada con el 14 y (si <paramref name="sellBack"/>) la vuelta a efectivo.</summary>
+        private void AddRoulette(Vector3 wheelSpot, int[] buy, bool sellBack)
+        {
+            void Do(string name, float seconds, Action begin) => Add(name, t => t >= seconds, (s, t) => Face(wheelSpot), begin);
+
+            Do("el menú: Jugar", 1.6f, () => roulette.Select(RouletteController.TableOption.Play));
+            Do("rueda: Cambiar", 1.6f, () => roulette.Select(RouletteController.TableOption.Exchange));
+            Do("cambiar (E)", 1.4f, () => roulette.Use(RouletteController.TableOption.Exchange));
+            for (int i = 0; i < buy.Length; i++)
+            {
+                if (buy[i] == 0) continue;
+                int chip = i, count = buy[i];
+                Do($"{count} fichas de {ParadorController.Money(roulette.Tuning.ChipValues[chip])}", 1.1f,
+                    () => { ParadorHud.Highlight = "mas" + chip; roulette.SetQuantity(chip, count); });
+            }
+            Do("comprar fichas", 2.4f, () => { ParadorHud.Highlight = "confirmar"; roulette.ConfirmExchange(); });
+            Do("Tab: a jugar", 1.2f, () => { ParadorHud.Highlight = "cambiar"; roulette.Show(RouletteController.Window.Play); });
             // Espera una tirada con tiempo para apostar (se ve la cuenta regresiva correr).
-            Add("esperar la tirada siguiente", t => (!roulette.Table.Spinning && roulette.SecondsLeft <= 16 && roulette.SecondsLeft >= 12 && t > 1.5f) || t > 60f,
-                (s, t) => Face(wheelSpot));
-            Add("ficha de $ 1.000", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { roulette.SetChip(1); roulette.ForceNext(14); });
-            Add("al 14", t => t >= 1.2f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "n14"; roulette.Bet(RouletteBet.On(14)); });
-            Add("ficha de $ 5.000", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = null; roulette.SetChip(2); });
-            Add("a rojo", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "rojo"; roulette.Bet(new RouletteBet(RouletteBetKind.Red)); });
-            Add("a rojo otra (sin tope)", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => roulette.Bet(new RouletteBet(RouletteBetKind.Red)));
-            Add("a rojo, otra más", t => t >= 0.8f, (s, t) => Face(wheelSpot), () => roulette.Bet(new RouletteBet(RouletteBetKind.Red)));
+            Add("esperar las apuestas abiertas", t => (roulette.Table.Open && roulette.SecondsLeft <= 15 && roulette.SecondsLeft >= 11 && t > 1.2f) || t > 60f,
+                (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
+            Do("ficha de $ 1.000", 0.8f, () => { roulette.SetChip(0); roulette.ForceNext(14); });
+            Do("al 14", 0.8f, () => { ParadorHud.Highlight = "n14"; roulette.Bet(RouletteBet.On(14)); });
+            Do("al 14, otra", 0.8f, () => roulette.Bet(RouletteBet.On(14)));
+            Do("ficha de $ 5.000", 0.8f, () => { ParadorHud.Highlight = null; roulette.SetChip(1); });
+            Do("a rojo", 0.8f, () => { ParadorHud.Highlight = "rojo"; roulette.Bet(new RouletteBet(RouletteBetKind.Red)); });
+            Do("a negro", 0.8f, () => { ParadorHud.Highlight = "negro"; roulette.Bet(new RouletteBet(RouletteBetKind.Black)); });
+            Do("clic derecho: saca la del negro", 1.0f, () => roulette.Unbet(new RouletteBet(RouletteBetKind.Black)));
             Add("esperar el no va más", t => roulette.Table.Spinning || t > 30f, (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
-            Add("intentar apostar girando", t => t >= 1.6f, (s, t) => Face(wheelSpot), () => roulette.Bet(RouletteBet.On(3)));
-            Add("gira y paga", t => !roulette.Table.Spinning || t > 10f, (s, t) => Face(wheelSpot));
-            Add("tablero limpio, otra tirada", t => t >= 4.5f, (s, t) => Face(wheelSpot));
-            Add("cerrar", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => { ParadorHud.Highlight = "cerrar"; roulette.Close(); });
+            Do("intentar apostar girando", 1.6f, () => roulette.Bet(RouletteBet.On(3)));
+            Add("gira", t => !roulette.Table.Spinning || t > 20f, (s, t) => Face(wheelSpot));
+            Do("paga en fichas", 5.0f, null);
+            if (sellBack)
+            {
+                Do("Tab: al cambio", 1.4f, () => { ParadorHud.Highlight = "cambiar"; roulette.Show(RouletteController.Window.Exchange); });
+                Do("pestaña Dinero", 1.4f, () => { ParadorHud.Highlight = "dinero"; roulette.SetTab(false); });
+                for (int i = 0; i < roulette.Tuning.ChipCount; i++)
+                {
+                    int chip = i;
+                    Add($"vender todas las de {i}", t => t >= (roulette.Owned(chip) > 0 ? 0.9f : 0f), (s, t) => Face(wheelSpot),
+                        () => { ParadorHud.Highlight = "max" + chip; roulette.SetQuantity(chip, roulette.MaxQuantity(chip)); });
+                }
+                Do("cambiar por efectivo", 2.6f, () => { ParadorHud.Highlight = "confirmar"; roulette.ConfirmExchange(); });
+                Do("cerrar", 0.8f, () => { ParadorHud.Highlight = "cerrar"; roulette.Close(); });
+                Do("la mochila: más pilas de plata", 4.2f, () => { ParadorHud.Highlight = null; inventory.DemoBackpack(true); });
+                Do("cerrar la mochila", 0.8f, () => inventory.DemoBackpack(false));
+            }
+            else
+            {
+                Do("cerrar", 1.0f, () => { ParadorHud.Highlight = "cerrar"; roulette.Close(); });
+                Do("la mochila: fichas ganadas", 3.6f, () => { ParadorHud.Highlight = null; inventory.DemoBackpack(true); });
+                Do("cerrar la mochila", 0.8f, () => inventory.DemoBackpack(false));
+            }
             Add("final", t => t >= 1.0f, (s, t) => Face(wheelSpot), () => ParadorHud.Highlight = null);
         }
 

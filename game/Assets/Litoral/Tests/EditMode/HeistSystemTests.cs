@@ -404,7 +404,7 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
-        public void OpenedFixture_RevealsOneByOne_AndCashGoesToThePocket()
+        public void OpenedFixture_RevealsOneByOne_AndCashIsAnItemThatTakesACell()
         {
             tuning.RevealItemSeconds = 1.1f;
             tuning.TakeItemSeconds = 0.75f;
@@ -431,8 +431,8 @@ namespace Litoral.Simulation.Tests
             Assert.IsTrue(HeistSystem.RequestMove(state, contents, cash, bag.Grid, 0, 0, false, true));
             bool cashTaken = Run(0.8f, watch: HeistEvent.CashTaken);
             Assert.IsTrue(cashTaken);
-            Assert.AreEqual(1000, bag.Cash, "el efectivo se suma a la plata encima");
-            Assert.AreEqual(0, bag.Grid.Count, "y no ocupa lugar en la mochila");
+            Assert.AreEqual(1000, bag.Cash, "el efectivo es la plata encima");
+            Assert.AreEqual(1, bag.Grid.Count, "y ocupa una casilla de la mochila (hasta $ 25.000)");
             Assert.AreEqual(1, contents.Count);
         }
 

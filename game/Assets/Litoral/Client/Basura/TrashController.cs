@@ -81,7 +81,7 @@ namespace Litoral.Client.Trash
             {
                 case TrashEvent.CashFound:
                     if (clickSource != null) clickSource.Play();
-                    Say("+ " + Money(State.LastCash) + " EN EFECTIVO", "Estaba en la basura. Pasó directo a la plata que llevás encima.");
+                    Say("+ " + Money(State.LastCash) + " EN EFECTIVO", "Estaba en la basura. Pasala a la mochila si te entra: cada casilla junta hasta $ 25.000.");
                     break;
                 case TrashEvent.PackageOpened:
                     if (clickSource != null) clickSource.Play();

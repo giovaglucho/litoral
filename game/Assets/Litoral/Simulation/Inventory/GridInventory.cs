@@ -22,16 +22,30 @@ namespace Litoral.Simulation.Inventory
         public int Count => items.Count;
         public bool IsEmpty => items.Count == 0;
 
-        /// <summary>Si lleva botín: algo que no sea una herramienta (las ganzúas no cuentan).</summary>
+        /// <summary>Si lleva botín para el reducidor: algo que no sea plata, fichas ni herramientas (las ganzúas).</summary>
         public bool HasLoot
         {
             get
             {
                 foreach (GridItem item in items)
                 {
-                    if (!item.Item.IsTool) return true;
+                    if (!item.Item.IsTool && !item.Item.IsCash && !item.Item.IsChip) return true;
                 }
                 return false;
+            }
+        }
+
+        /// <summary>Cuántos objetos lleva sin contar las pilas de plata.</summary>
+        public int CountExceptCash
+        {
+            get
+            {
+                int count = 0;
+                foreach (GridItem item in items)
+                {
+                    if (!item.Item.IsCash) count++;
+                }
+                return count;
             }
         }
 
@@ -183,6 +197,36 @@ namespace Litoral.Simulation.Inventory
             return true;
         }
 
+        /// <summary>
+        /// Saca <paramref name="amount"/> de ese objeto sumando sus pilas, empezando por la más chica (así se liberan casillas).
+        /// Devuelve cuánto sacó (menos si no había tanto).
+        /// </summary>
+        public int TakeAmount(string name, int amount)
+        {
+            int taken = 0;
+            while (taken < amount)
+            {
+                GridItem smallest = null;
+                foreach (GridItem item in items)
+                {
+                    if (item.Item.Name == name && (smallest == null || item.Count < smallest.Count)) smallest = item;
+                }
+                if (smallest == null) break;
+                int n = smallest.Count < amount - taken ? smallest.Count : amount - taken;
+                Take(smallest, n);
+                taken += n;
+            }
+            return taken;
+        }
+
+        /// <summary>Una copia (para probar un cambio antes de hacerlo: si entra lo que se compra o se vende).</summary>
+        public GridInventory Clone()
+        {
+            var copy = new GridInventory(Width, Height);
+            foreach (GridItem item in items) copy.items.Add(new GridItem(item.Item, item.X, item.Y, item.Rotated, item.Count));
+            return copy;
+        }
+
         /// <summary>Saca <paramref name="count"/> de la pila (si quedan 0, el objeto se va de la grilla).</summary>
         public void Take(GridItem item, int count)
         {
@@ -195,11 +239,11 @@ namespace Litoral.Simulation.Inventory
         /// Cambia un objeto por otro en el mismo lugar (abrir un paquete). Si el nuevo no entra ahí, va al primer
         /// lugar libre; si no entra en ningún lado, no cambia nada y devuelve null.
         /// </summary>
-        public GridItem Replace(GridItem old, LootItem with)
+        public GridItem Replace(GridItem old, LootItem with, int count = 1)
         {
             if (!items.Contains(old)) return null;
             items.Remove(old);
-            GridItem placed = TryPlace(with, old.X, old.Y, false) ?? TryPlace(with, old.X, old.Y, true) ?? PlaceNew(with, 1);
+            GridItem placed = TryPlace(with, old.X, old.Y, false, count) ?? TryPlace(with, old.X, old.Y, true, count) ?? PlaceNew(with, count);
             if (placed == null) items.Add(old);
             return placed;
         }

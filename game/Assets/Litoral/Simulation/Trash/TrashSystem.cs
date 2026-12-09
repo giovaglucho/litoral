@@ -32,7 +32,8 @@ namespace Litoral.Simulation.Trash
             {
                 TrashLoot pick = Pick(state.Random, tuning.Loot);
                 if (pick == null) break;
-                GridItem placed = PlaceRandom(state.Random, bin.Grid, ToItem(state.Random, pick), Amount(state.Random, pick));
+                LootItem item = ToItem(state.Random, pick, out int cash);
+                GridItem placed = PlaceRandom(state.Random, bin.Grid, item, cash > 0 ? cash : Amount(state.Random, pick));
                 if (placed != null) bin.Hidden.Add(placed);
             }
             // Se revela de arriba abajo y de izquierda a derecha, como se revisa una grilla.
@@ -100,10 +101,9 @@ namespace Litoral.Simulation.Trash
             state.RevealTimer = 0f;
             GridItem item = bin.Hidden[0];
             bin.Hidden.RemoveAt(0);
-            if (item.Item.Name == CashName)
+            if (item.Item.IsCash)
             {
-                bag.AddCash(item.Value);
-                bin.Grid.Remove(item);
+                // La plata queda en el contenedor como cualquier objeto (sesión 19): se pasa a la mochila si hay lugar.
                 state.LastCash = item.Value;
                 state.Events.Add(TrashEvent.CashFound);
             }
@@ -141,13 +141,15 @@ namespace Litoral.Simulation.Trash
             if (package.Count > 1)
             {
                 // De una pila de paquetes se abre uno solo.
-                GridItem single = grid.TryAutoPlace(ToItem(state.Random, pick));
+                LootItem one = ToItem(state.Random, pick, out int cashOne);
+                GridItem single = cashOne > 0 ? AddAndFind(grid, one, cashOne) : grid.TryAutoPlace(one);
                 if (single == null) return null;
                 grid.Take(package, 1);
                 Opened(state, single);
                 return single;
             }
-            GridItem result = grid.Replace(package, ToItem(state.Random, pick));
+            LootItem inside = ToItem(state.Random, pick, out int cash);
+            GridItem result = grid.Replace(package, inside, cash > 0 ? cash : 1);
             if (result != null) Opened(state, result);
             return result;
         }
@@ -191,13 +193,16 @@ namespace Litoral.Simulation.Trash
             return table[table.Count - 1];
         }
 
-        private static LootItem ToItem(Random random, TrashLoot loot)
+        /// <summary>El objeto de esa entrada. Si es plata, <paramref name="cash"/> es el monto (la cantidad de la pila); si no, 0.</summary>
+        private static LootItem ToItem(Random random, TrashLoot loot, out int cash)
         {
+            cash = 0;
             if (loot.Kind == TrashLootKind.Cash)
             {
                 // Redondeado a $ 10 (los billetes sueltos de un contenedor).
                 int amount = random.Next(loot.MinValue / 10, loot.MaxValue / 10 + 1) * 10;
-                return new LootItem(CashName, Math.Max(10, amount), 1, 1, loot.Rarity);
+                cash = Math.Max(10, amount);
+                return LootItem.Money;
             }
             int value = loot.MaxValue > loot.MinValue ? random.Next(loot.MinValue, loot.MaxValue + 1) : loot.MinValue;
             return new LootItem(loot.Name, value, loot.Width, loot.Height, loot.Rarity, loot.StackLimit,
@@ -206,6 +211,17 @@ namespace Litoral.Simulation.Trash
 
         private static int Amount(Random random, TrashLoot loot) =>
             loot.Kind == TrashLootKind.Cash ? 1 : random.Next(Math.Max(1, loot.MinCount), Math.Max(1, loot.MaxCount) + 1);
+
+        private static GridItem AddAndFind(GridInventory grid, LootItem item, int count)
+        {
+            if (grid.Add(item, count) == 0) return null;
+            GridItem found = null;
+            foreach (GridItem existing in grid.Items)
+            {
+                if (existing.Item.Name == item.Name) found = existing;
+            }
+            return found;
+        }
 
         /// <summary>En un lugar al azar de la grilla (como cae en un contenedor); si no, en el primero libre.</summary>
         private static GridItem PlaceRandom(Random random, GridInventory grid, LootItem item, int count)

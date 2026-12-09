@@ -20,6 +20,7 @@ MonoBehaviour:
   PriceRate: 1
   OfferWidth: 6
   OfferHeight: 4
+  ChipPrice: 10
   SpotNames:
   - en una esquina del centro
   - en el borde oeste, junto a los galpones

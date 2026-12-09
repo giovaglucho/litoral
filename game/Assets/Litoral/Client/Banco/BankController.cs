@@ -150,6 +150,7 @@ namespace Litoral.Client.Banking
                 case BankRefusal.AlreadyOpen: return "Ya tenés cuenta en el Banco Ribereño.";
                 case BankRefusal.NoAccount: return "El cajero necesita una cuenta: se abre en la ventanilla, como vecino.";
                 case BankRefusal.NoBalance: return "La cuenta está en cero: se carga lavando la plata sucia.";
+                case BankRefusal.NoRoom: return "La plata no entra en la mochila: hacé lugar (cada casilla junta hasta $ 25.000).";
                 default: return "";
             }
         }

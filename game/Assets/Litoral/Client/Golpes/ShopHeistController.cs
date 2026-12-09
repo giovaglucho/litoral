@@ -255,7 +255,7 @@ namespace Litoral.Client.Heists
                     break;
                 case HeistEvent.CashTaken:
                     clickSource.Play();
-                    Say("+ " + Money(state.LastCash), "Efectivo: va a la plata que llevás encima.", true);
+                    Say("+ " + Money(state.LastCash), "Efectivo a la mochila: cada casilla junta hasta $ 25.000.", true);
                     break;
                 case HeistEvent.PoliceDispatched:
                     police.Report(layout.FrontDoorInside);

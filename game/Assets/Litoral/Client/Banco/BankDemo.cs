@@ -73,8 +73,24 @@ namespace Litoral.Client.Banking
             character.Teleport(start, yaw);
             monitor.Teleport(start);
             character.SetInputSource(this);
-            bank.Bag.AddCash(StartingCash);
-            BuildSteps();
+            if (CommandLine.Has("-cajero-lleno"))
+            {
+                // Sesión 19, tarea 3: cuenta con plata y la mochila casi llena (una pila de $ 20.000 y lo demás ocupado).
+                bank.State.Account.Open();
+                BankSystem.Launder(bank.State, 40000);
+                var grid = bank.Bag.Grid;
+                bank.Bag.AddCash(20000);
+                grid.TryPlace(new Litoral.Simulation.Inventory.LootItem("Notebook", 900, 3, 2, Litoral.Simulation.Inventory.ItemRarity.Uncommon), 1, 0, false);
+                grid.TryPlace(new Litoral.Simulation.Inventory.LootItem("Celular usado", 450, 1, 2, Litoral.Simulation.Inventory.ItemRarity.Uncommon), 4, 0, false);
+                for (int x = 0; x < 5; x++) grid.TryPlace(new Litoral.Simulation.Inventory.LootItem("Reloj de pulsera", 600, 1, 1, Litoral.Simulation.Inventory.ItemRarity.Uncommon), x, 2, false);
+                grid.TryPlace(new Litoral.Simulation.Inventory.LootItem("Encendedor de colección", 300), 0, 1, false);
+                BuildFullBagSteps();
+            }
+            else
+            {
+                bank.Bag.AddCash(StartingCash);
+                BuildSteps();
+            }
             StartCoroutine(Record());
         }
 
@@ -113,6 +129,24 @@ namespace Litoral.Client.Banking
             Add("tocar E como ladrón", t => t >= 0.1f, (s, t) => Face(counterLook), begin: bank.Press);
             Add("como ladrón no lo atienden", t => t >= 3.5f, (s, t) => Face(counterLook));
             Add("final", t => t >= 1.5f, (s, t) => Face(counterLook));
+        }
+
+        /// <summary>"-cajero-lleno": el cajero da $ 5.000 (completan la pila de $ 25.000) y después no da más: no entra.</summary>
+        private void BuildFullBagSteps()
+        {
+            Vector3 atm = bank.Atms[1].position;
+            Vector3 atmLook = atm + bank.Frame.right * 1.2f;
+            Add("mirar el banco", t => t >= 1.0f, (s, t) => Face(P(20f, 3f)));
+            Walk("ir a la puerta", P(20f, -1.8f));
+            Walk("entrar", P(20f, 1.6f));
+            Walk("ir al vestíbulo de cajeros", P(24.5f, 2.4f));
+            Walk("ponerse frente al cajero", atm);
+            Add("mirar el cajero", t => t >= 1.2f, (s, t) => Face(atmLook));
+            Add("extraer: completa la pila de $ 25.000", t => bank.State.LastWithdrawn > 0 || t > 6f, (s, t) => Face(atmLook), holdUse: true);
+            Add("soltar", t => t >= 2.4f, (s, t) => Face(atmLook));
+            Add("extraer otra vez: no entra", t => t >= 1.2f, (s, t) => Face(atmLook), holdUse: true);
+            Add("leer", t => t >= 3.6f, (s, t) => Face(atmLook));
+            Add("final", t => t >= 1.0f, (s, t) => Face(atmLook));
         }
 
         private void Walk(string name, Vector3 target) =>

@@ -96,7 +96,7 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
-        public void CashGoesStraightToTheMoneyOnHand()
+        public void CashStaysInTheBinAsAnItemToTake()
         {
             tuning.Loot.Clear();
             tuning.Loot.Add(new TrashLoot { Name = "Efectivo", Kind = TrashLootKind.Cash, MinValue = 300, MaxValue = 300 });
@@ -104,6 +104,11 @@ namespace Litoral.Simulation.Tests
             TrashSystem.Fill(state, state.Bins[0], tuning);
             Run(0.1f, press: true);
             Run(1.2f);
+            Assert.AreEqual(0, bag.Cash, "la plata queda en el contenedor como un objeto (sesión 19)");
+            GridItem cash = state.Bins[0].Grid.Items[0];
+            Assert.IsTrue(cash.Item.IsCash);
+            Assert.AreEqual(300, cash.Count);
+            Assert.IsTrue(GridInventory.TryQuickMove(state.Bins[0].Grid, cash, bag.Grid));
             Assert.AreEqual(300, bag.Cash);
             Assert.IsTrue(state.Bins[0].Grid.IsEmpty);
         }

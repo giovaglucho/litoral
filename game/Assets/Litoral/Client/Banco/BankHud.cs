@@ -54,7 +54,7 @@ namespace Litoral.Client.Banking
             Vector3 screen = view.WorldToScreenPoint(bank.AtmPosition + Vector3.up * 1.3f);
             if (screen.z <= 0f) return;
             bool busy = state.Withdrawing != null && state.Withdrawing.Active;
-            BankRefusal why = BankSystem.CanWithdraw(state);
+            BankRefusal why = BankSystem.CanWithdraw(state, bank.Bag);
             Rect rect = ObjectMenu.Open(screen, "Cajero automático", 1, why == BankRefusal.None ? 0 : 1);
             string detail = why == BankRefusal.None
                 ? $"mantener · en la cuenta: {BankController.Money(state.Account.Balance)}"
@@ -73,6 +73,7 @@ namespace Litoral.Client.Banking
                 case BankRefusal.AlreadyOpen: return "ya tenés cuenta";
                 case BankRefusal.NoAccount: return "sin cuenta (se abre en la ventanilla)";
                 case BankRefusal.NoBalance: return "en $ 0: se carga lavando";
+                case BankRefusal.NoRoom: return "no entra en la mochila: hacé lugar";
                 default: return "";
             }
         }

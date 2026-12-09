@@ -49,6 +49,12 @@ namespace Litoral.Simulation.Fencing
             if (state.Collect == null)
             {
                 if (!input.HoldCollect || !can || state.WaitRelease) return;
+                if (bag.CashRoom <= 0)
+                {
+                    state.WaitRelease = true;
+                    state.Events.Add(FenceEvent.NoRoom);
+                    return;
+                }
                 state.Collect = new HoldAction(tuning.CollectSeconds);
                 state.Events.Add(FenceEvent.CollectStarted);
             }
@@ -62,9 +68,10 @@ namespace Litoral.Simulation.Fencing
                 case HoldResult.Completed:
                     state.Collect = null;
                     state.WaitRelease = true;
-                    bag.AddCash(state.TableCash);
-                    state.LastCollected = state.TableCash;
-                    state.TableCash = 0;
+                    // Junta lo que entra en la mochila; el resto queda sobre la mesa (la plata ocupa lugar).
+                    int collected = bag.AddCash(state.TableCash);
+                    state.LastCollected = collected;
+                    state.TableCash -= collected;
                     state.Events.Add(FenceEvent.Collected);
                     break;
             }
@@ -87,9 +94,13 @@ namespace Litoral.Simulation.Fencing
         /// <summary>Lo que paga por un objeto, al peso; <paramref name="factor"/> es la fama.</summary>
         public static int PriceOf(LootItem item, FenceTuning tuning, float factor = 1f)
         {
+            if (item.IsChip) return (int)MathF.Round(tuning.ChipPrice * factor);
             // Al peso, como en el género (el precio de la etiqueta más el bono, sin redondear a cientos).
             return (int)MathF.Round(item.Value * tuning.PriceRate * factor);
         }
+
+        /// <summary>Lo que se le puede ofrecer: todo menos la plata.</summary>
+        public static bool CanOffer(LootItem item) => !item.IsCash;
 
         /// <summary>Lo que paga por todo lo ofrecido.</summary>
         public static int OfferValue(FenceState state, FenceTuning tuning)

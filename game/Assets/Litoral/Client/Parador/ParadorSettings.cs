@@ -28,14 +28,18 @@ namespace Litoral.Client.Parador
         [Tooltip("Ganzúas que entran en una casilla de la mochila")] public int LockpickStack;
         [Tooltip("Ganzúas que se compran de una vez con Ctrl + clic")] public int LockpickBulk;
 
-        [Header("Ruleta (la timba): un cero, se apuesta en efectivo")]
+        [Header("Ruleta (la timba): un cero, se juega solo con fichas (objetos de la mochila, se cambian 1 a 1)")]
         [Tooltip("s con las apuestas abiertas en cada tirada (la mesa gira sola)")] public float RouletteBettingSeconds;
+        [Tooltip("s que se ve el resultado (se marca y se paga) antes de limpiar el tablero")] public float RouletteResultSeconds;
+        [Tooltip("$ máximos en un mismo lugar del tablero")] public int RouletteMaxBet;
+        [Tooltip("Fichas que entran en una casilla de la mochila")] public int ChipStack;
+        [Tooltip("Rareza (color) de cada ficha, en el orden de Chips")] public Litoral.Simulation.Inventory.ItemRarity[] ChipRarities;
         [Tooltip("Pleno: veces lo apostado que devuelve")] public int StraightPayout;
         [Tooltip("Docena")] public int DozenPayout;
         [Tooltip("Color, par/impar y mitad")] public int EvenMoneyPayout;
         [Tooltip("s que gira la rueda")] public float SpinSeconds;
         [Tooltip("$ ganados desde los que sale el cartel grande")] public int BigWin;
-        [Tooltip("$ de cada ficha que se puede elegir")] public int[] Chips;
+        [Tooltip("$ de cada ficha, de la más chica a la más grande")] public int[] Chips;
 
         public MarketTuning ToMarketTuning() => new MarketTuning
         {
@@ -58,7 +62,12 @@ namespace Litoral.Client.Parador
             DozenPayout = DozenPayout,
             EvenMoneyPayout = EvenMoneyPayout,
             SpinSeconds = SpinSeconds,
+            ResultSeconds = RouletteResultSeconds,
             BigWin = BigWin,
+            MaxBet = RouletteMaxBet,
+            ChipValues = Chips,
+            ChipRarities = ChipRarities,
+            ChipStack = ChipStack,
         };
 
         public ParadorTuning ToTuning() => new ParadorTuning

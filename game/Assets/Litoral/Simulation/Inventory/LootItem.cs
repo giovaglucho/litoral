@@ -31,10 +31,21 @@ namespace Litoral.Simulation.Inventory
 
         public bool Stacks => StackLimit > 1;
 
-        /// <summary>Nombre de la plata en una grilla (al llegar a la mochila pasa a la plata encima).</summary>
+        /// <summary>Nombre de la plata: un objeto de la grilla (sesión 19, como en el género), $ 1 por unidad de la pila.</summary>
         public const string CashName = "Efectivo";
 
+        /// <summary>Cuánta plata junta una pila de una casilla (GDD §6: hasta $ 25.000; pasado eso, otra casilla).</summary>
+        public const int CashStack = 25000;
+
+        /// <summary>La plata como objeto: cada unidad vale $ 1 y la cantidad de la pila es el monto.</summary>
+        public static LootItem Money => new LootItem(CashName, 1, 1, 1, ItemRarity.Common, CashStack);
+
         public bool IsCash => Name == CashName;
+
+        /// <summary>Comienzo del nombre de las fichas de la ruleta ("Ficha de $ 1.000"): se apilan y se cambian en la timba.</summary>
+        public const string ChipPrefix = "Ficha de ";
+
+        public bool IsChip => Name != null && Name.StartsWith(ChipPrefix, System.StringComparison.Ordinal);
 
         /// <summary>Nombre de la ganzúa: objeto de la mochila, de un solo uso (se gasta una por puerta o caja abierta sin romper).</summary>
         public const string LockpickName = "Ganzúa";

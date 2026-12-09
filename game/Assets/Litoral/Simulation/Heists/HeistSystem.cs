@@ -396,7 +396,7 @@ namespace Litoral.Simulation.Heists
             runtime.Opened = true;
             LootContents loot = LootRoller.Roll(spec.Loot, state.Random);
             runtime.Contents = new GridInventory(spec.GridWidth, spec.GridHeight);
-            if (loot.Cash > 0) runtime.Contents.TryAutoPlace(new LootItem(LootItem.CashName, loot.Cash));
+            if (loot.Cash > 0) runtime.Contents.Add(LootItem.Money, loot.Cash);
             foreach (LootItem item in loot.Items) runtime.Contents.TryAutoPlace(item);
             if (layout.BonusItems.Count > 0 && state.ExtraLootChance > 0f && state.Random.NextDouble() < state.ExtraLootChance)
             {
@@ -512,21 +512,18 @@ namespace Litoral.Simulation.Heists
                 state.TakeTimer -= tuning.TakeItemSeconds;
                 PendingTake take = state.Taking[0];
                 state.Taking.RemoveAt(0);
-                if (take.Item.Item.IsCash && take.To == bag.Grid)
-                {
-                    // El efectivo no ocupa lugar en la mochila: se suma a la plata encima.
-                    if (!container.Remove(take.Item)) continue;
-                    bag.AddCash(take.Item.Value);
-                    state.TakenValue += take.Item.Value;
-                    state.LastCash = take.Item.Value;
-                    state.Events.Add(HeistEvent.CashTaken);
-                    state.Events.Add(HeistEvent.ItemTaken);
-                    continue;
-                }
+                // La plata es un objeto más (sesión 19): ocupa lugar y pasa solo lo que entra.
+                int cashBefore = take.Item.Item.IsCash && take.To == bag.Grid ? bag.Cash : -1;
                 bool moved = take.Quick
                     ? GridInventory.TryQuickMove(container, take.Item, take.To)
                     : GridInventory.TryMove(container, take.Item, take.To, take.X, take.Y, take.Rotated)
                       || GridInventory.TryQuickMove(container, take.Item, take.To);
+                if (moved && cashBefore >= 0 && bag.Cash > cashBefore)
+                {
+                    state.TakenValue += bag.Cash - cashBefore;
+                    state.LastCash = bag.Cash - cashBefore;
+                    state.Events.Add(HeistEvent.CashTaken);
+                }
                 if (moved) state.Events.Add(HeistEvent.ItemTaken);
             }
             if (state.Taking.Count == 0) state.TakeTimer = 0f;

@@ -9,6 +9,8 @@ namespace Litoral.Simulation.Fencing
         CollectStarted,
         CollectCancelled,
         Collected,
+        /// <summary>Quiso juntar la plata pero no le entra nada en la mochila.</summary>
+        NoRoom,
         Relocated,
     }
 }

@@ -149,7 +149,8 @@ namespace Litoral.Client.Codex
                 "que tocás con el mouse. Clic derecho abre los paquetes.");
             Tip("reducidor", "El reducidor", "reducidor",
                 "Atiende en un furgón y se muda cada tanto: buscalo en el mapa. Compra lo robado solo a ladrones y paga más " +
-                "con más fama. La plata la deja sobre la mesa: juntala con F.");
+                "con más fama. La plata la deja sobre la mesa: juntala con E. Si no te entra en la mochila, lo que sobra queda " +
+                "en la mesa hasta que hagas lugar. La plata no se le vende.");
             Tip("fama", "La fama", "famatip",
                 "Va del 1 al 5 y se gana solo siendo ladrón. Sube andando de ladrón y con cada golpe que sale bien. Mejora la venta y el botín extra, " +
                 "pero también salen más patrullas.");
@@ -166,6 +167,15 @@ namespace Litoral.Client.Codex
                 "Los contenedores verdes los revisa cualquiera, sin alarma: E y cada lugar se destapa de a uno. Sale basura " +
                 "(de a $ 10), efectivo, anillos, paquetes para abrir y, muy de vez en cuando, algo legendario. Se vuelven a " +
                 "llenar a los 10 minutos.");
+            Tip("plata", "La plata", "plata",
+                "El efectivo es un objeto de la mochila: cada casilla junta hasta $ 25.000 y pasado eso abre otra. Si no hay " +
+                "lugar, no se agarra: queda en el mueble, en el contenedor o en la mesa del reducidor, y el cajero y el escondite " +
+                "no te dan más de lo que entra. Al pagar se usan primero las pilas más chicas. Si te agarran, se pierde con la mochila.");
+            Tip("ruleta", "La ruleta", "ruleta",
+                "En la timba del Parador se juega solo con fichas. Junto a la mesa, la rueda elige Jugar o Cambiar. Cambiar compra " +
+                "fichas con el efectivo encima o las vende, 1 a 1. Las fichas van a la mochila (100 por casilla). Jugando: clic pone, " +
+                "clic derecho saca, X saca todo y Tab va al cambio. Cada tirada dura 43 s (20 de apuestas) y paga en fichas; " +
+                "tope de $ 200.000 por lugar. El reducidor paga $ 10 por ficha: cambialas en la mesa.");
             Tip("mapa", "El mapa", "mapa",
                 "M abre el mapa grande. Buscá un lugar en la lista, mirá su ficha y tocá «Llevame»: el GPS marca la ruta en " +
                 "violeta, también en el minimapa. Clic derecho marca cualquier punto; Supr borra la ruta.");

@@ -13,7 +13,18 @@ namespace Litoral.Editor
         public static FenceSettings GetOrCreate()
         {
             var settings = AssetDatabase.LoadAssetAtPath<FenceSettings>(AssetPath);
-            if (settings != null) return settings;
+            if (settings != null)
+            {
+                if (settings.ChipPrice == 0)
+                {
+                    // Sesión 19: las fichas de la ruleta valen $ 10 cada una para el reducidor, como en el género.
+                    settings.ChipPrice = 10;
+                    EditorUtility.SetDirty(settings);
+                    AssetDatabase.SaveAssets();
+                    Debug.Log("[Litoral] Datos del reducidor: precio de las fichas");
+                }
+                return settings;
+            }
 
             EditorFolders.Ensure("Assets/Litoral/Data/Reducidor");
             settings = ScriptableObject.CreateInstance<FenceSettings>();
@@ -26,6 +37,7 @@ namespace Litoral.Editor
             settings.PriceRate = 1f; // paga el precio de la etiqueta, como en el género (más el bono de la fama)
             settings.OfferWidth = 6;
             settings.OfferHeight = 4;
+            settings.ChipPrice = 10;
             settings.SpotNames = new List<string>
             {
                 "en una esquina del centro",

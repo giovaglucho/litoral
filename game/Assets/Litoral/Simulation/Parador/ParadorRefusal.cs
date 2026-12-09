@@ -12,5 +12,7 @@ namespace Litoral.Simulation.Parador
         StashFull,
         /// <summary>El escondite está vacío.</summary>
         StashEmpty,
+        /// <summary>La plata no entra en la mochila.</summary>
+        NoRoom,
     }
 }

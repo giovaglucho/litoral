@@ -16,6 +16,7 @@ namespace Litoral.Client.Fencing
         [Tooltip("parte del valor que paga (0 a 1)")] [Range(0f, 1f)] public float PriceRate;
         [Tooltip("celdas de la grilla de lo ofrecido")] public int OfferWidth;
         [Tooltip("celdas de la grilla de lo ofrecido")] public int OfferHeight;
+        [Tooltip("$ que paga por cada ficha de la ruleta (de cualquier valor; se cambian en la timba)")] public int ChipPrice;
         [Tooltip("Nombre de cada lugar donde estaciona (en el orden de las marcas Reducidor_1, _2...)")]
         public List<string> SpotNames = new List<string>();
 
@@ -29,6 +30,7 @@ namespace Litoral.Client.Fencing
             PriceRate = PriceRate,
             OfferWidth = OfferWidth,
             OfferHeight = OfferHeight,
+            ChipPrice = ChipPrice,
         };
 
         public string SpotName(int index) =>

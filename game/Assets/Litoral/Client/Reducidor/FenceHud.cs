@@ -57,7 +57,8 @@ namespace Litoral.Client.Fencing
                 fence.CanSell ? "abre la mochila" : "solo como ladrón (mantené P)", fence.CanSell);
             ObjectMenu.Row(rect, row, fence.Selected == FenceController.CollectOption,
                 cash ? $"Juntar la plata ({FenceController.Money(state.TableCash)})" : "Juntar la plata",
-                cash ? "mantener, quieto" : "no hay nada sobre la mesa", cash, collecting ? state.Collect.Progress : -1f);
+                !cash ? "no hay nada sobre la mesa" : fence.Bag.CashRoom <= 0 ? "no entra: hacé lugar" : "mantener, quieto",
+                cash && fence.Bag.CashRoom > 0, collecting ? state.Collect.Progress : -1f);
         }
     }
 }

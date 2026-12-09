@@ -100,7 +100,7 @@ namespace Litoral.Client.Custody
             var report = new ArrestReport
             {
                 LostCash = heist.Bag.Cash,
-                LostItems = heist.Bag.Grid.Count,
+                LostItems = heist.Bag.Grid.CountExceptCash,
                 FameBefore = fame.State.Level,
             };
             report.LostValue = heist.RobberArrested();
@@ -123,7 +123,7 @@ namespace Litoral.Client.Custody
                     Say("BAJASTE LAS MANOS", "Podés volver a correr.", true);
                     break;
                 case CustodyEvent.Fell:
-                    var report = new ArrestReport { LostCash = heist.Bag.Cash, LostItems = heist.Bag.Grid.Count, FameBefore = fame.State.Level };
+                    var report = new ArrestReport { LostCash = heist.Bag.Cash, LostItems = heist.Bag.Grid.CountExceptCash, FameBefore = fame.State.Level };
                     report.LostValue = heist.RobberArrested();
                     Equipment(report, false);
                     fame.Arrested();

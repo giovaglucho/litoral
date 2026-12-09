@@ -18,5 +18,7 @@ namespace Litoral.Simulation.Fencing
         /// <summary>Tamaño de la grilla de lo que se le ofrece.</summary>
         public int OfferWidth;
         public int OfferHeight;
+        /// <summary>$ que paga por cada ficha de la ruleta, sea del valor que sea (en el género, una trampa: se cambian en la timba).</summary>
+        public int ChipPrice;
     }
 }

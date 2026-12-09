@@ -166,7 +166,7 @@ namespace Litoral.Client.Parador
                 if (CommandLine.Has("-inicio-puente")) return false;
                 foreach (string arg in Environment.GetCommandLineArgs())
                 {
-                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador" && arg != "-demo-mercado" && arg != "-demo-cacho" && arg != "-demo-mision") return false;
+                    if (arg.StartsWith("-demo", StringComparison.Ordinal) && arg != "-demo-parador" && arg != "-demo-mercado" && arg != "-demo-cacho" && arg != "-demo-fichas" && arg != "-demo-mision") return false;
                 }
                 return true;
             }
@@ -249,7 +249,7 @@ namespace Litoral.Client.Parador
         {
             Open = window;
             Feedback = null;
-            Amount = Bag.Cash > 0 ? Mathf.Min(Bag.Cash, Stash.Room) : Stash.Amount;
+            Amount = Bag.Cash > 0 ? Mathf.Min(Bag.Cash, Stash.Room) : Mathf.Min(Stash.Amount, Bag.CashRoom);
             clickSource?.Play();
             if (window == Window.Talk)
             {
@@ -268,7 +268,7 @@ namespace Litoral.Client.Parador
         }
 
         /// <summary>El monto más alto que tiene sentido en la ventana abierta.</summary>
-        public int MaxAmount => Mathf.Max(Mathf.Min(Bag.Cash, Stash.Room), Stash.Amount);
+        public int MaxAmount => Mathf.Max(Mathf.Min(Bag.Cash, Stash.Room), Mathf.Min(Stash.Amount, Bag.CashRoom));
 
         public void SetAmount(int amount) => Amount = Mathf.Clamp(amount, 0, Mathf.Max(0, MaxAmount));
 
@@ -327,6 +327,7 @@ namespace Litoral.Client.Parador
                 case ParadorRefusal.InvalidAmount: return "Elegí cuánto (flechas, o T para todo).";
                 case ParadorRefusal.StashFull: return $"El escondite está lleno ({Money(Stash.Capacity)}).";
                 case ParadorRefusal.StashEmpty: return "El escondite está vacío.";
+                case ParadorRefusal.NoRoom: return "No te entra más plata en la mochila: hacé lugar (cada casilla junta hasta $ 25.000).";
                 default: return "";
             }
         }

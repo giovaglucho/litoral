@@ -31,7 +31,7 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(3000, bag.Cash);
             Assert.AreEqual(6, bag.Grid.Width);
             Assert.AreEqual(4, bag.Grid.Height);
-            Assert.AreEqual(1, bag.Grid.Count);
+            Assert.AreEqual(1, bag.Grid.CountExceptCash);
             Assert.AreEqual("Notebook", bag.Grid.ItemAt(2, 1).Item.Name);
         }
 
@@ -73,9 +73,8 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(MarketRefusal.None, MarketSystem.Buy(MarketItem.Lockpick, bag, tuning, 5));
             Assert.AreEqual(400, bag.Cash);
             Assert.AreEqual(6, bag.Grid.CountOf(LootItem.LockpickName));
-            Assert.AreEqual(1, bag.Grid.Count, "una sola casilla con 6");
-            Assert.AreEqual(6, bag.Grid.Items[0].Count);
-            Assert.AreEqual(300, bag.Grid.TotalValue, "el reducidor paga $ 50 cada una");
+            Assert.AreEqual(1, bag.Grid.CountExceptCash, "una sola casilla con 6");
+            Assert.AreEqual(300 + 400, bag.Grid.TotalValue, "el reducidor paga $ 50 cada una (más los $ 400 que quedan)");
             Assert.IsFalse(MarketSystem.Owns(MarketItem.Lockpick, bag, tuning));
             Assert.AreEqual(MarketRefusal.NoCash, MarketSystem.CanBuy(MarketItem.Lockpick, bag, tuning, 5));
             Assert.AreEqual(4, MarketSystem.Affordable(bag, tuning, 5));

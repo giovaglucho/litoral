@@ -84,6 +84,7 @@ namespace Litoral.Client.Heists
             if (CommandLine.Has("-ganzua")) BuildLockpickSteps();
             else if (CommandLine.Has("-arresto")) BuildArrestSteps();
             else if (CommandLine.Has("-rendicion")) BuildSurrenderSteps();
+            else if (CommandLine.Has("-plata")) BuildCashFenceSteps();
             else if (CommandLine.Has("-reducidor")) BuildFenceSteps();
             else if (CommandLine.Has("-policia")) BuildPoliceSteps();
             else BuildSteps();
@@ -99,6 +100,7 @@ namespace Litoral.Client.Heists
             // Sesión 19: "-con-equipo" arranca con la mochila mediana comprada (6 × 4) y "-ganzua" además con 3 ganzúas.
             if (CommandLine.Has("-con-equipo") || CommandLine.Has("-ganzua")) heist.Bag.Upgrade(6, 4);
             if (CommandLine.Has("-ganzua")) heist.Bag.Grid.Add(new LootItem(LootItem.LockpickName, 50, 1, 1, ItemRarity.Common, 20), 3);
+            if (CommandLine.Has("-plata")) FillForCashDemo(heist.Bag.Grid);
             StartCoroutine(Record());
         }
 
@@ -334,6 +336,63 @@ namespace Litoral.Client.Heists
 
         private void WalkTo(string name, Func<Vector3> target, bool sprint = false) =>
             Add(name, (s, t) => Reached(s, target()) || t > 30f, (s, t) => GoTo(s, target(), sprint, null));
+
+        /// <summary>
+        /// Variante "-plata" (sesión 19, tarea 3): llega con la mochila llena de lo de golpes anteriores ($ 40.000 en dos pilas,
+        /// un lingote de oro y más cosas).
+        /// </summary>
+        private static void FillForCashDemo(GridInventory bag)
+        {
+            bag.Add(LootItem.Money, 40000);
+            bag.TryPlace(new LootItem("Lingote de oro", 60000, 1, 1, ItemRarity.Rare), 2, 0, false);
+            bag.TryPlace(new LootItem("Notebook", 900, 3, 2, ItemRarity.Uncommon), 0, 1, false);
+            bag.TryPlace(new LootItem("Celular usado", 450, 1, 2, ItemRarity.Uncommon), 3, 0, false);
+            bag.TryPlace(new LootItem("Celular usado", 450, 1, 2, ItemRarity.Uncommon), 4, 0, false);
+            bag.TryPlace(new LootItem("Reloj de pulsera", 600, 1, 1, ItemRarity.Uncommon), 3, 2, false);
+            bag.TryPlace(new LootItem("Encendedor de colección", 300), 4, 2, false);
+        }
+
+        /// <summary>
+        /// Variante "-plata": vende el lingote; la plata no entra toda (cada casilla junta hasta $ 25.000) y el resto queda en
+        /// la mesa; vende la notebook para hacer lugar y junta lo que quedaba.
+        /// </summary>
+        private void BuildCashFenceSteps()
+        {
+            GridInventory Bag() => heist.Bag.Grid;
+            GridInventory Offer() => fence.State.Offer;
+            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
+            Add("la mochila llena: plata en pilas de hasta $ 25.000", (s, t) => t >= 4.2f, (s, t) => Look(), begin: () => inventory.DemoBackpack(true));
+            Add("cerrar la mochila", (s, t) => t >= 0.4f, (s, t) => Look(), begin: () => inventory.DemoBackpack(false));
+            Vector3 corner = P(48f, -6.5f);
+            Walk("por la vereda hasta la esquina", corner, sprint: true);
+            Walk("por la calle hasta el furgón", new Vector3(corner.x, 0f, fence.CounterPosition.z - 2.5f), sprint: true);
+            Walk("ponerse frente a la mesa", fence.CounterPosition);
+            Add("abrir la venta (E)", (s, t) => fence.State.Trading || t > 2f, (s, t) => Face(fence.VanPosition),
+                begin: () => fence.OpenOverride = true);
+            Pause(0.6f);
+            MoveItem("ofrecer el lingote", Bag, "Lingote de oro", Offer, 0, 0);
+            Pause(0.8f);
+            Press("vender", "Vender");
+            Pause(0.6f);
+            Press("cerrar la venta", "Cerrar");
+            Add("ver la plata sobre la mesa", (s, t) => t >= 1.4f, (s, t) => Face(fence.VanPosition));
+            Add("juntar la plata (E)", (s, t) => fence.State.Collect == null && t > 0.5f && fence.State.LastCollected > 0 || t > 8f,
+                (s, t) => Face(fence.VanPosition), begin: () => fence.CollectOverride = true);
+            Add("no entra toda: queda en la mesa", (s, t) => t >= 4.0f, (s, t) => Face(fence.VanPosition), begin: () => fence.CollectOverride = false);
+            Add("abrir la venta otra vez (E)", (s, t) => fence.State.Trading || t > 2f, (s, t) => Face(fence.VanPosition),
+                begin: () => fence.OpenOverride = true);
+            Pause(0.6f);
+            MoveItem("ofrecer la notebook para hacer lugar", Bag, "Notebook", Offer, 0, 0);
+            Pause(0.6f);
+            Press("vender", "Vender");
+            Pause(0.6f);
+            Press("cerrar la venta", "Cerrar");
+            Add("juntar lo que quedaba (E)", (s, t) => fence.State.TableCash == 0 || t > 8f, (s, t) => Face(fence.VanPosition),
+                begin: () => fence.CollectOverride = true);
+            Add("mirar la mochila", (s, t) => t >= 4.0f, (s, t) => Face(fence.VanPosition),
+                begin: () => { fence.CollectOverride = false; inventory.DemoBackpack(true); });
+            Add("final", (s, t) => t >= 1.0f, (s, t) => Face(fence.VanPosition), begin: () => inventory.DemoBackpack(false));
+        }
 
         /// <summary>Variante "-reducidor": mochila en grilla y venta al reducidor (H2.4).</summary>
         private void BuildFenceSteps()

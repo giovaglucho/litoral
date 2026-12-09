@@ -13,5 +13,7 @@ namespace Litoral.Simulation.Banking
         NoAccount,
         /// <summary>La cuenta está en cero (se carga lavando).</summary>
         NoBalance,
+        /// <summary>La plata no entra en la mochila (es un objeto de la grilla).</summary>
+        NoRoom,
     }
 }

@@ -8,8 +8,8 @@ namespace Litoral.Editor
     {
         public const string AssetPath = "Assets/Litoral/Data/Parador/Parador.asset";
 
-        /// <summary>2: tarea 2 de la sesión 19 (ganzúa de un solo uso, ruleta por tiradas sin tope).</summary>
-        private const int CurrentVersion = 2;
+        /// <summary>2: tarea 2 de la sesión 19 (ganzúa de un solo uso, ruleta por tiradas). 3: tarea 3 (ruleta con fichas).</summary>
+        private const int CurrentVersion = 3;
 
         public static ParadorSettings GetOrCreate()
         {
@@ -25,11 +25,12 @@ namespace Litoral.Editor
                 }
                 if (settings.DataVersion < CurrentVersion)
                 {
-                    FillVersion2(settings);
+                    if (settings.DataVersion < 2) FillVersion2(settings);
+                    FillVersion3(settings);
                     settings.DataVersion = CurrentVersion;
                     EditorUtility.SetDirty(settings);
                     AssetDatabase.SaveAssets();
-                    Debug.Log("[Litoral] Datos del Parador: versión 2 (ganzúa de un solo uso, ruleta por tiradas)");
+                    Debug.Log("[Litoral] Datos del Parador: versión 3 (ruleta con fichas)");
                 }
                 return settings;
             }
@@ -44,6 +45,7 @@ namespace Litoral.Editor
             settings.PassOfferRadius = 45f;
             FillPartB(settings);
             FillVersion2(settings);
+            FillVersion3(settings);
             settings.DataVersion = CurrentVersion;
             AssetDatabase.CreateAsset(settings, AssetPath);
             AssetDatabase.SaveAssets();
@@ -82,6 +84,27 @@ namespace Litoral.Editor
             settings.LockpickBulk = 5;
             settings.RouletteBettingSeconds = 35f;
             settings.SpinSeconds = 5f;
+        }
+
+        /// <summary>
+        /// Sesión 19 (tarea 3, aprobada): la ruleta se juega solo con fichas, como en el género (medido en la grabación y en
+        /// las guías): fichas de $ 1.000, 5.000, 25.000, 50.000 y 100.000 (común a exótica), 100 por casilla, cambio 1 a 1;
+        /// tiradas de 43 s (20 de apuestas, 15 de giro, 8 de resultado); tope de $ 200.000 por lugar del tablero.
+        /// </summary>
+        private static void FillVersion3(ParadorSettings settings)
+        {
+            settings.Chips = new[] { 1000, 5000, 25000, 50000, 100000 };
+            settings.ChipRarities = new[]
+            {
+                Litoral.Simulation.Inventory.ItemRarity.Common, Litoral.Simulation.Inventory.ItemRarity.Uncommon,
+                Litoral.Simulation.Inventory.ItemRarity.Epic, Litoral.Simulation.Inventory.ItemRarity.Legendary,
+                Litoral.Simulation.Inventory.ItemRarity.Exotic,
+            };
+            settings.ChipStack = 100;
+            settings.RouletteBettingSeconds = 20f;
+            settings.SpinSeconds = 15f;
+            settings.RouletteResultSeconds = 8f;
+            settings.RouletteMaxBet = 200000;
         }
     }
 }
