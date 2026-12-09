@@ -33,17 +33,17 @@ Resultado: video de tres ventanas y los números. Decisión: seguir con la libre
 2. Entrar y salir de la partida con un nombre; aparecer en el Parador; ver a los demás. **Desconectarse siendo ladrón = caer.**
 3. **Sale la policía IA** (patrullas, persecución automática, cerco automático, fama que apura a la policía). Quedan empleados, clientes, el vecino que denuncia y la alarma.
 4. Las acciones largas (Iniciar → Completar / Cancelar) las confirma el servidor; la plata y los objetos se mueven en el servidor, de una sola vez (nunca se duplican ni se pierden).
-5. Títeres por guion y **grabación de controles** (`-grabar-controles`), y las demos que usaban la policía IA rehechas con títeres.
+5. Títeres por guion y **grabación de controles** (`-grabar-controles`), y las demos que usaban la policía IA rehechas con títeres (estas, con el policía jugador: pasan a F3).
 Resultado: dos o tres ventanas en el barrio; uno da el golpe chico y el otro lo ve pasar.
 
-**Se hace en cuatro partes, con OK cada una (sesión 21):** **A** entrar con un nombre, aparecer en el Parador, verse con el rol y salir (puntos 1 y 2) — **aprobada**; **B** sale la policía IA (punto 3) — **aprobada**; **C** el servidor confirma las acciones y mueve la plata y los objetos, y desconectarse siendo ladrón te hace perder la mochila (puntos 2 y 4) — **hecha, esperando OK**; **D** grabación de controles y demos con títeres (punto 5).
+**Se hace en cuatro partes, con OK cada una (sesión 21):** **A** entrar con un nombre, aparecer en el Parador, verse con el rol y salir (puntos 1 y 2) — **aprobada**; **B** sale la policía IA (punto 3) — **aprobada**; **C** el servidor confirma las acciones y mueve la plata y los objetos, y desconectarse siendo ladrón te hace perder la mochila (puntos 2 y 4) — **aprobada**; **D** grabación de controles y demos con títeres (punto 5) — **hecha, esperando OK** (las demos de la policía —arresto, rendición, persecución— vuelven en F3, cuando hay policía jugador).
 
 ## F3 — Los 3 roles entre personas
 1. Vecino y ladrón en red: el pasamontañas se ve, el rol vale para todos; salir por el Paso lo termina.
 2. **Policía completo** (B10): comisaría con **4 cupos**, anotarse como vecino, equipo de la fuerza (sin armas hasta F7), **marcas de alarma** y registro en su mapa, **"¡rendite!"** (+20 %), esposar al rendido, secuestrar la mochila, **cortar el arresto** (otro ladrón), **coima** desde la cuenta de a $ 10.000 hasta $ 200.000 (B11), **terminar el turno y cobrar**, llamado de refuerzo, barreras en el Paso.
 3. **Fama por delitos** (B1), sin efecto en la policía (B2); **grupos de hasta 3** (arranque 4 / 2 / 1).
 4. **Tiempo de visita de 40 min** (C1).
-Resultado: video con el supervisor de ladrón y un policía (otra ventana o títere): golpe, persecución a pie, rendición, coima o arresto y cobro.
+Resultado: video con el supervisor de ladrón y un policía (otra ventana o títere): golpe, persecución a pie, rendición, coima o arresto y cobro. Vuelven las demos de la policía (arresto, rendición, persecución, con equipo) con un policía títere (viene de F2, punto 5).
 
 ## F4 — Lo que ya existe, en red
 1. Golpe chico entre varios (dos ladrones en el mismo local), mochila, revelado y **barrido manteniendo E** (B12).

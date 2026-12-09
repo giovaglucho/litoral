@@ -6,6 +6,9 @@
 #   -Titere    una ventana más por cada guion (de fábrica: ladron, vecino, recorrido, vaiven, saltos; o un archivo de
 #              texto). Entran solos con el nombre "Títere <guion>". Con "golpe" el títere da el golpe chico al kiosco
 #              (F2 parte C) y con "mirar" un vecino lo mira desde la calle; los dos viajan al kiosco al entrar.
+#              También puede ser una grabación de controles (F2 parte D): el títere repite lo que hizo esa ventana.
+#   -GrabarControles  cada ventana guarda sus controles en builds\red\controles-ventanaN.txt (para repetirlos con -Titere).
+#   -Semilla   fija el azar del servidor (el botín del kiosco): con la misma semilla, una grabación se repite igual.
 #   -Numeros   muestra en cada ventana el recuadro con los números de la red (también con F8).
 #   -Puente    arranca en el Puente en vez del Parador (como en F1).
 #   -Latencia  ida y vuelta simulada en ms en cada cliente; -Perdida  porcentaje de paquetes perdidos.
@@ -23,6 +26,8 @@ param(
     [switch]$Medir,
     [switch]$Numeros,
     [switch]$Puente,
+    [switch]$GrabarControles,
+    [int]$Semilla = 0,
     [int]$Puerto = 7777
 )
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
@@ -43,7 +48,8 @@ $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea # sin la barra 
 $screenW = $area.Width
 $screenH = $area.Height
 
-$Titere = @($Titere | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$Titere = @($Titere | ForEach-Object { $_ -split ',' } | Where-Object { $_ } |
+    ForEach-Object { if (Test-Path $_ -PathType Leaf) { (Resolve-Path $_).Path } else { $_ } })
 $total = $Clientes + $Titere.Count
 if ($total -lt 1) { throw 'Hace falta al menos una ventana (-Clientes o -Titere).' }
 $cols = if ($total -le 1) { 1 } else { 2 }
@@ -60,7 +66,9 @@ if ($Puente) { $common += '-inicio-puente' }
 $serverLog = Join-Path $folder 'servidor.log'
 $serverArgs = @('-batchmode', '-nographics', '-servidor', '-puerto', $Puerto, '-logFile', "`"$serverLog`"") + $common
 # Los títeres del golpe arrancan en el kiosco: el servidor los deja viajar a cualquier lado (solo para la prueba).
-if ($Titere | Where-Object { $_ -in @('golpe', 'mirar') }) { $serverArgs += '-viajes-libres' }
+# Las grabaciones arrancan donde arrancó la ventana que grabó: también viajan.
+if ($Titere | Where-Object { $_ -in @('golpe', 'mirar') -or (Test-Path $_ -PathType Leaf) }) { $serverArgs += '-viajes-libres' }
+if ($Semilla -ne 0) { $serverArgs += @('-semilla', $Semilla) }
 $server = Start-Process -FilePath $GameExe -PassThru -WindowStyle Hidden -ArgumentList $serverArgs
 $deadline = (Get-Date).AddSeconds(60)
 while (-not ((Test-Path $serverLog) -and (Select-String -Path $serverLog -Pattern 'Servidor escuchando' -Quiet))) {
@@ -77,12 +85,14 @@ for ($i = 0; $i -lt $total; $i++) {
     $name = "Ventana $($i + 1)"
     if ($i -ge $Clientes) {
         $guion = $Titere[$i - $Clientes]
-        $arguments += @('-titere', "`"$guion`"", '-nombre', "`"Títere $guion`"")
-        $name += " (títere: $guion)"
+        $shown = if (Test-Path $guion -PathType Leaf) { [IO.Path]::GetFileNameWithoutExtension($guion) } else { $guion }
+        $arguments += @('-titere', "`"$guion`"", '-nombre', "`"Títere $shown`"")
+        $name += " (títere: $shown)"
     } else {
         $arguments += '-entrar'
     }
     if ($Numeros) { $arguments += '-red-numeros' }
+    if ($GrabarControles) { $arguments += @('-grabar-controles', "`"$(Join-Path $folder ("controles-ventana{0}.txt" -f ($i + 1)))`"") }
     if ($Latencia -gt 0 -or $Perdida -gt 0) {
         $arguments += @('-latencia', $Latencia, '-perdida', $Perdida.ToString([Globalization.CultureInfo]::InvariantCulture))
     }

@@ -56,6 +56,13 @@ namespace Litoral.Client.Red
         private NetClient client;
         private NetInputRecorder recorder;
         private PuppetInput puppet;
+        private ControlPlayback playback;
+        private bool playbackDone;
+        private readonly List<HeistRequest> playbackRequests = new List<HeistRequest>();
+        private System.IO.StreamWriter controlLog;
+        private string controlLogPath;
+        private float controlLogFlush;
+        private Litoral.Client.Barrio.PassMonitor monitor;
         private Litoral.Client.Heists.ShopHeistController heist;
         private Litoral.Client.Heists.HeistDemo heistPuppet;
         private ushort requestsSent;
@@ -106,6 +113,7 @@ namespace Litoral.Client.Red
         public void Request(in HeistRequest request)
         {
             if (client == null) return;
+            if (controlLog != null) ControlRecording.WriteRequest(controlLog, request);
             client.SendHeistRequest(request);
             requestsSent++;
             requestTime = Time.unscaledTime;
@@ -135,6 +143,7 @@ namespace Litoral.Client.Red
             keyboard = FindAnyObjectByType<KeyboardMouseInput>();
             roles = FindAnyObjectByType<PlayerRoleController>();
             parador = FindAnyObjectByType<ParadorController>();
+            monitor = FindAnyObjectByType<Litoral.Client.Barrio.PassMonitor>();
             modelTemplate = player.GetComponentInChildren<Animator>(true).gameObject;
             foreach (Renderer renderer in modelTemplate.GetComponentsInChildren<Renderer>(true))
             {
@@ -155,7 +164,24 @@ namespace Litoral.Client.Red
 
             ICharacterInputSource source = player.InputSource;
             string script = CommandLine.Get("-titere");
-            if (script == "golpe" || script == "mirar")
+            string scriptText = script != null && System.IO.File.Exists(script) ? System.IO.File.ReadAllText(script) : null;
+            if (ControlRecording.IsRecording(scriptText))
+            {
+                // F2 parte D: el títere repite una grabación de controles.
+                ControlRecording recording = ControlRecording.Parse(scriptText);
+                playback = new ControlPlayback(recording, System.IO.Path.GetFileNameWithoutExtension(script))
+                {
+                    Teleport = (position, yaw) =>
+                    {
+                        player.Teleport(position, yaw);
+                        if (monitor != null) monitor.Teleport(position);
+                    },
+                };
+                source = playback;
+                shoulderCamera.ExternalControl = true;
+                Debug.Log($"[Red] títere que repite la grabación \"{playback.Name}\" ({recording.Entries.Count} controles, {recording.Seconds:0.0} s)");
+            }
+            else if (script == "golpe" || script == "mirar")
             {
                 // F2 parte C: el títere que roba el kiosco es la demo del golpe, manejando al jugador en red.
                 heistPuppet = FindAnyObjectByType<Litoral.Client.Heists.HeistDemo>();
@@ -179,9 +205,10 @@ namespace Litoral.Client.Red
             runner.Ticked += OnTick;
 
             // Los títeres no usan ni guardan el nombre de esta PC.
-            nameField = CommandLine.Get("-nombre") ?? (puppet != null ? $"Títere {puppet.Name}" : heistPuppet != null ? $"Títere {script}" : PlayerPrefs.GetString(NameKey, ""));
+            nameField = CommandLine.Get("-nombre") ?? (puppet != null ? $"Títere {puppet.Name}" : heistPuppet != null ? $"Títere {script}" : playback != null ? $"Títere {playback.Name}" : PlayerPrefs.GetString(NameKey, ""));
             serverField = CommandLine.Get("-conectar") ?? PlayerPrefs.GetString(ServerKey, $"127.0.0.1:{NetProtocol.DefaultPort}");
-            lobby = CommandLine.Has("-entrar") && puppet == null && heistPuppet == null;
+            lobby = CommandLine.Has("-entrar") && puppet == null && heistPuppet == null && playback == null;
+            controlLogPath = CommandLine.Get("-grabar-controles");
             if (lobby) ModalUi.Overlay = true;
             else Connect();
         }
@@ -192,9 +219,14 @@ namespace Litoral.Client.Red
             if (player != null) player.Teleported -= OnTeleported;
             client?.Dispose();
             if (Instance == this) Instance = null;
+            CloseControlLog();
         }
 
-        private void OnApplicationQuit() => client?.Dispose();
+        private void OnApplicationQuit()
+        {
+            CloseControlLog();
+            client?.Dispose();
+        }
 
         private void Connect()
         {
@@ -202,7 +234,7 @@ namespace Litoral.Client.Red
             int port = address.Length > 1 && int.TryParse(address[1], out int p) ? p : NetProtocol.DefaultPort;
             string host = address[0].Length > 0 ? address[0] : "127.0.0.1";
             string name = PlayerNames.Clean(nameField);
-            if (puppet == null && heistPuppet == null)
+            if (puppet == null && heistPuppet == null && playback == null)
             {
                 PlayerPrefs.SetString(NameKey, name);
                 PlayerPrefs.SetString(ServerKey, serverField.Trim());
@@ -233,6 +265,9 @@ namespace Litoral.Client.Red
             replaying = false;
             shoulderCamera.Yaw = spawn.Yaw;
             puppet?.SetYaw(spawn.Yaw);
+            playback?.Begin(spawn.Position.ToUnity(), spawn.Yaw);
+            playbackDone = false;
+            StartControlLog(spawn);
             prediction.Reset();
             ownJumps = 0;
             hasPendingTeleport = false;
@@ -267,6 +302,16 @@ namespace Litoral.Client.Red
                         : Litoral.Simulation.Parador.TravelDestination.Ciudad);
                 }
             }
+            if (playback != null && recorder.Enabled)
+            {
+                roles.ForceHoldMask = playback.MaskHeld;
+                if (heist != null) heist.HeldOverride = playback.HeldOption;
+                if (playback.Finished && !playbackDone)
+                {
+                    playbackDone = true;
+                    Debug.Log($"[Red] terminó la grabación \"{playback.Name}\"");
+                }
+            }
             if (!recorder.HasCommand) return;
             var command = new PlayerCommand(recorder.Take())
             {
@@ -289,6 +334,36 @@ namespace Litoral.Client.Red
                 Debug.Log($"[Red] salto-propio jugador={client.Id} n={ownJumps & 0xFF} t={NetBootstrap.Now.ToString("0.0000", CultureInfo.InvariantCulture)}");
             }
             client.SendInputs(seq, prediction.Recent(NetProtocol.InputRedundancy));
+            if (controlLog != null) ControlRecording.WriteCommand(controlLog, command);
+            if (playback != null)
+            {
+                foreach (HeistRequest request in playback.TakeRequests(playbackRequests))
+                {
+                    Request(request);
+                    if (request.Kind == HeistRequestKind.CloseContainer && heist != null) heist.NetClosed();
+                }
+            }
+        }
+
+        /// <summary>"-grabar-controles archivo": desde la bienvenida, guarda cada control y cada pedido que se manda.</summary>
+        private void StartControlLog(SpawnPoint spawn)
+        {
+            if (controlLogPath == null || controlLog != null) return;
+            string folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(controlLogPath));
+            if (!string.IsNullOrEmpty(folder)) System.IO.Directory.CreateDirectory(folder);
+            controlLog = new System.IO.StreamWriter(controlLogPath, false, new System.Text.UTF8Encoding(false));
+            ControlRecording.WriteHeader(controlLog, spawn.Position, spawn.Yaw);
+            Debug.Log($"[Red] grabando los controles en {controlLogPath}");
+            NetFeed.Add("Grabando tus controles (para un títere).");
+        }
+
+        private void CloseControlLog()
+        {
+            if (controlLog == null) return;
+            controlLog.Flush();
+            controlLog.Dispose();
+            controlLog = null;
+            Debug.Log($"[Red] controles grabados en {controlLogPath}");
         }
 
         /// <summary>Repite un tick ya jugado al corregir: el movimiento y, si hubo, el viaje.</summary>
@@ -381,6 +456,17 @@ namespace Litoral.Client.Red
                 }
             }
             if (puppet != null) shoulderCamera.Yaw = Mathf.LerpAngle(shoulderCamera.Yaw, puppet.Yaw, 1f - Mathf.Exp(-4f * Time.deltaTime));
+            if (playback != null)
+            {
+                shoulderCamera.Yaw = Mathf.LerpAngle(shoulderCamera.Yaw, playback.Yaw, 1f - Mathf.Exp(-20f * Time.deltaTime));
+                shoulderCamera.Pitch = playback.Pitch;
+            }
+            controlLogFlush += Time.unscaledDeltaTime;
+            if (controlLog != null && controlLogFlush > 1f)
+            {
+                controlLog.Flush();
+                controlLogFlush = 0f;
+            }
 
             statsTimer += Time.unscaledDeltaTime;
             if (statsTimer >= 1f)
@@ -484,6 +570,8 @@ namespace Litoral.Client.Red
             }
             string who = client.HasWelcome ? $"{client.NameOf(client.Id)} (jugador {client.Id})" : "Conectando…";
             if (puppet != null) who += $" · títere: {puppet.Name}";
+            if (playback != null) who += $" · repite: {playback.Name}";
+            if (controlLog != null) who += " · grabando controles";
             string lag = lagMs > 0 || lossPercent > 0f ? $"\nInternet simulada: {lagMs} ms, {lossPercent:0.#} % perdido" : "";
             string text = $"{who}\nIda y vuelta: {client.RoundTripMs} ms · sube {upRate:0.0} kB/s · baja {downRate:0.0} kB/s" +
                 $"\nCorrecciones: {prediction.Corrections} · otros: {remotes.Count}{lag}";
