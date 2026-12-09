@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8090", "--directory", "sitio"],
       "port": 8090
+    },
+    {
+      "name": "referencia",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8091", "--bind", "127.0.0.1", "--directory", "D:/Code/litoral-privado/referencia/robrun-wiki"],
+      "port": 8091
     }
   ]
 }

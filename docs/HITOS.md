@@ -1,6 +1,139 @@
 # Hitos
 
-> **Sesión 19 (2026-12-09): esta hoja de ruta 3 queda reemplazada.** El supervisor aprobó sacar los jugadores IA y hacer el multijugador primero, con los 3 roles jugables por personas. La hoja de ruta 4 (F0 documentos → F1 prueba de red → F2 base en red → F3 los 3 roles → F4 lo existente en red → F5 Envíos) se escribe en F0; resumen en `docs/ESTADO.md` ("Ahora mismo"). Lo de abajo queda como historia y referencia.
+# Hoja de ruta 4 (sesión 19, 2026-12-09) — borrador para aprobar
+
+Reemplaza a la hoja de ruta 3, que queda más abajo como historia. Sale del GDD 3.1.
+
+**Idea guía:** **multijugador primero, sin jugadores IA.** Los 3 roles (vecino, ladrón y policía) se juegan entre personas desde el principio; cada sistema nuevo nace en red. Después se suma el juego grande **en el orden del género**: lo que ya existe → Envíos → vehículos → combate → la Ciudad completa → golpes grandes → bases → bandas → temporada. **Bots al final, opcionales**, enchufados como un jugador más. **El port a navegador es la última tarea**, si se puede.
+
+**Cómo se prueba cada hito:** varias ventanas del juego en la PC del supervisor (una hace de servidor) y **títeres** que repiten un guion o una grabación de controles (no son IA: no deciden nada). Desde F4, también amigos por internet. Cada hito termina en algo **jugable en la PC** (build de Windows y video) que el supervisor prueba y aprueba. Una tarea a la vez.
+
+**Rótulos:** A1–A9, B1–B12 y C1–C10 son los puntos de la propuesta de fidelidad aprobada en la sesión 19 (lista en el encabezado de `docs/GDD.md`).
+
+## F0 — Documentos 🔄 en curso
+1. GDD 3.1: propuesta de fidelidad (A, B y C) y "sin jugadores IA, multijugador primero".
+2. Comparación sistema por sistema de Litoral contra el género (privada, en la carpeta de referencia).
+3. Esta hoja de ruta.
+4. ADR 0005: librería de red.
+Resultado: una página para aprobar antes de tocar código.
+
+**Entre F0 y F1: correcciones del catálogo y los íconos A1–A9** (aprobadas; no dependen de la red). Se hacen después de F0 porque el GDD 3.1 fija qué representa cada ícono (vehículos, armas, rarezas).
+
+## F1 — Prueba de red (chica y descartable)
+1. Con la librería del ADR 0005: un servidor y dos ventanas en la misma PC; **dos personajes que se ven y se mueven sincronizados** en el barrio, con el movimiento actual. El propio se mueve al instante (predicción) y los otros se ven suaves.
+2. Un **títere**: un tercer cliente que repite un guion (caminar, correr, saltar, agacharse).
+3. Medir: lo que tarda una tecla en verse en la otra ventana, el ancho de banda por jugador y cómo se siente con **latencia simulada** de internet (100–200 ms, 2 % de paquetes perdidos).
+4. `tools/red-local.ps1`: abre el servidor y N ventanas lado a lado (la primera vez, Windows pide permiso al firewall: un clic del supervisor).
+Resultado: video de tres ventanas y los números. Decisión: seguir con la librería o cambiar (es el momento barato).
+
+## F2 — Base en red: el servidor manda
+1. Servidor que corre la simulación de siempre (`Litoral.Simulation`) a 30 Hz con el barrio y el Parador; los clientes mandan controles y reciben lo que pasa. Puede ser una ventana más o un `.exe` sin ventana.
+2. Entrar y salir de la partida con un nombre; aparecer en el Parador; ver a los demás. **Desconectarse siendo ladrón = caer.**
+3. **Sale la policía IA** (patrullas, persecución automática, cerco automático, fama que apura a la policía). Quedan empleados, clientes, el vecino que denuncia y la alarma.
+4. Las acciones largas (Iniciar → Completar / Cancelar) las confirma el servidor; la plata y los objetos se mueven en el servidor, de una sola vez (nunca se duplican ni se pierden).
+5. Títeres por guion y **grabación de controles** (`-grabar-controles`), y las demos que usaban la policía IA rehechas con títeres.
+Resultado: dos o tres ventanas en el barrio; uno da el golpe chico y el otro lo ve pasar.
+
+## F3 — Los 3 roles entre personas
+1. Vecino y ladrón en red: el pasamontañas se ve, el rol vale para todos; salir por el Paso lo termina.
+2. **Policía completo** (B10): comisaría con **4 cupos**, anotarse como vecino, equipo de la fuerza (sin armas hasta F7), **marcas de alarma** y registro en su mapa, **"¡rendite!"** (+20 %), esposar al rendido, secuestrar la mochila, **cortar el arresto** (otro ladrón), **coima** desde la cuenta de a $ 10.000 hasta $ 200.000 (B11), **terminar el turno y cobrar**, llamado de refuerzo, barreras en el Paso.
+3. **Fama por delitos** (B1), sin efecto en la policía (B2); **grupos de hasta 3** (arranque 4 / 2 / 1).
+4. **Tiempo de visita de 40 min** (C1).
+Resultado: video con el supervisor de ladrón y un policía (otra ventana o títere): golpe, persecución a pie, rendición, coima o arresto y cobro.
+
+## F4 — Lo que ya existe, en red
+1. Golpe chico entre varios (dos ladrones en el mismo local), mochila, revelado y **barrido manteniendo E** (B12).
+2. Reducidor con la **plata en la mesa expuesta**: otro ladrón la puede robar y un policía secuestrar.
+3. Banco Ribereño (cuenta y cajero) en el servidor.
+4. Parador: viaje, Cacho (escondite y **lavado con comisión del 25 % y tope de $ 150.000**, B3), mercado negro, **ruleta compartida con el tablero completo** (C6), contenedores de basura, **billete de lotería** (C5), misión guiada por jugador, mapa y códex.
+5. Guardado de cada jugador en el servidor (para volver a entrar con lo suyo).
+6. **Primera prueba por internet** con uno o dos amigos (servidor en la PC del supervisor o alquilado: se decide ahí).
+Resultado: build y video de una partida de tres.
+
+## F5 — Árbol de Envíos y mercado negro
+1. El árbol entero (171 casillas, 8 ramas, H desde cualquier lado y desde Cacho), con el catálogo corregido; cada casilla se desbloquea una vez y después se compra en el mercado negro; solo se desbloquea lo que ya existe en el juego.
+2. Mercado negro con pestañas y niveles; las compras pasan por el servidor.
+3. Mochilas y riñonera con los tamaños del género.
+
+## F6 — Vehículos y escape
+1. Playas de estacionamiento con **auto de alquiler gratis** (2 filas, 1 carga); baúles que cualquiera fuerza; **carga con las dos manos**; **contrabandista** (2 puntos) que compra carga.
+2. Patrulleros de la fuerza, menos ágiles que los autos de los ladrones; barreras en los Pasos.
+3. Los 8 vehículos por nivel (B7, GDD §8), manejables en la Ciudad (el auto propio con garaje llega con la base, F10). El paso del auto de la misión "Vida nueva".
+4. El Cordón sin ley, con rutas.
+
+## F7 — Combate
+1. Armas con los tipos del género (B6): pistolas, revólver, subfusiles, escopetas, fusiles de asalto, fusil automático, fusil de tirador y ametralladora de la armería; munición de 4 tipos; cabeza ×1,5; caída con la distancia; armas de arranque tiradas por la Ciudad; policía solo con pistola en una ciudad nueva.
+2. Chalecos, placas, calmantes, inyectores, botiquín y granadas; escondites.
+3. Derribo, rematar y levantar en juego; **pedido de captura** (+1 por vecino muerto, 3 = todos te ven); desgaste sin reparación.
+4. **Faltas de vecinos y policías** (C3): atropellar, romper cosas, bloquear con el auto o voltear a alguien; celda temporal en 10.
+
+## F8 — La Ciudad completa
+1. `docs/MUNDO.md` 3.0: **28 lugares de golpe en 4 barrios** (C9), armados por piezas y auditados; 6 puntos de reducidor, 2 de contrabandista, 13 cajeros y 21 playas.
+2. Cada local con su familia de botín (verdes, violetas y un dorado) y su objeto estrella.
+3. **Tablero eléctrico y cámaras** (C8).
+4. **Tiendas para vecinos** al triple (C7).
+5. Mapa grande con las capas de la Ciudad completa.
+
+## F9 — Golpes grandes y eventos
+1. Llaves con nombre (verdes, violetas y tarjetas), cuartos cerrados con computadora, minitaladro.
+2. Objetos acumulativos (cámara de acción, tablet, pendrive, juego de llaves de cajas de seguridad, evidencias) y **trueque de 9 recetas** (B8).
+3. **El Banco Ribereño por dentro** (C10): taladro pesado, cajas, cajitas, pilas, bolsas y la bóveda de oro.
+4. Museo de la Barranca (cortavidrios), armería de la comisaría (tarjeta), auto exhibido del casino-hotel (inhibidor).
+5. Eventos con reloj (carga valiosa, cajeros recargados) y avisos de la Ciudad.
+
+## F10 — Bases y producción
+1. El Cordón: 10 distritos en anillos, asentamientos en hexágonos, atajos; títulos y parcela; casilla rodante con cerco y portón.
+2. Escritorio de lavado (sin comisión, sigue desconectado), computadora del mercado negro, cama para reaparecer.
+3. **Auto propio** con garaje, casillero de llaves, elevador y mejoras (taller de la estación de servicio).
+4. Construcción por ítems; producción (cultivo, laboratorio de tres estaciones, mesa de cargamentos, mesa de contrabando); **colecciones al contrabandista** (B4).
+5. Asalto y defensa: panel, **fusibles que se compran** (+1/+3/+5) y **llave maestra** (B5), decodificadores, alarmas; **mudanza con bloqueo de asalto** (C4).
+
+## F11 — Bandas y territorio
+1. Bandas de hasta 100: crear, rangos, invitar, caja, pantalla de la banda.
+2. Escalera de 5 escalones con impuestos hacia arriba (GDD §12).
+3. Comercios protegidos (apuesta, toma con día y hora, 3, 6 o 12 por bando).
+4. Disputa de distritos, treguas, el distrito central y el Patrón.
+
+## F12 — Temporadas, cuentas y Prontuario
+1. Cuentas y base de datos.
+2. Temporadas de 7 días escalonadas; el Operativo y su parte de cierre.
+3. **Prontuario** con la escala del género (B9) y sus desbloqueos; **deuda con Cacho** (C2).
+4. **El Penal** jugable (era H3.3): inicio y fin de cada temporada, tatuador, tablón, teléfono, buzón.
+5. Emparejamiento por edad de ciudad; cambio de ciudad simple.
+
+## F13 — Lanzamiento
+1. Moderación, reportes, anti-trampas, protección DDoS, servidor en Sudamérica, reconexión automática.
+2. Día y noche, tormentas.
+3. Revisión legal (abogado, INPI, clasificación por edad).
+4. Publicación.
+
+## Al final, opcionales
+- **Bots** que se enchufan como un jugador más (mismos controles, sin reglas aparte; ADR 0002 revisado).
+- **Port a navegador**, si se puede.
+
+## Qué pasó con la hoja de ruta 3
+| Hoja de ruta 3 | En la 4 |
+|---|---|
+| H0, H1, H2, H3.1, H3.2 (hechos) | Base de F2–F4: se pasan a red |
+| H3.3 El Penal | F12 |
+| H3.4 Coima | F3 |
+| H3.5 Colecciones, lotería y aviso al vender | Colecciones en F10; lotería en F4; aviso al vender en F4 |
+| H3.6 Reinicio de temporada | F12 |
+| H4 Vehículos | F6 (auto propio y mejoras en F10) |
+| H5 Combate | F7 |
+| H6 La ciudad viva (IA) | **Sale.** La policía jugable pasa a F3; vecinos y testigos quedan como barrio |
+| H7 Golpes grandes | F8 (Ciudad) y F9 |
+| H8 Multijugador | F1–F4 (pasa al principio) |
+| H9 Bases | F10 |
+| H10 Bandas | F11 |
+| H11 Temporadas | F12 |
+| H12 Lanzamiento | F8 (barrios), F13 |
+
+---
+
+# Hoja de ruta 3 (historia)
+
+> **Sesión 19 (2026-12-09): reemplazada por la hoja de ruta 4** (arriba). Queda como historia y referencia.
 
 Hoja de ruta 3 (2026-12-07), aprobada hito por hito por el supervisor en la sesión 6, a partir del GDD 2.0. **Ajustada al GDD 3.0 (aprobado en la sesión 13)**: cada tarea se hace igual a lo que describe la wiki del género; las tareas marcadas *(3.0)* son nuevas o cambiaron.
 Cada hito termina en algo **jugable en la PC (Windows)** que el supervisor prueba y aprueba. Una tarea a la vez.
