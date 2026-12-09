@@ -9,7 +9,6 @@ using Litoral.Client.Heists;
 using Litoral.Client.Inventory;
 using Litoral.Client.Map;
 using Litoral.Client.Options;
-using Litoral.Client.Police;
 using Litoral.Client.Roles;
 using Litoral.Client.Trash;
 using Litoral.Simulation.Characters;
@@ -22,7 +21,7 @@ namespace Litoral.Client.Pruebas
     /// <summary>
     /// Demo grabada de las novedades del GDD 3.0. Con "-demo-novedades &lt;carpeta&gt;": el menú de Esc y las opciones,
     /// un contenedor de basura (se revela de a uno, efectivo directo, pasar con doble clic, abrir un paquete), el mapa
-    /// grande con su ficha y el GPS, el golpe denunciado con el cerco en el Paso y el códex. Cada cuadro se guarda como JPG.
+    /// grande con su ficha y el GPS, el golpe denunciado y el códex (el cerco en el Paso salió con la policía IA, F2). Cada cuadro se guarda como JPG.
     /// Con "-captura-novedades &lt;carpeta&gt;" guarda solo algunas fotos fijas (para el códex y la web).
     /// </summary>
     public sealed class NovedadesDemo : MonoBehaviour, ICharacterInputSource
@@ -37,7 +36,6 @@ namespace Litoral.Client.Pruebas
         [SerializeField] private PlayerRoleController roles;
         [SerializeField] private PassMonitor monitor;
         [SerializeField] private ShopHeistController heist;
-        [SerializeField] private PoliceController police;
         [SerializeField] private TrashController trash;
         [SerializeField] private InventoryUi inventory;
         [SerializeField] private GameMenu menu;
@@ -166,20 +164,9 @@ namespace Litoral.Client.Pruebas
             Add("cerrar el mapa", t => t >= 0.4f, (s, t) => Face(bin), begin: map.Close);
             Add("seguir la línea violeta", t => t >= 6f, (s, t) => FollowRoute(s), still: "gps");
 
-            // 4 · Golpe denunciado y cerco en el Paso
+            // 4 · Golpe denunciado (queda una marca para la policía)
             Add("ponerse el pasamontañas", t => roles.Role.IsRobber || t > 6f, (s, t) => Look(), holdMask: true);
             Add("el golpe queda denunciado", t => t >= 3.2f, (s, t) => Look(), begin: heist.DemoDenounce, still: "denunciado");
-            Add("el cerco", t => t >= 2.8f, (s, t) => Look(), begin: police.DemoPlaceBlocker, still: "cerco");
-            Add("ir al Puente", t => t >= 0.1f, (s, t) => Look(), begin: () =>
-            {
-                Vector3 start = new Vector3(372f, 0f, 352f);
-                if (Physics.Raycast(start + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 60f)) start.y = hit.point.y;
-                yaw = 20f;
-                character.Teleport(start, yaw);
-                monitor.Teleport(start);
-            });
-            Add("caminar hacia el Paso", t => police.Force.AnyChasing || t > 14f, (s, t) => GoTo(s, new Vector3(373f, 0f, 396f), walk: t < 3f), still: "cerco-paso");
-            Add("¡te vio!", t => t >= 2.2f, (s, t) => GoTo(s, new Vector3(372f, 0f, 330f)), still: "te-vio");
 
             // 5 · Códex
             Add("escapar lejos", t => t >= 0.1f, (s, t) => Look(), begin: () =>
@@ -189,7 +176,7 @@ namespace Litoral.Client.Pruebas
                 monitor.Teleport(away);
             });
             Add("K: códex (efectos)", t => t >= 3f, (s, t) => Look(), begin: () => codex.Open(0), still: "codex");
-            Add("cerco en el Paso", t => t >= 2.6f, (s, t) => Look(), begin: () => codex.DemoSelect("Cerco en el Paso"));
+            Add("denunciado", t => t >= 2.6f, (s, t) => Look(), begin: () => codex.DemoSelect("Denunciado"));
             Add("consejos", t => t >= 2.4f, (s, t) => Look(), begin: () => { codex.SetTab(1); codex.DemoSelect("La basura"); }, still: "codex-consejos");
             Add("el mapa", t => t >= 2.4f, (s, t) => Look(), begin: () => codex.DemoSelect("El mapa"));
             Add("cerrar", t => t >= 1.5f, (s, t) => Look(), begin: codex.Close);

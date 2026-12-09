@@ -41,9 +41,3 @@ MonoBehaviour:
   - 0.2
   - 0.35
   - 0.5
-  PoliceResponseFactor:
-  - 1
-  - 0.95
-  - 0.88
-  - 0.8
-  - 0.7

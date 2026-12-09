@@ -1,6 +1,5 @@
 using Litoral.Client.Characters;
 using Litoral.Client.Fame;
-using Litoral.Client.Police;
 using Litoral.Client.Robo;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Characters;
@@ -15,8 +14,7 @@ namespace Litoral.Client.Heists
     /// <summary>
     /// H2.3: corre las reglas de un golpe chico (<see cref="HeistSystem"/>) en cada tick y muestra el resultado:
     /// panel de alarma, puertas y muebles que se abren, empleados con las manos arriba, clientes al piso o corriendo.
-    /// Cuando el golpe se denuncia le avisa a la policía IA (<see cref="PoliceController"/>), que va al lugar, persigue
-    /// y arresta. Las reglas las decide la simulación; esto solo dibuja y lee el teclado
+    /// Cuando el golpe se denuncia queda una marca para la policía (los policías son personas: F3). Las reglas las decide la simulación; esto solo dibuja y lee el teclado
     /// (E = primera acción del menú, F = segunda).
     /// </summary>
     [DefaultExecutionOrder(10)]
@@ -31,7 +29,6 @@ namespace Litoral.Client.Heists
         [SerializeField] private MovementSettings movementSettings;
         [SerializeField] private ShopSite site;
         [SerializeField] private FameController fame;
-        [SerializeField] private PoliceController police;
         [SerializeField] private Litoral.Client.Barrio.PassMonitor monitor;
 
         [Header("Personajes")]
@@ -155,7 +152,7 @@ namespace Litoral.Client.Heists
         {
             int held = -1;
             if (HeldOverride.HasValue) held = HeldOverride.Value;
-            else if (keyboard.Active && !police.Cuffed)
+            else if (keyboard.Active && !keyboard.Frozen)
             {
                 if (Input.GetKey(Litoral.Client.Interface.MenuCursor.UseKey)) held = cursor.Index;
             }
@@ -167,9 +164,7 @@ namespace Litoral.Client.Heists
             {
                 HeldOption = held,
                 ExtraLootChance = fame.ExtraLootChance,
-                PoliceOnTail = police.OnTail,
             }, Bag, tuning, layout, deltaTime);
-            if (state.Police == PoliceState.Dispatched) state.PoliceEta = police.Force.Eta;
 
             bonusThisTick = false;
             foreach (HeistEvent e in state.Events) OnEvent(e);
@@ -258,9 +253,7 @@ namespace Litoral.Client.Heists
                     Say("+ " + Money(state.LastCash), "Efectivo a la mochila: cada casilla junta hasta $ 25.000.", true);
                     break;
                 case HeistEvent.PoliceDispatched:
-                    police.Report(layout.FrontDoorInside);
-                    state.PoliceEta = police.Force.Eta;
-                    Say("GOLPE DENUNCIADO", $"La policía llega en unos {Mathf.Max(5f, Mathf.Round(state.PoliceEta / 5f) * 5f):0} s.", false);
+                    Say("GOLPE DENUNCIADO", "Quedó marcado en el mapa de la policía: si hay policías de turno, van a venir.", false);
                     break;
                 case HeistEvent.PoliceArrived:
                     Say("¡LLEGÓ LA POLICÍA!", "Alejate del local sin que te alcance.", false);
@@ -268,7 +261,6 @@ namespace Litoral.Client.Heists
                 case HeistEvent.Escaped:
                     // GDD 3.0: alejarse del local no alcanza. El golpe cuenta (y suma fama) al cruzar el Paso
                     // con vida o al venderle lo robado al reducidor.
-                    police.CloseIncident();
                     EscapePending = !Bag.IsEmpty;
                     Say("TE ALEJASTE DEL LOCAL", Bag.IsEmpty
                         ? "Te fuiste sin nada."
@@ -289,7 +281,6 @@ namespace Litoral.Client.Heists
             UpdatePanelLamp();
         }
 
-        /// <summary>La policía llegó al local.</summary>
         /// <summary>La policía llegó al local. Con <paramref name="announce"/> en falso no muestra el cartel (ya lo están persiguiendo).</summary>
         public void PoliceArrived(bool announce = true)
         {
@@ -307,7 +298,6 @@ namespace Litoral.Client.Heists
         public int RobberArrested()
         {
             int lost = HeistSystem.RobberArrested(state, Bag, tuning);
-            police.CloseIncident();
             EscapePending = false;
             return lost;
         }

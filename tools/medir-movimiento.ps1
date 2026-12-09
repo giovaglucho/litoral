@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force $frames | Out-Null
 $log = Join-Path $BuildsPath 'ultima-medicion.log'
 
 Write-Host 'Midiendo el movimiento (el juego se abre y se cierra solo)...' -ForegroundColor Cyan
-$arguments = @('-prueba-movimiento', "`"$frames`"", '-sin-policia', '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
+$arguments = @('-prueba-movimiento', "`"$frames`"", '-logFile', "`"$log`"", '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0')
 $process = Start-Process -FilePath $GameExe -ArgumentList $arguments -PassThru
 if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "La medición no terminó en 5 minutos. Log: $log" }
 if (-not (Test-Path (Join-Path $frames 'medicion.json'))) { throw "La prueba no escribió la medición. Log: $log" }

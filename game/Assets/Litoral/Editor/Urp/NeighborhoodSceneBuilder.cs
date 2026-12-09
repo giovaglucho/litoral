@@ -9,7 +9,6 @@ using Litoral.Client.Fame;
 using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
 using Litoral.Client.Inventory;
-using Litoral.Client.Police;
 using Litoral.Client.Roles;
 using Litoral.Client.Robo;
 using Litoral.Client.Trash;
@@ -48,7 +47,7 @@ namespace Litoral.Editor.Urp
             HeistDataBuilder.GetOrCreate();
             FenceDataBuilder.GetOrCreate();
             FameDataBuilder.GetOrCreate();
-            PoliceDataBuilder.GetOrCreate();
+            var streetSettings = StreetDataBuilder.GetOrCreate();
             CustodyDataBuilder.GetOrCreate();
             BankDataBuilder.GetOrCreate();
             TrashDataBuilder.GetOrCreate();
@@ -64,7 +63,7 @@ namespace Litoral.Editor.Urp
             var heistSettings = AssetDatabase.LoadAssetAtPath<HeistSettings>(HeistDataBuilder.AssetPath);
             var fenceSettings = AssetDatabase.LoadAssetAtPath<FenceSettings>(FenceDataBuilder.AssetPath);
             var fameSettings = AssetDatabase.LoadAssetAtPath<FameSettings>(FameDataBuilder.AssetPath);
-            var policeSettings = AssetDatabase.LoadAssetAtPath<PoliceSettings>(PoliceDataBuilder.AssetPath);
+            streetSettings = AssetDatabase.LoadAssetAtPath<Litoral.Client.Map.StreetSettings>(StreetDataBuilder.AssetPath);
             var custodySettings = AssetDatabase.LoadAssetAtPath<CustodySettings>(CustodyDataBuilder.AssetPath);
             var bankSettings = AssetDatabase.LoadAssetAtPath<BankSettings>(BankDataBuilder.AssetPath);
             var trashSettings = AssetDatabase.LoadAssetAtPath<TrashSettings>(TrashDataBuilder.AssetPath);
@@ -124,35 +123,7 @@ namespace Litoral.Editor.Urp
             KioskInteriorBuilder.Parts kiosk = KioskInteriorBuilder.Build(neighborhood, characterPrefab, runner, materials);
             var playerHands = player.AddComponent<HandsUpPose>();
             Wire(playerHands, ("animator", playerModel.GetComponentInChildren<Animator>()));
-            // H2.6: la policía IA (patrullas a pie que salen de la comisaría)
-            var police = new GameObject("Policia (reglas)").AddComponent<PoliceController>();
-            var officers = new NpcCharacter[policeSettings.Officers];
-            var officerBodies = new CharacterController[policeSettings.Officers];
-            var officersRoot = new GameObject("Policias").transform;
-            Material uniform = materials.Tinted("Ropa_Policia", new Color(0.55f, 0.72f, 1.35f));
-            for (int i = 0; i < officers.Length; i++)
-            {
-                officerBodies[i] = NewBody($"Policia {i + 1} (cuerpo)", movement);
-                officerBodies[i].transform.SetParent(officersRoot, true);
-                var officer = (GameObject)PrefabUtility.InstantiatePrefab(characterPrefab);
-                officer.name = $"Policia {i + 1}";
-                officer.transform.SetParent(officersRoot, true);
-                foreach (SkinnedMeshRenderer skinned in officer.GetComponentsInChildren<SkinnedMeshRenderer>())
-                {
-                    if (skinned.name.StartsWith("Ropa")) skinned.sharedMaterial = uniform;
-                }
-                officers[i] = officer.AddComponent<NpcCharacter>();
-                var officerDriver = officer.AddComponent<CharacterAnimatorDriver>();
-                Wire(officers[i], ("runner", runner));
-                Wire(officerDriver, ("character", officers[i]), ("animator", officer.GetComponentInChildren<Animator>()));
-            }
-            var stationDoor = new GameObject("Comisaria (puerta)").transform;
-            stationDoor.position = Mark(neighborhood, "Comisaria").position;
             AudioSource alarm = Sound("Timbre de alarma", kiosk.PanelLamp.transform, true, 3f, 80f);
-            // MB.3: sirena más suave (el supervisor la encontraba molesta): se oye cerca y se apaga con la distancia.
-            AudioSource siren = Sound("Sirena", null, true, 6f, 140f);
-            siren.volume = 0.45f;
-            siren.dopplerLevel = 0f;
             AudioSource click = Sound("Clic", null, false, 1f, 10f);
             click.spatialBlend = 0f;
             AudioSource crash = Sound("Golpe", null, false, 1f, 10f);
@@ -161,19 +132,14 @@ namespace Litoral.Editor.Urp
             // H2.7: rendición, esposado, parte y reaparición
             var custody = new GameObject("Custodia").AddComponent<CustodyController>();
             Wire(heist, ("monitor", monitor), ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles),
-                ("settings", heistSettings), ("movementSettings", movement), ("site", kiosk.Site), ("fame", fame), ("police", police),
+                ("settings", heistSettings), ("movementSettings", movement), ("site", kiosk.Site), ("fame", fame),
                 ("panelLamp", kiosk.PanelLamp), ("panelLight", kiosk.PanelLight), ("serviceDoor", kiosk.ServiceDoor),
                 ("alarmSource", alarm), ("clickSource", click), ("crashSource", crash));
             WireArray(heist, "employeeHands", kiosk.EmployeeHands);
             WireArray(heist, "customers", kiosk.Customers);
             WireArray(heist, "customerHands", kiosk.CustomerHands);
-            Wire(police, ("runner", runner), ("player", character), ("roles", roles), ("monitor", monitor),
-                ("fame", fame), ("heist", heist), ("settings", policeSettings), ("movementSettings", movement), ("station", stationDoor),
-                ("custody", custody), ("sirenSource", siren));
             Wire(custody, ("runner", runner), ("player", character), ("keyboard", keyboard), ("roles", roles), ("monitor", monitor),
-                ("fame", fame), ("heist", heist), ("police", police), ("settings", custodySettings), ("playerHands", playerHands));
-            WireArray(police, "officers", officers);
-            WireArray(police, "officerBodies", officerBodies);
+                ("fame", fame), ("heist", heist), ("settings", custodySettings), ("playerHands", playerHands));
             var heistHud = new GameObject("Pantalla del golpe").AddComponent<HeistHud>();
             Wire(heistHud, ("heist", heist));
 
@@ -264,7 +230,7 @@ namespace Litoral.Editor.Urp
             // GDD 3.0: mapa grande (M) con lugares, capas, fichas y GPS
             var bigMap = new GameObject("Mapa grande").AddComponent<BigMap>();
             Wire(bigMap, ("player", character), ("keyboard", keyboard), ("neighborhood", neighborhood.transform), ("heist", heist),
-                ("heistSettings", heistSettings), ("fence", fence), ("bank", bank), ("police", police), ("streets", policeSettings),
+                ("heistSettings", heistSettings), ("fence", fence), ("bank", bank), ("streets", streetSettings),
                 ("trash", trash), ("trashSettings", trashSettings), ("parador", parador));
             // MB.1: herramientas de prueba (teletransporte desde el mapa y vuelo con V)
             // MB.3: poses del jugador durante las acciones
@@ -289,25 +255,23 @@ namespace Litoral.Editor.Urp
             // H2.8: la pantalla de juego según la maqueta (GDD §17)
             var gameHud = new GameObject("Pantalla de juego").AddComponent<GameHud>();
             Wire(gameHud, ("screen", hud), ("monitor", monitor), ("roles", roles), ("player", character), ("heist", heist),
-                ("fence", fence), ("fame", fame), ("police", police), ("custody", custody), ("bank", bank), ("trash", trash), ("streets", policeSettings),
+                ("fence", fence), ("fame", fame), ("custody", custody), ("bank", bank), ("trash", trash), ("streets", streetSettings),
                 ("parador", parador), ("mission", mission));
             // GDD 3.0: códex (K) con efectos y consejos
             var codex = new GameObject("Codex").AddComponent<Litoral.Client.Codex.Codex>();
             Wire(codex, ("keyboard", keyboard), ("roles", roles), ("monitor", monitor), ("fame", fame), ("heist", heist),
-                ("police", police), ("custody", custody));
+                ("custody", custody));
             var novedades = new GameObject("Demo de las novedades").AddComponent<Litoral.Client.Pruebas.NovedadesDemo>();
             Wire(novedades, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("monitor", monitor),
-                ("heist", heist), ("police", police), ("trash", trash), ("inventory", inventory), ("menu", gameMenu), ("map", bigMap),
+                ("heist", heist), ("trash", trash), ("inventory", inventory), ("menu", gameMenu), ("map", bigMap),
                 ("codex", codex));
             var custodyHud = new GameObject("Pantalla de la custodia").AddComponent<CustodyHud>();
             Wire(custodyHud, ("custody", custody), ("hud", hud));
-            var policeHud = new GameObject("Pantalla de la policia").AddComponent<PoliceHud>();
-            Wire(policeHud, ("police", police), ("hud", hud));
             var demo = new GameObject("Demo de roles").AddComponent<RolesDemo>();
             Wire(demo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles));
             var heistDemo = new GameObject("Demo del golpe").AddComponent<HeistDemo>();
             Wire(heistDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("roles", roles), ("heist", heist),
-                ("site", kiosk.Site), ("monitor", monitor), ("inventory", inventory), ("fence", fence), ("police", police), ("custody", custody));
+                ("site", kiosk.Site), ("monitor", monitor), ("inventory", inventory), ("fence", fence), ("custody", custody));
             // MB.2: demo de la cámara (calle, baranda del Puente, pasillo y salón del kiosco)
             var cameraDemo = new GameObject("Demo de la camara").AddComponent<Litoral.Client.Pruebas.CameraDemo>();
             Wire(cameraDemo, ("character", character), ("shoulderCamera", shoulderCamera), ("monitor", monitor), ("site", kiosk.Site));

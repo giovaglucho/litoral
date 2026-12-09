@@ -1,6 +1,5 @@
 using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Navigation;
-using Litoral.Simulation.Police;
 using NUnit.Framework;
 
 namespace Litoral.Simulation.Tests

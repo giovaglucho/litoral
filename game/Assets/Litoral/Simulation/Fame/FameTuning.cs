@@ -23,7 +23,5 @@ namespace Litoral.Simulation.Fame
         public float[] CargoPriceFactor = new float[MaxLevel];
         /// <summary>Chance de un objeto extra al abrir un mueble, por nivel (0 a 1).</summary>
         public float[] ExtraLootChance = new float[MaxLevel];
-        /// <summary>Por cuánto se multiplica el tiempo de llegada de la policía, por nivel (menos = llega antes).</summary>
-        public float[] PoliceResponseFactor = new float[MaxLevel];
     }
 }

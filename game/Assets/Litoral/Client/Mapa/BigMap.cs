@@ -5,13 +5,11 @@ using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
 using Litoral.Client.Interface;
 using Litoral.Client.Inventory;
-using Litoral.Client.Police;
 using Litoral.Client.Trash;
 using Litoral.Simulation.Heists;
 using Litoral.Simulation.Inventory;
 using Litoral.Simulation.Mathematics;
 using Litoral.Simulation.Navigation;
-using Litoral.Simulation.Police;
 using Litoral.Simulation.Trash;
 using Litoral.Client.Pruebas;
 using UnityEngine;
@@ -52,8 +50,7 @@ namespace Litoral.Client.Map
         [SerializeField] private HeistSettings heistSettings;
         [SerializeField] private FenceController fence;
         [SerializeField] private BankController bank;
-        [SerializeField] private PoliceController police;
-        [SerializeField] private PoliceSettings streets;
+        [SerializeField] private StreetSettings streets;
         [SerializeField] private TrashController trash;
         [SerializeField] private TrashSettings trashSettings;
         [SerializeField] private Litoral.Client.Parador.ParadorController parador;
@@ -69,7 +66,6 @@ namespace Litoral.Client.Map
         [SerializeField] private float cityNorth = 375f;
 
         public static readonly Color Violet = new Color32(156, 102, 242, 255);
-        private static readonly Color PoliceBlue = new Color32(47, 111, 176, 255);
         private static readonly string[] LayerNames = { "Comercios", "Plata", "Policía", "Basura", "Salidas", "Nombres de calles" };
         private static readonly Color[] LayerColors =
         {
@@ -216,9 +212,9 @@ namespace Litoral.Client.Map
                 places.Add(new Place
                 {
                     Name = "Comisaría", Kind = Category.Police, Letter = "C",
-                    Description = "De acá salen los patrulleros. Si te agarran, terminás acá.",
+                    Description = "Acá se anotan los policías (hasta 4 por ciudad). Si te agarran, terminás acá.",
                     Position = () => station.position,
-                    Status = () => $"{OnDuty()} policías en la calle",
+                    Status = () => "Sin policías de turno",
                 });
             }
 
@@ -272,14 +268,6 @@ namespace Litoral.Client.Map
             if (state.Outcome == HeistOutcome.InProgress) return state.Started ? "Lo están robando" : "Se puede robar";
             if (state.ReadyToReopen) return "Se puede robar";
             return "Cerrado · vuelve a abrir en " + Clock(Mathf.Max(0f, state.ReopenTimer)) + " (cuando te alejes)";
-        }
-
-        private int OnDuty()
-        {
-            if (police == null || police.Force == null) return 0;
-            int count = 0;
-            foreach (PoliceOfficer officer in police.Force.Officers) if (officer.OnDuty) count++;
-            return count;
         }
 
         // ------------------------------------------------------------------ teclado y GPS
@@ -388,7 +376,6 @@ namespace Litoral.Client.Map
             DrawGround();
             DrawGpsLine(mapArea, ToScreen, 6f);
             DrawPlaces();
-            if (layers[2]) DrawOfficers();
             DrawPlayer();
             if (Route.Active) DrawFlag(ToScreen(ToUnity(Route.Target)));
             if (layers[5] && zoom >= 1.6f) DrawStreetNames();
@@ -513,29 +500,6 @@ namespace Litoral.Client.Map
             }
         }
 
-        private void DrawOfficers()
-        {
-            if (police == null || police.Force == null) return;
-            for (int i = 0; i < police.Force.Officers.Length; i++)
-            {
-                PoliceOfficer officer = police.Force.Officers[i];
-                if (!officer.OnDuty) continue;
-                Vector2 p = ToScreen(police.Officers[i].transform.position);
-                if (!mapArea.Contains(p)) continue;
-                bool hunting = officer.Mode == OfficerMode.Chase || officer.Mode == OfficerMode.Search || officer.Mode == OfficerMode.Respond;
-                bool blocking = officer.Mode == OfficerMode.Block;
-                float size = hunting || blocking ? 14f : 11f;
-                HudKit.Panel(new Rect(p.x - size / 2f - 2f, p.y - size / 2f - 2f, size + 4f, size + 4f), Color.white, (int)size);
-                HudKit.Panel(new Rect(p.x - size / 2f, p.y - size / 2f, size, size), hunting ? HudKit.Red : blocking ? HudKit.Orange : PoliceBlue, (int)size);
-                if (blocking && zoom >= 1f)
-                {
-                    GUIStyle style = HudKit.Text(12, true, true);
-                    HudKit.Panel(new Rect(p.x + 12f, p.y - 10f, 118f, 20f), new Color32(170, 92, 20, 235), 6);
-                    HudKit.Label(new Rect(p.x + 19f, p.y - 8f, 110f, 18f), "Cerco · " + Clock(police.Force.BlockadeTimer), style, HudKit.Cream);
-                }
-            }
-        }
-
         private void DrawPlayer()
         {
             Vector2 p = ToScreen(player.transform.position);
@@ -636,7 +600,6 @@ namespace Litoral.Client.Map
 
         private string CategorySummary(Category kind)
         {
-            if (kind == Category.Police) return $" · {OnDuty()} en la calle";
             return "";
         }
 

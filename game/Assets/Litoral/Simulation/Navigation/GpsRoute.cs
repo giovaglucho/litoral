@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Litoral.Simulation.Mathematics;
-using Litoral.Simulation.Police;
 
 namespace Litoral.Simulation.Navigation
 {

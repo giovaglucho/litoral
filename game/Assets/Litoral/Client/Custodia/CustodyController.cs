@@ -2,7 +2,6 @@ using Litoral.Client.Barrio;
 using Litoral.Client.Characters;
 using Litoral.Client.Fame;
 using Litoral.Client.Heists;
-using Litoral.Client.Police;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Custody;
 using UnityEngine;
@@ -26,7 +25,6 @@ namespace Litoral.Client.Custody
         [SerializeField] private PassMonitor monitor;
         [SerializeField] private FameController fame;
         [SerializeField] private ShopHeistController heist;
-        [SerializeField] private PoliceController police;
         [SerializeField] private CustodySettings settings;
         [SerializeField] private HandsUpPose playerHands;
         [Tooltip("El Parador (H3.2): ahí se reaparece, frente a las piezas")]
@@ -72,7 +70,6 @@ namespace Litoral.Client.Custody
             CustodySystem.Tick(State, Tuning, holding, player.State.HorizontalSpeed, deltaTime);
             foreach (CustodyEvent e in State.Events) OnEvent(e);
 
-            if (police != null && police.Force != null) police.Force.RobberHelpless = State.Helpless;
             keyboard.Frozen = State.Immobile;
             playerHands.Raised = State.Status == CustodyStatus.Surrendered || State.Status == CustodyStatus.Cuffed;
         }

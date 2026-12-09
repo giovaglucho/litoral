@@ -75,8 +75,6 @@ namespace Litoral.Simulation.Heists
         public int LostValue;
 
         public PoliceState Police = PoliceState.None;
-        /// <summary>Estimación de cuánto falta para que llegue la policía (la pone la policía IA).</summary>
-        public float PoliceEta;
 
         /// <summary>Segundos hasta que el local vuelva a abrir (después del golpe).</summary>
         public float ReopenTimer;

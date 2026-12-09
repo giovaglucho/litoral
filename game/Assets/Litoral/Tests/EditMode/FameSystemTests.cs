@@ -22,7 +22,6 @@ namespace Litoral.Simulation.Tests
                 CargoPriceFactor = new[] { 1f, 1.05f, 1.1f, 1.15f, 1.25f },
                 PriceFactor = new[] { 1f, 1.1f, 1.2f, 1.35f, 1.5f },
                 ExtraLootChance = new[] { 0f, 0.1f, 0.2f, 0.35f, 0.5f },
-                PoliceResponseFactor = new[] { 1f, 0.95f, 0.9f, 0.8f, 0.7f },
             };
         }
 
@@ -104,7 +103,6 @@ namespace Litoral.Simulation.Tests
             Assert.AreEqual(4, state.Level);
             Assert.AreEqual(1.35f, FameSystem.PriceFactor(state, tuning));
             Assert.AreEqual(0.35f, FameSystem.ExtraLootChance(state, tuning));
-            Assert.AreEqual(0.8f, FameSystem.PoliceResponseFactor(state, tuning));
             FameSystem.Reset(state, tuning);
             Assert.AreEqual(3, state.Level);
             Assert.AreEqual(30f, state.Points);

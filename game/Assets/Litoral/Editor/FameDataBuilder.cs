@@ -28,7 +28,6 @@ namespace Litoral.Editor
             settings.CargoPriceFactor = new[] { 1f, 1.05f, 1.1f, 1.15f, 1.25f };
             settings.PriceFactor = new[] { 1f, 1.1f, 1.2f, 1.35f, 1.5f };
             settings.ExtraLootChance = new[] { 0f, 0.1f, 0.2f, 0.35f, 0.5f };
-            settings.PoliceResponseFactor = new[] { 1f, 0.95f, 0.88f, 0.8f, 0.7f };
             AssetDatabase.CreateAsset(settings, AssetPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Litoral] Datos de la fama creados: " + AssetPath);

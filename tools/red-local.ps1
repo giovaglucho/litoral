@@ -53,7 +53,7 @@ $h = [math]::Min([math]::Floor($screenH / $rows), [math]::Floor($w * 9 / 16))
 $folder = Join-Path $BuildsPath 'red'
 New-Item -ItemType Directory -Force $folder | Out-Null
 Get-ChildItem $folder -Filter '*.log' | Remove-Item
-$common = @('-sin-mision', '-sin-policia')
+$common = @('-sin-mision')
 if ($Puente) { $common += '-inicio-puente' }
 
 $serverLog = Join-Path $folder 'servidor.log'

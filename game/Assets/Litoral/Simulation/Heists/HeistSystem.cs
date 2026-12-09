@@ -19,7 +19,7 @@ namespace Litoral.Simulation.Heists
     /// - Al abrir un mueble lo que hay (la plata como "Efectivo") queda tapado en su grilla, que se abre en pantalla y
     ///   se revela de a uno; se pasa a la mochila lo que sirva, de a uno (GDD §5.6 y §17). Se puede volver a revisar.
     /// - Menú chico junto al objeto con 1 a 3 acciones; cada acción se mantiene (Iniciar → Completar / Cancelar).
-    /// - Cuando alguien avisa, el golpe queda denunciado (la policía IA, <c>PoliceSystem</c>, va al lugar); el ladrón
+    /// - Cuando alguien avisa, el golpe queda denunciado (queda una marca en el mapa de la policía; los policías son personas, F3); el ladrón
     ///   se escapa alejándose sin policía encima, o lo arrestan (<see cref="RobberArrested"/>) y pierde lo que lleva.
     /// - La fama del ladrón (en <see cref="HeistInput"/>) da chance de un objeto extra.
     /// Solo el ladrón puede robar.
@@ -580,7 +580,7 @@ namespace Litoral.Simulation.Heists
             state.Events.Add(HeistEvent.PoliceDispatched);
         }
 
-        /// <summary>La policía llegó al local (lo decide la policía IA).</summary>
+        /// <summary>La policía llegó al local (lo dirá el policía jugador, F3).</summary>
         public static void PoliceArrived(HeistState state)
         {
             if (state.Police != PoliceState.Dispatched || state.Outcome != HeistOutcome.InProgress) return;
@@ -589,7 +589,7 @@ namespace Litoral.Simulation.Heists
         }
 
         /// <summary>
-        /// Lo esposaron (lo decide la policía IA): si había un golpe en curso, termina en arresto y se pierde
+        /// Lo esposaron (lo hará el policía jugador, F3): si había un golpe en curso, termina en arresto y se pierde
         /// lo que llevaba encima. Devuelve lo que perdió.
         /// </summary>
         public static int RobberArrested(HeistState state, Backpack bag, HeistTuning tuning)

@@ -20,13 +20,12 @@ namespace Litoral.Client.Heists
     /// (el menú no lo deja robar), se pone el pasamontañas, anula el panel de alarma, fuerza la puerta de servicio,
     /// le pide la llave al encargado, abre la caja fuerte y el gabinete, pasa al salón (un cliente quiere salir
     /// corriendo: se le apunta), controla al cajero, abre la caja, rompe una vitrina y se escapa.
-    /// Con "-arresto" entra por adelante sin controlar a nadie y lo arrestan; con "-reducidor" abre las vitrinas y el
+    /// Con "-reducidor" abre las vitrinas y el
     /// gabinete en silencio, pasa a la mochila lo que entra (no entra todo), se escapa, camina hasta el furgón del
     /// reducidor, le vende todo y junta la plata de la mesa.
     /// Con "-reducidor -fama-puntos N -semilla 1" (H2.5) sube de fama en el camino y la primera vitrina trae un extra.
-    /// Con "-policia" (H2.6) roba la caja sin controlar a nadie, espera a la patrulla, escapa doblando esquinas, se
-    /// agacha y espera a que lo dejen de buscar.
-    /// Con "-rendicion" (H2.7) roba la caja, espera a la patrulla, se rinde (X) y lo esposan; ve el parte y reaparece.
+    /// Las variantes con la policía IA ("-arresto", "-policia", "-rendicion") salieron en F2: vuelven con un policía
+    /// títere cuando haya policías jugadores (F3).
     /// Cada frame se guarda como JPG y al final se cierra.
     /// </summary>
     public sealed class HeistDemo : MonoBehaviour, ICharacterInputSource
@@ -44,7 +43,6 @@ namespace Litoral.Client.Heists
         [SerializeField] private Barrio.PassMonitor monitor;
         [SerializeField] private InventoryUi inventory;
         [SerializeField] private FenceController fence;
-        [SerializeField] private Litoral.Client.Police.PoliceController police;
         [SerializeField] private Litoral.Client.Custody.CustodyController custody;
 
         private readonly List<Step> steps = new List<Step>();
@@ -82,11 +80,8 @@ namespace Litoral.Client.Heists
             shoulderCamera.ExternalControl = true;
             frame = site.transform.parent;
             if (CommandLine.Has("-ganzua")) BuildLockpickSteps();
-            else if (CommandLine.Has("-arresto")) BuildArrestSteps();
-            else if (CommandLine.Has("-rendicion")) BuildSurrenderSteps();
             else if (CommandLine.Has("-plata")) BuildCashFenceSteps();
             else if (CommandLine.Has("-reducidor")) BuildFenceSteps();
-            else if (CommandLine.Has("-policia")) BuildPoliceSteps();
             else BuildSteps();
         }
 
@@ -97,8 +92,8 @@ namespace Litoral.Client.Heists
             character.Teleport(start, yaw);
             monitor.Teleport(start);
             character.SetInputSource(this);
-            // Sesión 19: "-con-equipo" arranca con la mochila mediana comprada (6 × 4) y "-ganzua" además con 3 ganzúas.
-            if (CommandLine.Has("-con-equipo") || CommandLine.Has("-ganzua")) heist.Bag.Upgrade(6, 4);
+            // Sesión 19: "-ganzua" arranca con la mochila mediana comprada (6 × 4) y 3 ganzúas.
+            if (CommandLine.Has("-ganzua")) heist.Bag.Upgrade(6, 4);
             if (CommandLine.Has("-ganzua")) heist.Bag.Grid.Add(new LootItem(LootItem.LockpickName, 50, 1, 1, ItemRarity.Common, 20), 3);
             if (CommandLine.Has("-plata")) FillForCashDemo(heist.Bag.Grid);
             StartCoroutine(Record());
@@ -154,35 +149,9 @@ namespace Litoral.Client.Heists
             Add("final", (s, t) => t >= 4.5f, (s, t) => Face(P(-80f, -1.6f)));
         }
 
-        /// <summary>Variante "-arresto": entra a cara cubierta por adelante, no controla a nadie y espera a la policía.</summary>
-        private void BuildArrestSteps()
-        {
-            HeistState S() => heist.State;
-            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
-            Walk("ir a la puerta", site.FrontDoorOutside.position);
-            Walk("entrar", P(5.6f, 3.0f));
-            Walk("rodear el mostrador", P(5.9f, 5.9f));
-            Walk("ir a la caja", site.Fixtures[0].Stand.position);
-            Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
-            TakeAll("la caja");
-            Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
-            Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
-            Walk("salir", site.FrontDoorOutside.position, sprint: true);
-            Walk("esperar en la vereda", P(-4f, -1.6f));
-            Add("esperar a la policía", (s, t) => S().Outcome != HeistOutcome.InProgress || t > 60f, (s, t) => Face(P(-30f, -6f)));
-            ReportSteps();
-            // Con "-con-equipo": reaparece con la mochila de arranque (perdió también la comprada, por no rendirse).
-            if (CommandLine.Has("-con-equipo"))
-            {
-                Add("la mochila de arranque", (s, t) => t >= 3.5f, (s, t) => Look(), begin: () => inventory.DemoBackpack(true));
-                Add("final", (s, t) => t >= 0.8f, (s, t) => Look(), begin: () => inventory.DemoBackpack(false));
-            }
-        }
-
         /// <summary>
         /// Variante "-ganzua" (sesión 19): con la mochila mediana y 3 ganzúas. Abre la puerta de servicio y la caja con
-        /// ganzúa (sin ruido, 3,1 s, gasta una cada vez); la vitrina solo se rompe y salta la alarma. Sale, se rinde, lo
-        /// esposan y el parte dice que conservó el equipo; reaparece en el Parador con la mochila mediana vacía.
+        /// ganzúa (sin ruido, 3,1 s, gasta una cada vez); la vitrina solo se rompe y salta la alarma. Sale y se aleja.
         /// </summary>
         private void BuildLockpickSteps()
         {
@@ -219,123 +188,9 @@ namespace Litoral.Client.Heists
             Walk("ir a la puerta", site.FrontDoorInside.position, sprint: true);
             Walk("salir", site.FrontDoorOutside.position, sprint: true);
             Walk("esperar en la vereda", P(-2f, -2.5f));
-            Add("esperar a que lo vean", (s, t) => police.OnTail || t > 70f, (s, t) => Face(Chaser()));
-            Add("rendirse (X)", (s, t) => custody.State.Status == Litoral.Simulation.Custody.CustodyStatus.Surrendered || t > 4f,
-                (s, t) => Face(Chaser()), begin: () => custody.DemoHoldSurrender = true);
-            Add("manos arriba", (s, t) => custody.State.InReport || t > 40f, (s, t) => Face(Chaser()),
-                begin: () => custody.DemoHoldSurrender = false);
-            Add("leer el parte (conservó el equipo)", (s, t) => t >= 6f, (s, t) => Look());
-            Add("elegir el Parador", (s, t) => custody.State.Choice != null || t > 3f, (s, t) => Look(),
-                begin: () => custody.Choose(Litoral.Simulation.Custody.RespawnPlace.Parador));
-            Add("esperar la cuenta regresiva", (s, t) => !custody.State.InReport || t > 15f, (s, t) => Look());
-            Add("reapareció", (s, t) => t >= 2.5f, (s, t) => Look());
-            Add("la mochila mediana, vacía", (s, t) => t >= 3.5f, (s, t) => Look(), begin: () => inventory.DemoBackpack(true));
-            Add("final", (s, t) => t >= 0.8f, (s, t) => Look(), begin: () => inventory.DemoBackpack(false));
+            Walk("alejarse", P(-30f, -6f), sprint: true);
+            Add("final", (s, t) => t >= 2f, (s, t) => Look());
         }
-
-        /// <summary>Variante "-rendicion" (H2.7): roba la caja, espera a que lo vea la policía, se rinde y lo esposan.</summary>
-        private void BuildSurrenderSteps()
-        {
-            HeistState S() => heist.State;
-            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
-            Walk("ir a la puerta", site.FrontDoorOutside.position);
-            Walk("entrar", P(5.6f, 3.0f));
-            Walk("rodear el mostrador", P(5.9f, 5.9f));
-            Walk("ir a la caja", site.Fixtures[0].Stand.position);
-            Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
-            TakeAll("la caja");
-            Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
-            Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
-            Walk("salir", site.FrontDoorOutside.position, sprint: true);
-            Walk("esperar en la vereda", P(-2f, -2.5f));
-            Add("esperar a que lo vean", (s, t) => police.OnTail || t > 70f, (s, t) => Face(Chaser()));
-            Add("rendirse (X)", (s, t) => custody.State.Status == Litoral.Simulation.Custody.CustodyStatus.Surrendered || t > 4f,
-                (s, t) => Face(Chaser()), begin: () => custody.DemoHoldSurrender = true);
-            Add("manos arriba", (s, t) => custody.State.InReport || t > 40f, (s, t) => Face(Chaser()),
-                begin: () => custody.DemoHoldSurrender = false);
-            ReportSteps();
-        }
-
-        /// <summary>El parte en blanco y negro, elegir el Parador y reaparecer.</summary>
-        private void ReportSteps()
-        {
-            Add("leer el parte", (s, t) => t >= 4f, (s, t) => Look());
-            Add("elegir el Parador", (s, t) => custody.State.Choice != null || t > 3f, (s, t) => Look(),
-                begin: () => custody.Choose(Litoral.Simulation.Custody.RespawnPlace.Parador));
-            Add("esperar la cuenta regresiva", (s, t) => !custody.State.InReport || t > 15f, (s, t) => Look());
-            Add("reapareció", (s, t) => t >= 4.5f, (s, t) => Look());
-        }
-
-        /// <summary>El policía que persigue o va al aviso más cercano (o un punto adelante si no hay).</summary>
-        private Vector3 Chaser()
-        {
-            Vector3 me = character.transform.position;
-            Vector3 best = me + Vector3.forward * 30f;
-            float distance = float.PositiveInfinity;
-            for (int i = 0; i < police.Force.Officers.Length; i++)
-            {
-                var o = police.Force.Officers[i];
-                if (o.Mode != Litoral.Simulation.Police.OfficerMode.Chase && o.Mode != Litoral.Simulation.Police.OfficerMode.Respond) continue;
-                Vector3 at = police.Officers[i].transform.position;
-                float d = (at - me).sqrMagnitude;
-                if (d < distance)
-                {
-                    distance = d;
-                    best = at;
-                }
-            }
-            return best;
-        }
-
-        /// <summary>Variante "-policia": la policía IA atiende el aviso, lo persigue y lo pierde (H2.6).</summary>
-        private void BuildPoliceSteps()
-        {
-            HeistState S() => heist.State;
-            Litoral.Simulation.Police.PoliceForce F() => police.Force;
-            // Hacia dónde huye: la esquina de la peatonal más lejos del policía que lo persigue.
-            float side = 1f;
-            Vector3 Corner1() => new Vector3(side < 0f ? 187.5f : 277.5f, 0f, 187.5f);
-            Vector3 Corner2() => new Vector3(side < 0f ? 187.5f : 277.5f, 0f, 97.5f);
-            Vector3 Hide() => new Vector3(side < 0f ? 135f : 330f, 0f, 101.5f);
-
-            Add("ponerse el pasamontañas", (s, t) => roles.Role.IsRobber || t > 5f, (s, t) => Face(P(5.2f, 0f)), holdMask: true);
-            Walk("ir a la puerta", site.FrontDoorOutside.position);
-            Walk("entrar", P(5.6f, 3.0f));
-            Walk("rodear el mostrador", P(5.9f, 5.9f));
-            Walk("ir a la caja", site.Fixtures[0].Stand.position);
-            Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
-            TakeAll("la caja");
-            Walk("volver a rodear el mostrador", P(5.9f, 5.9f), sprint: true);
-            Walk("ir a la puerta", P(5.6f, 2.6f), sprint: true);
-            Walk("salir", site.FrontDoorOutside.position, sprint: true);
-            Walk("esperar en la vereda", P(-2f, -2.5f));
-            Add("esperar a que lo vean", (s, t) => police.OnTail || t > 70f, (s, t) => Face(Chaser()));
-            Add("mirarlo un momento", (s, t) => t >= 1.8f, (s, t) => Face(Chaser()), begin: () =>
-            {
-                Vector3 me = character.transform.position;
-                side = Chaser().x > me.x ? -1f : 1f;
-            });
-            WalkTo("huir por la peatonal", Corner1, sprint: true);
-            WalkTo("doblar la esquina", Corner2, sprint: true);
-            WalkTo("seguir hasta esconderse", Hide, sprint: true);
-            Add("agacharse", (s, t) => t >= 0.2f, (s, t) =>
-            {
-                CharacterInput input = Face(Corner2());
-                input.CrouchPressed = t < 0.05f;
-                return input;
-            });
-            Add("esperar agachado", (s, t) => (!F().Hunting && t > 3f) || t > 50f, (s, t) => Face(Corner2()));
-            Add("pararse", (s, t) => t >= 0.2f, (s, t) =>
-            {
-                CharacterInput input = Face(Corner2());
-                input.CrouchPressed = t < 0.05f;
-                return input;
-            });
-            Add("final", (s, t) => t >= 5f, (s, t) => Face(Corner2()));
-        }
-
-        private void WalkTo(string name, Func<Vector3> target, bool sprint = false) =>
-            Add(name, (s, t) => Reached(s, target()) || t > 30f, (s, t) => GoTo(s, target(), sprint, null));
 
         /// <summary>
         /// Variante "-plata" (sesión 19, tarea 3): llega con la mochila llena de lo de golpes anteriores ($ 40.000 en dos pilas,

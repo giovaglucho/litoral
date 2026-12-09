@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using Litoral.Simulation.Mathematics;
 
-namespace Litoral.Simulation.Police
+namespace Litoral.Simulation.Navigation
 {
     /// <summary>
-    /// Las calles como un grafo: nodos en las esquinas y tramos que las unen. La policía camina por acá
+    /// Las calles como un grafo: nodos en las esquinas y tramos que las unen. El GPS busca el camino por acá
     /// cuando no ve directo adónde quiere ir.
     /// </summary>
     public sealed class StreetGraph
@@ -51,22 +51,21 @@ namespace Litoral.Simulation.Police
             return graph;
         }
 
-        /// <summary>
-        /// La esquina más cercana al punto. Con <paramref name="sight"/>, la más cercana a la que se llega caminando
-        /// derecho (prueba las <paramref name="candidates"/> más cercanas; si ninguna, la más cercana).
-        /// </summary>
-        public int Nearest(Vec3 point, ISightLine sight = null, float eyeHeight = 1.5f, int candidates = 5)
+        /// <summary>La esquina más cercana al punto (-1 si no hay esquinas).</summary>
+        public int Nearest(Vec3 point)
         {
-            if (Nodes.Count == 0) return -1;
-            var order = new List<int>(Nodes.Count);
-            for (int i = 0; i < Nodes.Count; i++) order.Add(i);
-            order.Sort((a, b) => (Nodes[a] - point).HorizontalLength.CompareTo((Nodes[b] - point).HorizontalLength));
-            if (sight == null) return order[0];
-            for (int k = 0; k < order.Count && k < candidates; k++)
+            int best = -1;
+            float distance = float.PositiveInfinity;
+            for (int i = 0; i < Nodes.Count; i++)
             {
-                if (sight.IsWalkable(point, Nodes[order[k]])) return order[k];
+                float d = (Nodes[i] - point).HorizontalLength;
+                if (d < distance)
+                {
+                    distance = d;
+                    best = i;
+                }
             }
-            return order[0];
+            return best;
         }
 
         /// <summary>Camino más corto (A*) de una esquina a otra, con las dos puntas incluidas. Vacío si no hay.</summary>

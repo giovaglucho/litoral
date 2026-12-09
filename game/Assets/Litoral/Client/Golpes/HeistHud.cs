@@ -60,7 +60,7 @@ namespace Litoral.Client.Heists
         {
             switch (state.Police)
             {
-                case PoliceState.Dispatched: return state.PoliceEta < 1f ? "denunciado · está llegando" : $"denunciado · llega en {Clock(state.PoliceEta)}";
+                case PoliceState.Dispatched: return "denunciado · marca en su mapa";
                 case PoliceState.OnScene: return "está en el local";
                 default: return "nadie avisó";
             }

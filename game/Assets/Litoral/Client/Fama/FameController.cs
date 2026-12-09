@@ -32,7 +32,6 @@ namespace Litoral.Client.Fame
 
         public float PriceFactor => FameSystem.PriceFactor(State, tuning);
         public float ExtraLootChance => FameSystem.ExtraLootChance(State, tuning);
-        public float PoliceResponseFactor => FameSystem.PoliceResponseFactor(State, tuning);
         public float Progress => FameSystem.Progress(State, tuning);
 
         private void Awake()
@@ -85,10 +84,8 @@ namespace Litoral.Client.Fame
         {
             int price = Mathf.RoundToInt((PriceFactor - 1f) * 100f);
             int extra = Mathf.RoundToInt(ExtraLootChance * 100f);
-            int police = Mathf.RoundToInt((1f - PoliceResponseFactor) * 100f);
             string text = price > 0 ? $"reducidor +{price} %" : "reducidor sin extra";
             text += extra > 0 ? $" · {extra} % de botín extra" : " · sin botín extra";
-            if (police > 0) text += $" · policía {police} % más rápida";
             return text;
         }
 

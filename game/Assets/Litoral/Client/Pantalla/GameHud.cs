@@ -6,13 +6,11 @@ using Litoral.Client.Fame;
 using Litoral.Client.Fencing;
 using Litoral.Client.Heists;
 using Litoral.Client.Inventory;
-using Litoral.Client.Police;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Custody;
 using Litoral.Simulation.Fame;
 using Litoral.Simulation.Heists;
 using Litoral.Simulation.Inventory;
-using Litoral.Simulation.Police;
 using Litoral.Simulation.Robbery;
 using Litoral.Simulation.Roles;
 using UnityEngine;
@@ -47,7 +45,7 @@ namespace Litoral.Client.Interface
         private enum Priority { Info = 1, Achievement = 2, Alarm = 3, Chase = 4, Arrest = 5 }
 
         /// <summary>Lo que dura y tiene un solo lugar: la franja debajo del rumbo.</summary>
-        private enum Status { None, Surrender, Chase, Hunting, Denounced, OnScene, Blockade, Alarm }
+        private enum Status { None, Surrender, Denounced, OnScene, Alarm }
 
         /// <summary>
         /// Avisos que anuncian un estado que ya muestra la franja: no salen como cartel (la franja aparece grande al empezar).
@@ -66,14 +64,13 @@ namespace Litoral.Client.Interface
         [SerializeField] private ShopHeistController heist;
         [SerializeField] private FenceController fence;
         [SerializeField] private FameController fame;
-        [SerializeField] private PoliceController police;
         [SerializeField] private CustodyController custody;
         [SerializeField] private Litoral.Client.Banking.BankController bank;
         [SerializeField] private Litoral.Client.Trash.TrashController trash;
         [SerializeField] private Litoral.Client.Parador.ParadorController parador;
         [SerializeField] private Litoral.Client.Missions.MissionController mission;
         [Tooltip("Centro de cada calle (los mismos datos que usa la policía)")]
-        [SerializeField] private PoliceSettings streets;
+        [SerializeField] private Litoral.Client.Map.StreetSettings streets;
         [Header("Mapa: la costa (ver tools/blender/barrio_modelo.py)")]
         [SerializeField] private float avenueWest = 360f;
         [SerializeField] private float parkWest = 384f;
@@ -116,7 +113,6 @@ namespace Litoral.Client.Interface
         private readonly HashSet<string> seenAtLast = new HashSet<string>();
         private Status status;
         private float statusSince;
-        private float firstEta = -1f;
         private int lastCash;
         private Backpack watchedBag;
         private Texture2D arrow;
@@ -172,9 +168,7 @@ namespace Litoral.Client.Interface
         {
             if (banner != null || status != Status.None || Time.frameCount - ObjectMenu.LastFrame <= 2) return true;
             HeistState state = heist != null ? heist.State : null;
-            PoliceForce force = police != null ? police.Force : null;
             if (state != null && state.Outcome == HeistOutcome.InProgress && (state.Started || state.Police != PoliceState.None || state.Alarm != AlarmState.Armed)) return true;
-            if (force != null && (force.AnyChasing || force.Hunting)) return true;
             if (custody != null && custody.State != null && custody.State.Status != CustodyStatus.Free) return true;
             return heist != null && heist.State != null && heist.State.Active != null;
         }
@@ -204,7 +198,6 @@ namespace Litoral.Client.Interface
             Consider(roles.MessageTitle, roles.MessageText, true, roles.MessageTime, Priority.Info, HudKit.Cream);
             if (heist != null) Consider(heist.MessageTitle, heist.MessageText, heist.MessageGood, heist.MessageTime, heist.MessageGood ? Priority.Achievement : Priority.Alarm, HudKit.Orange);
             if (fence != null) Consider(fence.MessageTitle, fence.MessageText, fence.MessageGood, fence.MessageTime, fence.MessageGood ? Priority.Info : Priority.Alarm, HudKit.Orange);
-            if (police != null) Consider(police.MessageTitle, police.MessageText, police.MessageGood, police.MessageTime, police.MessageGood ? Priority.Achievement : Priority.Chase, HudKit.Red);
             if (fame != null) Consider(fame.MessageTitle, fame.MessageText, true, fame.MessageTime, Priority.Achievement, HudKit.Orange);
             if (bank != null) Consider(bank.MessageTitle, bank.MessageText, bank.MessageGood || bank.MessageAsk, bank.MessageTime, Priority.Info, HudKit.Cream);
             var map = Litoral.Client.Map.BigMap.Instance;
@@ -293,40 +286,22 @@ namespace Litoral.Client.Interface
             text = null;
             back = HudKit.Card;
             progress = -1f;
-            PoliceForce force = police != null ? police.Force : null;
             HeistState state = heist != null ? heist.State : null;
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
             {
                 text = "MANOS ARRIBA";
                 return Status.Surrender;
             }
-            if (force != null && force.AnyChasing)
-            {
-                text = "¡TE PERSIGUE LA POLICÍA!";
-                back = HudKit.AlarmRed;
-                return Status.Chase;
-            }
-            if (force != null && force.Hunting)
-            {
-                text = "TE ESTÁN BUSCANDO";
-                return Status.Hunting;
-            }
+            // Sin policía IA (F2): la denuncia deja una marca en el mapa de la policía; vienen los policías que estén de turno.
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.Dispatched)
             {
-                if (firstEta < 0f) firstEta = Mathf.Max(state.PoliceEta, 1f);
-                text = state.PoliceEta < 1f ? "DENUNCIADO · LA POLICÍA ESTÁ LLEGANDO" : $"DENUNCIADO · LA POLICÍA LLEGA EN {Clock(state.PoliceEta)}";
-                progress = 1f - Mathf.Clamp01(state.PoliceEta / firstEta);
+                text = "DENUNCIADO · MARCA EN EL MAPA DE LA POLICÍA";
                 return Status.Denounced;
             }
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Police == PoliceState.OnScene)
             {
                 text = "LA POLICÍA ESTÁ EN EL LOCAL";
                 return Status.OnScene;
-            }
-            if (force != null && force.BlockadeActive && monitor.InCity && (heist.EscapePending || (roles.Role != null && roles.Role.IsRobber)))
-            {
-                text = $"CERCO EN EL PASO · {Clock(force.BlockadeTimer)}";
-                return Status.Blockade;
             }
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Alarm == AlarmState.Countdown)
             {
@@ -339,8 +314,6 @@ namespace Litoral.Client.Interface
         private void UpdateStatus()
         {
             Status now = CurrentStatus(out _, out _, out _);
-            HeistState state = heist != null ? heist.State : null;
-            if (state == null || state.Police != PoliceState.Dispatched) firstEta = -1f;
             if (now == status) return;
             status = now;
             statusSince = Time.time;
@@ -438,7 +411,7 @@ namespace Litoral.Client.Interface
             // La ruta del GPS (violeta), debajo de las marcas
             Litoral.Client.Map.BigMap.DrawGpsLine(new Rect(0f, 0f, MapSize, MapSize), w => MapPoint(me, k, w.x, w.z), 4f);
 
-            // Marcas: el kiosco, el reducidor, la policía y vos
+            // Marcas: el kiosco, el reducidor, el banco y vos
             if (heist != null && heist.State != null)
             {
                 Vector3 shop = ToUnity(heist.Layout.FrontDoorOutside);
@@ -446,18 +419,6 @@ namespace Litoral.Client.Interface
             }
             if (fence != null && fence.State != null) Marker(me, k, fence.VanPosition, 22f, HudKit.Blue, "$", 11);
             if (bank != null && bank.State != null) Marker(me, k, bank.EntrancePosition, 22f, HudKit.Green, "B", 6);
-            if (police != null && police.Force != null)
-            {
-                for (int i = 0; i < police.Force.Officers.Length; i++)
-                {
-                    PoliceOfficer officer = police.Force.Officers[i];
-                    if (!officer.OnDuty) continue;
-                    bool hunting = officer.Mode == OfficerMode.Chase || officer.Mode == OfficerMode.Search || officer.Mode == OfficerMode.Respond;
-                    bool blocking = officer.Mode == OfficerMode.Block;
-                    Marker(me, k, police.Officers[i].transform.position, hunting || blocking ? 14f : 11f,
-                        hunting ? HudKit.Red : blocking ? HudKit.Orange : HudKit.Blue, null, 7, border: true, clampToEdge: hunting || blocking);
-                }
-            }
             DrawArrow(new Vector2(MapSize / 2f, MapSize / 2f), player.State.FacingYaw, 26f);
             GUI.EndGroup();
 
@@ -766,14 +727,11 @@ namespace Litoral.Client.Interface
             GUI.matrix = saved;
         }
 
-        /// <summary>Lo urgente (preso, perseguido, buscado): manda sobre cualquier otro objetivo.</summary>
+        /// <summary>Lo urgente (rendido): manda sobre cualquier otro objetivo.</summary>
         private string Urgent()
         {
-            PoliceForce force = police != null ? police.Force : null;
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
-            if (force != null && force.AnyChasing) return "Cortá la línea de vista: doblá una esquina, metete en algún lado o agachate.";
-            if (force != null && force.Hunting) return "Alejate sin que te vean: te buscan donde te vieron por última vez.";
             return null;
         }
 
@@ -786,15 +744,10 @@ namespace Litoral.Client.Interface
             if (!monitor.InCity) return parador != null && parador.OfferTravel
                 ? "Cruzá el Puente para entrar a la Ciudad, o tocá 1 para ir al Parador."
                 : "Volvé a la Ciudad cruzando el Puente.";
-            PoliceForce force = police != null ? police.Force : null;
             if (custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered)
                 return "Esperá a que te esposen, o mantené X para bajar las manos y correr.";
-            if (force != null && force.AnyChasing) return "Cortá la línea de vista: doblá una esquina, metete en algún lado o agachate.";
-            if (force != null && force.Hunting) return "Alejate sin que te vean: te buscan donde te vieron por última vez.";
             if (heist != null && heist.EscapePending)
-                return force != null && force.BlockadeActive
-                    ? "Esperá que se levante el cerco, pasalo sin que te vean o vendele al reducidor."
-                    : "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor.";
+                return "Para que el golpe cuente: cruzá el Paso o vendele lo robado al reducidor.";
             bool robber = roles.Role != null && roles.Role.IsRobber;
             HeistState state = heist != null ? heist.State : null;
             if (state != null && state.Outcome == HeistOutcome.InProgress && state.Started && (NearShop() || !heist.Bag.Grid.HasLoot))
@@ -1004,13 +957,7 @@ namespace Litoral.Client.Interface
             float progress = 0f;
             Color fill = HudKit.Orange;
             PlayerRole role = roles.Role;
-            if (police != null && police.Force != null && police.Force.ArrestProgress > 0f && police.Tuning != null)
-            {
-                label = "TE ESTÁN ESPOSANDO";
-                progress = police.Force.ArrestProgress / Mathf.Max(police.Tuning.ArrestSeconds, 0.01f);
-                fill = HudKit.Red;
-            }
-            else if (custody != null && custody.State != null && custody.State.HoldInProgress)
+            if (custody != null && custody.State != null && custody.State.HoldInProgress)
             {
                 label = custody.State.Status == CustodyStatus.Free ? "LEVANTANDO LAS MANOS…" : "BAJANDO LAS MANOS…";
                 progress = custody.State.HoldProgress;

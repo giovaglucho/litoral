@@ -67,7 +67,6 @@ namespace Litoral.Simulation.Fame
 
         public static float PriceFactor(FameState state, FameTuning tuning) => tuning.PriceFactor[state.Level - 1];
         public static float ExtraLootChance(FameState state, FameTuning tuning) => tuning.ExtraLootChance[state.Level - 1];
-        public static float PoliceResponseFactor(FameState state, FameTuning tuning) => tuning.PoliceResponseFactor[state.Level - 1];
 
         private static int Clamp(int level) => Math.Min(Math.Max(level, 1), FameTuning.MaxLevel);
     }

@@ -6,7 +6,6 @@ using Litoral.Client.Fame;
 using Litoral.Client.Heists;
 using Litoral.Client.Interface;
 using Litoral.Client.Inventory;
-using Litoral.Client.Police;
 using Litoral.Client.Roles;
 using Litoral.Simulation.Custody;
 using Litoral.Simulation.Heists;
@@ -41,7 +40,6 @@ namespace Litoral.Client.Codex
         [SerializeField] private PassMonitor monitor;
         [SerializeField] private FameController fame;
         [SerializeField] private ShopHeistController heist;
-        [SerializeField] private PoliceController police;
         [SerializeField] private CustodyController custody;
 
         private readonly List<Entry> effects = new List<Entry>();
@@ -96,7 +94,7 @@ namespace Litoral.Client.Codex
                 "contenedores. No podés robar ni venderle al reducidor.",
                 () => InCity && !Robber);
             Effect("ladron", "Ladrón", "ladron",
-                "Tenés puesto el pasamontañas. Podés robar y venderle al reducidor, pero la policía te persigue si te ve. " +
+                "Tenés puesto el pasamontañas. Podés robar y venderle al reducidor, y los policías te pueden perseguir y arrestar. " +
                 "Al salir de la Ciudad por el Paso dejás de serlo.",
                 () => Robber);
             Effect("solo", "Modo solo", "solo",
@@ -104,7 +102,7 @@ namespace Litoral.Client.Codex
                 () => fame != null && fame.State != null && fame.State.Solo);
             Effect("fama", "Fama", "fama",
                 "Sube mientras andás de ladrón por la Ciudad y cada vez que un golpe sale bien. Con más fama, el reducidor " +
-                "paga más y aparecen cosas extra al abrir muebles; también salen más patrullas.",
+                "paga más y aparecen cosas extra al abrir muebles.",
                 () => fame != null && fame.State != null, () => $"Fama {FameLevel}");
             Effect("venta", "Venta", "venta",
                 "Lo que el reducidor te paga de más por tu fama: +0, 10, 20, 35 o 50 %.",
@@ -116,19 +114,8 @@ namespace Litoral.Client.Codex
                 "Rompiste o forzaste algo y la alarma cuenta para atrás. Si llega a cero, el golpe queda denunciado.",
                 () => heist != null && heist.State != null && heist.State.Outcome == HeistOutcome.InProgress && heist.State.Alarm == AlarmState.Countdown);
             Effect("denunciado", "Denunciado", "denunciado",
-                "Alguien avisó: la policía va al local y la tarjeta del golpe muestra cuánto falta. Salí antes de que llegue.",
+                "Alguien avisó: el barrio quedó marcado en el mapa de la policía. Si hay policías de turno, van a venir. Salí rápido.",
                 () => heist != null && heist.State != null && heist.State.Outcome == HeistOutcome.InProgress && heist.State.Police != PoliceState.None);
-            Effect("cerco", "Cerco en el Paso", "cerco",
-                "Después de una denuncia, un policía corta el Paso un rato. El golpe cuenta recién cuando cruzás el Paso con " +
-                "vida o le vendés al reducidor. Pasalo agachado y sin que te vea, o esperá que se levante.",
-                () => police != null && police.Force != null && police.Force.BlockadeActive,
-                () => "Cerco · " + Clock(police.Force.BlockadeTimer));
-            Effect("persecucion", "Te persigue la policía", "persecucion",
-                "Un policía te vio. Cortá la línea de vista: doblá una esquina, metete en algún lado o agachate.",
-                () => police != null && police.Force != null && police.Force.AnyChasing);
-            Effect("buscan", "Te buscan", "buscan",
-                "Te perdieron de vista y te buscan donde te vieron por última vez. Alejate sin que te vean.",
-                () => police != null && police.Force != null && police.Force.Hunting && !police.Force.AnyChasing);
             Effect("manos", "Manos arriba", "manos",
                 "Te rendiste: no te dañan y te pueden esposar. Mantené X para bajar las manos y salir corriendo.",
                 () => custody != null && custody.State != null && custody.State.Status == CustodyStatus.Surrendered);
@@ -152,11 +139,11 @@ namespace Litoral.Client.Codex
                 "con más fama. La plata la deja sobre la mesa: juntala con E. Si no te entra en la mochila, lo que sobra queda " +
                 "en la mesa hasta que hagas lugar. La plata no se le vende.");
             Tip("fama", "La fama", "famatip",
-                "Va del 1 al 5 y se gana solo siendo ladrón. Sube andando de ladrón y con cada golpe que sale bien. Mejora la venta y el botín extra, " +
-                "pero también salen más patrullas.");
+                "Va del 1 al 5 y se gana solo siendo ladrón. Sube andando de ladrón y con cada golpe que sale bien. Mejora la venta y el botín extra; " +
+                "a la policía no la hace más fuerte.");
             Tip("policia", "La policía", "policia",
-                "Las patrullas caminan las calles. Si te ven con el pasamontañas, te persiguen y piden refuerzos. Agachado " +
-                "te ven desde menos lejos.");
+                "Los policías son otros jugadores, hasta 4 por ciudad. Una alarma o un aviso marca el barrio en su mapa; " +
+                "si no hay ninguno de turno, no viene nadie.");
             Tip("rendirse", "Rendirse", "rendirse",
                 "Mantené X para levantar las manos. Así no te lastiman; si te esposan perdés lo que llevás en la mochila pero " +
                 "conservás el equipo (la mochila comprada). Si te agarran sin rendirte, perdés todo, equipo incluido.");
@@ -179,12 +166,6 @@ namespace Litoral.Client.Codex
             Tip("mapa", "El mapa", "mapa",
                 "M abre el mapa grande. Buscá un lugar en la lista, mirá su ficha y tocá «Llevame»: el GPS marca la ruta en " +
                 "violeta, también en el minimapa. Clic derecho marca cualquier punto; Supr borra la ruta.");
-        }
-
-        private static string Clock(float seconds)
-        {
-            int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
-            return $"{s / 60}:{s % 60:00}";
         }
 
         // ------------------------------------------------------------------ teclado

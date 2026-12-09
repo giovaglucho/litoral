@@ -16,7 +16,6 @@ namespace Litoral.Client.Fame
         [Tooltip("Lo que el reducidor paga de más, por nivel (1 = igual)")] public float[] PriceFactor = new float[FameTuning.MaxLevel];
         [Tooltip("Lo que el contrabandista paga de más por la carga, por nivel (1 = igual)")] public float[] CargoPriceFactor = new float[FameTuning.MaxLevel];
         [Tooltip("Chance de un objeto extra al abrir un mueble, por nivel (0 a 1)")] public float[] ExtraLootChance = new float[FameTuning.MaxLevel];
-        [Tooltip("Multiplica lo que tarda el aviso por radio a la policía, por nivel (menos = antes)")] public float[] PoliceResponseFactor = new float[FameTuning.MaxLevel];
 
         public FameTuning ToTuning() => new FameTuning
         {
@@ -29,7 +28,6 @@ namespace Litoral.Client.Fame
             CargoPriceFactor = (float[])CargoPriceFactor.Clone(),
             PriceFactor = (float[])PriceFactor.Clone(),
             ExtraLootChance = (float[])ExtraLootChance.Clone(),
-            PoliceResponseFactor = (float[])PoliceResponseFactor.Clone(),
         };
     }
 }
