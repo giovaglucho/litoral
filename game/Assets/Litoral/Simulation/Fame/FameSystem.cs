@@ -3,9 +3,9 @@ using System;
 namespace Litoral.Simulation.Fame
 {
     /// <summary>
-    /// Fama del ladrón (GDD §5): 5 niveles. Sube mientras se sigue siendo ladrón en la Ciudad (y al escaparse de
-    /// un golpe); mejora lo que paga el reducidor y la chance de botín extra, y apura a la policía.
-    /// El que juega solo arranca en un nivel alto. Dejar de ser ladrón o caer arrestado la vuelve al arranque.
+    /// Fama del ladrón (GDD §5): 5 niveles. Sube por los delitos de la visita (F3 parte E: abrir muebles y cajas fuertes,
+    /// escaparse de un golpe, cortarle el arresto a otro); mejora lo que paga el reducidor y la chance de botín extra.
+    /// No endurece a la policía. El que juega solo arranca en un nivel alto. Salir de la Ciudad o caer la vuelve al arranque.
     /// </summary>
     public static class FameSystem
     {
@@ -24,9 +24,29 @@ namespace Litoral.Simulation.Fame
             AddPoints(state, tuning.EscapeBonus, tuning);
         }
 
+        /// <summary>F3 parte E: un delito que suma fama (los puntos vienen de los datos).</summary>
+        public static void Crime(FameState state, float points, FameTuning tuning)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (points <= 0f) return;
+            AddPoints(state, points, tuning);
+        }
+
+        /// <summary>
+        /// F3 parte E: se pone el pasamontañas con <paramref name="groupSize"/> compañeros contando a él: si todavía no sumó nada
+        /// desde el último arranque, arranca con el nivel de ese grupo. Si ya sumó, la fama que tiene se queda.
+        /// </summary>
+        public static void Start(FameState state, int groupSize, FameTuning tuning)
+        {
+            if (!state.Fresh) return;
+            state.GroupSize = groupSize < 1 ? 1 : groupSize;
+            Reset(state, tuning);
+        }
+
         /// <summary>Vuelve al nivel de arranque (dejó de ser ladrón o lo arrestaron).</summary>
         public static void Reset(FameState state, FameTuning tuning)
         {
+            state.Fresh = true;
             int start = Clamp(StartLevel(state.GroupSize, tuning));
             bool changed = state.Level != start || state.Points != tuning.PointsForLevel[start - 1];
             state.Level = start;
@@ -36,6 +56,7 @@ namespace Litoral.Simulation.Fame
 
         private static void AddPoints(FameState state, float points, FameTuning tuning)
         {
+            if (points > 0f) state.Fresh = false;
             state.Points += points;
             while (state.Level < FameTuning.MaxLevel && state.Points >= tuning.PointsForLevel[state.Level])
             {

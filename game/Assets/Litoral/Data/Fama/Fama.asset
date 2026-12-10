@@ -14,30 +14,39 @@ MonoBehaviour:
   m_EditorClassIdentifier: Litoral.Client::Litoral.Client.Fame.FameSettings
   PointsForLevel:
   - 0
-  - 120
-  - 300
-  - 600
-  - 1020
-  PointsPerSecond: 1
-  EscapeBonus: 90
+  - 6
+  - 15
+  - 28
+  - 45
+  PointsPerSecond: 0
+  EscapeBonus: 6
   SoloStartLevel: 4
   PairStartLevel: 2
   GroupStartLevel: 1
-  CargoPriceFactor:
-  - 1
-  - 1.05
-  - 1.1
-  - 1.15
-  - 1.25
   PriceFactor:
   - 1
   - 1.1
   - 1.2
   - 1.35
   - 1.5
+  CargoPriceFactor:
+  - 1
+  - 1.05
+  - 1.1
+  - 1.15
+  - 1.25
   ExtraLootChance:
   - 0
   - 0.1
   - 0.2
   - 0.35
   - 0.5
+  ContainerPoints: 1
+  SafePoints: 3
+  CutPoints: 5
+  GroupMaxSize: 3
+  InviteDistance: 3
+  InviteSeconds: 15
+  VisitMinutes: 40
+  VisitWarnMinutes: 5
+  Version: 2

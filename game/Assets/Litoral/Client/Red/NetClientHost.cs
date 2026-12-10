@@ -44,6 +44,7 @@ namespace Litoral.Client.Red
             public bool Surrendered;
             public bool Detained;
             public bool Arrested;
+            public bool InCity;
             public readonly RemoteBuffer Buffer = new RemoteBuffer();
         }
 
@@ -57,6 +58,7 @@ namespace Litoral.Client.Red
             public bool Surrendered;
             public bool Detained;
             public bool Arrested;
+            public bool InCity;
         }
 
         private readonly List<RemoteInfo> others = new List<RemoteInfo>();
@@ -141,7 +143,20 @@ namespace Litoral.Client.Red
         /// <summary>F3 parte B: lo que el servidor dice de la policía (null si no se juega en red).</summary>
         public PoliceView Police => client?.Police;
 
-        /// <summary>F3 parte B: pide algo en la mesa de entradas de la comisaría.</summary>
+        /// <summary>F3 parte E: la fama, el grupo y la visita que dice el servidor (null si no los lleva o no se juega en red).</summary>
+        public CrewView Crew => client?.Crew;
+
+        /// <summary>El número de este jugador (0 antes de entrar).</summary>
+        public byte Id => client != null ? client.Id : (byte)0;
+
+        /// <summary>F3 parte E: invitar al grupo, contestar o dejarlo.</summary>
+        public void RequestCrew(CrewRequestKind kind, byte target)
+        {
+            if (client == null) return;
+            client.SendCrewRequest(kind, target);
+            Debug.Log($"[Red] pedido del grupo: {kind} {target}");
+        }
+
         /// <summary>F3 parte D: el saldo, una oferta de coima o la respuesta.</summary>
         public void RequestArrest(ArrestRequestKind kind, int amount)
         {
@@ -150,6 +165,7 @@ namespace Litoral.Client.Red
             if (kind != ArrestRequestKind.Balance) Debug.Log($"[Red] pedido del arresto: {kind} {amount}");
         }
 
+        /// <summary>F3 parte B: pide algo en la mesa de entradas de la comisaría.</summary>
         public void RequestPolice(PoliceRequestKind kind)
         {
             if (client == null) return;
@@ -266,6 +282,7 @@ namespace Litoral.Client.Red
             custody = FindAnyObjectByType<Litoral.Client.Custody.CustodyController>();
             arrest = gameObject.AddComponent<Litoral.Client.Police.ArrestController>();
             gameObject.AddComponent<Litoral.Client.Police.PassBarrierView>(); // F3 parte D: la barrera del Paso
+            gameObject.AddComponent<CrewController>().AutoAccept = heistPuppet != null; // F3 parte E: el grupo y la visita (el títere del golpe acepta solo)
             recorder.Frozen = () => custody != null && custody.State != null && custody.State.Immobile;
             player.SetInputSource(recorder);
             player.Teleported += OnTeleported;
@@ -370,6 +387,23 @@ namespace Litoral.Client.Red
         {
             Litoral.Client.Police.PoliceDesk station = Litoral.Client.Police.PoliceDesk.Instance;
             if (station == null) return;
+            if (place != null && place.StartsWith("kiosco"))
+            {
+                // F3 parte E: "ir=kiosco:a,b": en la vereda del kiosco, a metros de donde espera el títere del golpe (a hacia
+                // atrás por la vereda, b hacia la calle), mirando el kiosco.
+                var demo = FindAnyObjectByType<Litoral.Client.Heists.HeistDemo>(FindObjectsInactive.Include);
+                if (demo == null) return;
+                string[] ab = place.Contains(":") ? place.Split(':')[1].Split(',') : new string[0];
+                float back = ab.Length > 0 ? float.Parse(ab[0], CultureInfo.InvariantCulture) : 2f;
+                float side = ab.Length > 1 ? float.Parse(ab[1], CultureInfo.InvariantCulture) : 0f;
+                Vector3 at = demo.PuppetSidewalk(back, side);
+                if (Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore)) at.y = hit.point.y + 0.05f;
+                Vector3 look = demo.ShopFront - at;
+                look.y = 0f;
+                player.Teleport(at, Quaternion.LookRotation(look).eulerAngles.y);
+                monitor?.Teleport(at);
+                return;
+            }
             if (place != null && place.Contains(","))
             {
                 // F3 parte C: "ir=x,z[,rumbo]": a un punto del mapa, parado en el piso.
@@ -443,6 +477,8 @@ namespace Litoral.Client.Red
                 if (puppet.TakeOrder()) arrest.PuppetOrder = true;
                 string bribe = puppet.TakeBribe();
                 if (bribe != null) arrest.PuppetBribe = bribe;
+                string crew = puppet.TakeCrew();
+                if (crew != null && CrewController.Instance != null) CrewController.Instance.PuppetCommand = crew;
                 string map = puppet.TakeMap();
                 if (map != null && Litoral.Client.Map.BigMap.Instance != null)
                 {
@@ -646,6 +682,7 @@ namespace Litoral.Client.Red
                 remote.Surrendered = snapshot.Surrendered;
                 remote.Detained = snapshot.Detained;
                 remote.Arrested = snapshot.Arrested;
+                remote.InCity = snapshot.InCity;
                 if (remote.Hands != null) remote.Hands.Raised = snapshot.Surrendered || snapshot.Detained || snapshot.Arrested;
                 if (remote.UniformShown != snapshot.Police)
                 {
@@ -660,7 +697,7 @@ namespace Litoral.Client.Red
                 others.Add(new RemoteInfo
                 {
                     Id = remote.View.Id, Position = remote.View.transform.position, Robber = remote.Robber, Police = remote.Police,
-                    Surrendered = remote.Surrendered, Detained = remote.Detained, Arrested = remote.Arrested,
+                    Surrendered = remote.Surrendered, Detained = remote.Detained, Arrested = remote.Arrested, InCity = remote.InCity,
                 });
             }
             if (puppet != null) shoulderCamera.Yaw = Mathf.LerpAngle(shoulderCamera.Yaw, puppet.Yaw, 1f - Mathf.Exp(-4f * Time.deltaTime));
@@ -779,8 +816,10 @@ namespace Litoral.Client.Red
                 string name = client.NameOf(remote.View.Id);
                 nameStyle.normal.textColor = new Color(0f, 0f, 0f, 0.85f);
                 GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), name, nameStyle);
-                nameStyle.normal.textColor = remote.Robber ? (Color)HudKit.Red : remote.Police ? PoliceName : Color.white;
-                GUI.Label(rect, remote.Police ? "★ " + name : name, nameStyle);
+                // F3 parte E: los del grupo, en verde (y con un rombo).
+                bool mate = client.Crew != null && client.Crew.InGroup(remote.View.Id);
+                nameStyle.normal.textColor = mate ? (Color)HudKit.Green : remote.Robber ? (Color)HudKit.Red : remote.Police ? PoliceName : Color.white;
+                GUI.Label(rect, remote.Police ? "★ " + name : mate ? "◆ " + name : name, nameStyle);
             }
         }
 

@@ -71,32 +71,46 @@ namespace Litoral.Net
             }
         }
 
+        /// <summary>
+        /// El que roba se queda con el local hasta que termina. Si nadie empezó, el local es del más cerca de la puerta
+        /// (prefiere a los ladrones); F3 parte E: con grupos, si otro queda claramente más cerca, pasa a ser de él.
+        /// </summary>
         private void ChooseActor(IEnumerable<ServerPlayer> players)
         {
             ServerPlayer keep = Actor;
+            bool present = false;
             if (keep != null)
             {
-                bool present = false;
                 foreach (ServerPlayer p in players) present |= p == keep;
                 bool owner = State.Started && State.Outcome == HeistOutcome.InProgress;
-                if (present && (owner || Distance(keep) <= ActorRange)) return;
-                Release();
+                if (present && owner) return;
             }
             ServerPlayer best = null;
             float bestScore = float.PositiveInfinity;
             foreach (ServerPlayer p in players)
             {
                 if (p.Bag == null) continue;
-                float d = Distance(p);
-                if (d > ActorRange) continue;
-                float score = d + (p.Role != null && p.Role.IsRobber ? 0f : 1000f);
+                float score = Score(p);
                 if (score < bestScore)
                 {
                     bestScore = score;
                     best = p;
                 }
             }
+            // Se queda con el que lo tenía salvo que otro esté claramente más cerca (sin saltar de uno a otro).
+            if (keep != null && present && Distance(keep) <= ActorRange && (best == null || Score(keep) <= bestScore + SwitchMargin)) return;
+            if (keep != null) Release();
             Actor = best;
+        }
+
+        /// <summary>Cuánto más cerca tiene que estar otro para quedarse con el local (metros).</summary>
+        public const float SwitchMargin = 1.5f;
+
+        private float Score(ServerPlayer p)
+        {
+            float d = Distance(p);
+            if (d > ActorRange) return float.PositiveInfinity;
+            return d + (p.Role != null && p.Role.IsRobber ? 0f : 1000f);
         }
 
         private float Distance(ServerPlayer p) =>

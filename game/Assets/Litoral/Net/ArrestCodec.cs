@@ -66,6 +66,8 @@ namespace Litoral.Net
                 w.Put(r.KeptEquipment);
                 w.Put((byte)r.BagWidth);
                 w.Put((byte)r.BagHeight);
+                w.Put((byte)r.FameBefore);
+                w.Put((byte)r.FameAfter);
             }
         }
 
@@ -116,6 +118,8 @@ namespace Litoral.Net
                         KeptEquipment = r.GetBool(),
                         BagWidth = r.GetByte(),
                         BagHeight = r.GetByte(),
+                        FameBefore = r.GetByte(),
+                        FameAfter = r.GetByte(),
                     };
                 }
                 view.News.Add(n);

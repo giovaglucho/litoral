@@ -48,7 +48,8 @@ namespace Litoral.Client.Custody
 
             HudKit.Label(new Rect(x, y, inner, 18f), "PARTE", tag, HudKit.CreamDim);
             y += 18f;
-            HudKit.Label(new Rect(x, y, inner, 52f), state.Status == CustodyStatus.Fallen ? "CAÍSTE" : "ESPOSADO", title, HudKit.Cream);
+            string heading0 = report.Reason == ArrestReason.Sweep ? "RASTRILLAJE" : state.Status == CustodyStatus.Fallen ? "CAÍSTE" : "ESPOSADO";
+            HudKit.Label(new Rect(x, y, inner, 52f), heading0, title, HudKit.Cream);
             y += 54f;
             HudKit.Label(new Rect(x, y, inner, 24f), Reason(report), body, HudKit.Cream);
             y += 40f;
@@ -104,6 +105,7 @@ namespace Litoral.Client.Custody
                 case ArrestReason.Surrendered: return $"Te rendiste y te esposó {who}.";
                 case ArrestReason.CuffedWhileDowned: return $"Estabas en el piso y te esposó {who}.";
                 case ArrestReason.Fell: return "Nadie te levantó a tiempo.";
+                case ArrestReason.Sweep: return "Se te terminó la visita: la policía rastrilló la Ciudad y te agarró adentro.";
                 default: return string.IsNullOrEmpty(report.Officer) ? "La policía te alcanzó mientras escapabas." : $"No te rendiste: te redujo {who}.";
             }
         }
@@ -113,6 +115,7 @@ namespace Litoral.Client.Custody
         {
             if (report.BagWidth <= 0) return null;
             string bag = $"la mochila de {report.BagWidth} × {report.BagHeight}";
+            if (report.Reason == ArrestReason.Sweep) return $"Conservaste tu equipo ({bag}).";
             return report.KeptEquipment
                 ? $"Te rendiste: conservaste tu equipo ({bag})."
                 : $"No te rendiste: perdiste también tu equipo ({bag}). Volvés con la mochila de arranque.";

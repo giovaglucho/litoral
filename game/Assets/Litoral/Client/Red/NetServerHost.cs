@@ -86,16 +86,33 @@ namespace Litoral.Client.Red
             var shop = FindAnyObjectByType<Litoral.Client.Heists.ShopHeistController>();
             if (shop != null)
             {
-                var fame = FindAnyObjectByType<Litoral.Client.Fame.FameController>();
-                float extra = fame != null ? fame.ExtraLootChance : 0f; // F2: fama de arranque para todos; la fama en red llega en F3
                 int seed = int.TryParse(CommandLine.Get("-semilla"), out int s) ? s : System.Environment.TickCount;
-                server.World.Heist = new ServerHeist(shop.Layout, shop.Tuning, seed, _ => extra);
+                // F3 parte E: el botín extra sale de la fama de cada ladrón (la lleva el servidor).
+                server.World.Heist = new ServerHeist(shop.Layout, shop.Tuning, seed, p => server.World.Crews != null ? server.World.Crews.ExtraLootChance(p) : 0f);
                 server.World.BagWidth = shop.Bag.StartWidth;
                 server.World.BagHeight = shop.Bag.StartHeight;
                 heist = server.World.Heist;
                 heist.PlaceName = "el kiosco";
                 this.shop = shop;
                 shop.ShowServer(heist.State);
+            }
+
+            // F3 parte E: la fama por delitos, los grupos de hasta 3 y la visita con rastrillaje. "-visita-prueba S" acorta la
+            // visita a S segundos (y el aviso, a un tercio) para verlo en un video.
+            var fameController = FindAnyObjectByType<Litoral.Client.Fame.FameController>();
+            if (fameController != null)
+            {
+                Litoral.Simulation.Groups.CrewTuning crew = fameController.CrewTuning;
+                if (float.TryParse(CommandLine.Get("-visita-prueba"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float visit) && visit > 0f)
+                {
+                    crew.VisitSeconds = visit;
+                    crew.VisitWarnSeconds = Mathf.Min(crew.VisitWarnSeconds, visit / 3f);
+                    Debug.Log($"[Red] visita de prueba: {visit} s (aviso a {crew.VisitWarnSeconds:0} s)");
+                }
+                var crews = new ServerCrews(fameController.Tuning, crew);
+                crews.Log += message => Debug.Log($"[Red] {message}");
+                server.World.Crews = crews;
+                Debug.Log($"[Red] fama por delitos, grupos de hasta {crew.MaxSize} y visita de {crew.VisitSeconds / 60f:0.#} min");
             }
 
             // F3 parte B: la comisaría (mesa de entradas con cupo, radio de la policía). "-cupo-policia N" achica el

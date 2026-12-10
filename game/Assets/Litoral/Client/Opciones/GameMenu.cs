@@ -79,7 +79,11 @@ namespace Litoral.Client.Options
 
         private void DrawMain()
         {
-            var rect = new Rect((HudKit.W - 340f) / 2f, HudKit.H / 2f - 175f, 340f, 324f);
+            // F3 parte E: en grupo, "Dejar el grupo" antes de salir.
+            var crew = Litoral.Client.Red.CrewController.Instance;
+            bool group = crew != null && crew.InGroup;
+            float extra = group ? 54f : 0f;
+            var rect = new Rect((HudKit.W - 340f) / 2f, HudKit.H / 2f - 175f - extra / 2f, 340f, 324f + extra);
             HudKit.Panel(rect, HudKit.InkSolid, 14);
             HudKit.Label(new Rect(rect.x, rect.y + 22f, rect.width, 30f), "LITORAL", HudKit.Text(26, true, false, TextAnchor.MiddleCenter), HudKit.Cream);
             HudKit.Label(new Rect(rect.x, rect.y + 54f, rect.width, 18f), "MENÚ", HudKit.Text(12, true, true, TextAnchor.MiddleCenter), HudKit.Orange);
@@ -87,7 +91,12 @@ namespace Litoral.Client.Options
             if (Button(new Rect(rect.x + 30f, y, rect.width - 60f, 44f), "Seguir", true)) CloseMenu();
             if (Button(new Rect(rect.x + 30f, y + 54f, rect.width - 60f, 44f), "Opciones", false)) page = Page.Options;
             if (Button(new Rect(rect.x + 30f, y + 108f, rect.width - 60f, 44f), "Controles", false)) page = Page.Controls;
-            if (Button(new Rect(rect.x + 30f, y + 162f, rect.width - 60f, 44f), "Salir del juego", false)) CommandLine.Quit();
+            if (group && Button(new Rect(rect.x + 30f, y + 162f, rect.width - 60f, 44f), "Dejar el grupo", false))
+            {
+                crew.Leave();
+                CloseMenu();
+            }
+            if (Button(new Rect(rect.x + 30f, y + 162f + extra, rect.width - 60f, 44f), "Salir del juego", false)) CommandLine.Quit();
         }
 
         /// <summary>Los controles (antes, un panel fijo en la pantalla de juego: ahora viven acá, §9.9).</summary>

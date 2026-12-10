@@ -49,6 +49,12 @@ namespace Litoral.Net
         /// <summary>Una línea para la radio de la policía.</summary>
         public event Action<string> Radio;
 
+        /// <summary>F3 parte E: cayó preso (o lo barrió el rastrillaje): la fama vuelve al arranque y va al parte.</summary>
+        public Action<ServerPlayer, ArrestReport> Caught { get; set; }
+
+        /// <summary>F3 parte E: un ladrón le cortó el arresto a otro (suma fama).</summary>
+        public Action<ServerPlayer> CutDone { get; set; }
+
         /// <summary>Servidor de prueba: todos con este saldo en la cuenta (−1: el que informa cada ventana).</summary>
         public int TestBalance { get; set; } = -1;
 
@@ -243,6 +249,7 @@ namespace Litoral.Net
                 target.DetainedBy = 0;
                 ClearBribe(target);
                 Cuts++;
+                CutDone?.Invoke(actor);
                 AddNews(target, new ArrestNews { Kind = ArrestNewsKind.CutFree, Other = actor.Name });
                 AddNews(actor, new ArrestNews { Kind = ArrestNewsKind.CutDone, Other = target.Name });
                 if (officer != null) AddNews(officer, new ArrestNews { Kind = ArrestNewsKind.CutLost, Other = target.Name, Other2 = actor.Name });
@@ -299,6 +306,7 @@ namespace Litoral.Net
             p.ReportAge = 0f;
             p.OrderTimer = 0f;
             Arrests++;
+            Caught?.Invoke(p, report);
             AddNews(p, new ArrestNews { Kind = ArrestNewsKind.Arrested, Other = officer?.Name ?? "", Report = report });
 
             int paid = 0;
@@ -317,6 +325,45 @@ namespace Litoral.Net
             p.DetainedBy = 0;
             p.DetainedOrdered = false;
             ClearBribe(p);
+        }
+
+        // ------------------------------------------------------------------ el rastrillaje (F3 parte E)
+
+        /// <summary>
+        /// Se le terminó la visita siendo ladrón: cae como si se desconectara. Pierde lo de la mochila y conserva el equipo;
+        /// el parte dice "rastrillaje". Si ya estaba esposado, la entrega sigue igual.
+        /// </summary>
+        public void Sweep(ServerPlayer p)
+        {
+            RobberCustody c = Ensure(p);
+            if (c.InReport || c.Detained) return;
+            var report = new ArrestReport
+            {
+                LostCash = p.Bag != null ? p.Bag.Cash : 0,
+                LostItems = p.Bag != null ? p.Bag.Grid.CountExceptCash : 0,
+            };
+            report.LostValue = Seize != null ? Seize(p) : p.Bag?.Clear() ?? 0;
+            report.KeptEquipment = true;
+            if (p.Bag != null && p.Bag.Upgraded)
+            {
+                report.BagWidth = p.Bag.Grid.Width;
+                report.BagHeight = p.Bag.Grid.Height;
+            }
+            CustodySystem.Cuff(c, report);
+            report.Reason = ArrestReason.Sweep;
+            p.ReportAge = 0f;
+            p.OrderTimer = 0f;
+            p.Hold = null;
+            foreach (ServerPlayer other in scratch)
+            {
+                if (other.Hold != null && other.Hold.Target == p.Id) other.Hold = null;
+            }
+            Caught?.Invoke(p, report);
+            AddNews(p, new ArrestNews { Kind = ArrestNewsKind.Arrested, Other = "", Report = report });
+            ClearBribe(p);
+            Log?.Invoke($"{p.Name} cayó en el rastrillaje (pierde la mochila: {report.LostValue}; conserva el equipo)");
+            Radio?.Invoke($"Rastrillaje: cayó {p.Name}");
+            Announce?.Invoke($"{p.Name} cayó en el rastrillaje.");
         }
 
         // ------------------------------------------------------------------ la coima (F3 parte D)

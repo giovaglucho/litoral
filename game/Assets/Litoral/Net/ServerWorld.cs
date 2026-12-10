@@ -61,10 +61,58 @@ namespace Litoral.Net
             {
                 arrests = value;
                 if (arrests != null) arrests.Seize = SeizeBag;
+                Wire();
             }
         }
 
         private ServerArrests arrests;
+
+        /// <summary>
+        /// F3 parte E: la fama por delitos, los grupos de hasta 3 y el reloj de la visita (rastrillaje); null si el servidor
+        /// no los lleva.
+        /// </summary>
+        public ServerCrews Crews
+        {
+            get => crews;
+            set
+            {
+                crews = value;
+                Wire();
+            }
+        }
+
+        private ServerCrews crews;
+
+        private void Wire()
+        {
+            if (crews != null)
+            {
+                crews.Sweep = SweepPlayer;
+                if (Roles != null) crews.SafeZone = Roles.MaskBlocked; // el Parador
+            }
+            if (arrests == null) return;
+            arrests.Caught = crews != null ? crews.Caught : null;
+            arrests.CutDone = crews != null ? (Action<ServerPlayer>)(p => crews.Crime(p, crews.Fame.CutPoints, "le cortó el arresto a otro")) : null;
+        }
+
+        /// <summary>
+        /// F3 parte E: se le terminó la visita. El ladrón cae (parte "rastrillaje"); el policía termina el turno (lo ganado le
+        /// queda para cobrar); el vecino sale con todo. Después la ventana lo lleva al Parador.
+        /// </summary>
+        private void SweepPlayer(ServerPlayer p)
+        {
+            if (p.Role != null && p.Role.IsRobber && arrests != null)
+            {
+                arrests.Sweep(p);
+                return;
+            }
+            if (p.Role != null && p.Role.IsPolice && Police != null)
+            {
+                Police.Abandon(p);
+                Police.Radio.Note(Now, $"Rastrillaje: {p.Name} terminó el turno");
+                Raise(p, p.Role.EndPolice());
+            }
+        }
 
         private int SeizeBag(ServerPlayer p)
         {
@@ -125,6 +173,7 @@ namespace Litoral.Net
             if (StartCash > 0) player.Bag.AddCash(StartCash);
             players[id] = player;
             arrests?.Joined(player);
+            crews?.Joined(player);
             return player;
         }
 
@@ -134,6 +183,7 @@ namespace Litoral.Net
             Heist?.Remove(player);
             Police?.Abandon(player);
             players.Remove(id);
+            crews?.Left(player, players.Values);
         }
 
         /// <summary>Un tick del servidor: recarga lo que cada jugador puede procesar (tope de controles por segundo).</summary>
@@ -143,7 +193,9 @@ namespace Litoral.Net
             float refill = NetProtocol.MaxInputsPerSecond * tickDuration;
             foreach (ServerPlayer p in players.Values) p.Budget = Math.Min(MaxBudget, p.Budget + refill);
             Heist?.Tick(players.Values, tickDuration);
+            if (Heist != null && crews != null) HeistCrimes();
             arrests?.Tick(players.Values, tickDuration, Now, MaxViewAge);
+            crews?.Tick(players.Values, tickDuration);
             if (Police == null) return;
             if (Heist != null)
             {
@@ -153,6 +205,32 @@ namespace Litoral.Net
                 }
             }
             Police.Tick(Now, tickDuration, players.Values);
+        }
+
+        /// <summary>F3 parte E: los delitos del golpe que suman fama (abrir un mueble o la caja fuerte, escaparse con algo).</summary>
+        private void HeistCrimes()
+        {
+            ServerPlayer actor = Heist.Actor;
+            if (actor == null) return;
+            foreach (Litoral.Simulation.Heists.HeistEvent e in Heist.State.Events)
+            {
+                if (e == Litoral.Simulation.Heists.HeistEvent.LootTaken)
+                {
+                    int fixture = Heist.State.LastLootFixture;
+                    bool safe = fixture >= 0 && fixture < Heist.Layout.Fixtures.Count
+                        && Heist.Layout.Fixtures[fixture].Kind == Litoral.Simulation.Heists.HeistSpotKind.Safe;
+                    crews.Crime(actor, safe ? crews.Fame.SafePoints : crews.Fame.ContainerPoints, safe ? "abrió la caja fuerte" : "abrió un mueble");
+                }
+                if (e == Litoral.Simulation.Heists.HeistEvent.Escaped && actor.Bag != null && actor.Bag.TotalValue > 0)
+                    crews.Crime(actor, crews.Fame.EscapeBonus, "se escapó del golpe con botín");
+            }
+        }
+
+        /// <summary>F3 parte E: un pedido del grupo (invitar, contestar, dejarlo).</summary>
+        public Litoral.Simulation.Groups.CrewRefusal CrewRequest(byte id, CrewRequestKind kind, byte target)
+        {
+            if (crews == null || !players.TryGetValue(id, out ServerPlayer p)) return Litoral.Simulation.Groups.CrewRefusal.NoOne;
+            return crews.Request(p, kind, target, players.Values);
         }
 
         /// <summary>F3 parte D: un pedido del arresto (saldo, coima, respuesta).</summary>
@@ -304,6 +382,7 @@ namespace Litoral.Net
         {
             bool onDuty = p.Duty.OnDuty;
             Raise(p, p.Role.LeaveCity());
+            crews?.LeftCity(p);
             arrests?.Respawned(p); // después del parte, la ventana lo lleva al Parador: ahí vuelve a moverse
             if (!onDuty || Police == null) return;
             Police.Abandon(p);
@@ -318,7 +397,9 @@ namespace Litoral.Net
 
         private void Raise(ServerPlayer p, RoleEvent e)
         {
-            if (e != RoleEvent.None) RoleChanged?.Invoke(p, e);
+            if (e == RoleEvent.None) return;
+            crews?.RoleChanged(p, e, players.Values);
+            RoleChanged?.Invoke(p, e);
         }
 
         /// <summary>Foto de todos los personajes.</summary>

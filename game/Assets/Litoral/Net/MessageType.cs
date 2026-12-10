@@ -35,5 +35,11 @@ namespace Litoral.Net
 
         /// <summary>F3 parte D: el cliente informa su saldo, ofrece coima o la contesta (tipo y monto).</summary>
         ArrestRequest = 11,
+
+        /// <summary>F3 parte E: la fama, el grupo (quiénes, invitaciones) y lo que le queda a la visita antes del rastrillaje.</summary>
+        Crew = 12,
+
+        /// <summary>F3 parte E: el cliente invita a alguien al grupo, contesta una invitación o deja el grupo.</summary>
+        CrewRequest = 13,
     }
 }

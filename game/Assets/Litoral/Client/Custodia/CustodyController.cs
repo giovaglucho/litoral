@@ -99,16 +99,19 @@ namespace Litoral.Client.Custody
         }
 
         /// <summary>
-        /// F3 parte C: en red cayó preso. El servidor ya secuestró la mochila (y el equipo, si no se rindió) y manda el parte;
-        /// acá baja la fama y se muestra.
+        /// F3 parte C: en red cayó preso (o, F3 parte E, lo barrió el rastrillaje). El servidor ya secuestró la mochila (y el
+        /// equipo, si no se rindió), bajó la fama y manda el parte; acá se muestra.
         /// </summary>
         public void ShowNetReport(ArrestReport report)
         {
             if (State.InReport) return;
-            report.FameBefore = fame.State.Level;
-            fame.Arrested();
-            report.FameAfter = fame.State.Level;
-            CustodySystem.ShowReport(State, report);
+            if (!fame.Networked)
+            {
+                report.FameBefore = fame.State.Level;
+                fame.Arrested();
+                report.FameAfter = fame.State.Level;
+            }
+            CustodySystem.ShowReport(State, report); // F3 parte E: con la fama en el servidor, el parte ya la trae
             State.Events.Clear();
             Debug.Log($"[Litoral] Custodia: preso en red ({report.Reason}, lo arrestó {report.Officer}), perdió {report.LostValue}, equipo {(report.KeptEquipment ? "conservado" : "perdido")}");
         }

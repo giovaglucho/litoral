@@ -105,6 +105,22 @@ namespace Litoral.Simulation.Tests
         }
 
         [Test]
+        public void SiNadieEmpezoElLocalPasaAlLadronQueQuedaClaramenteMasCerca()
+        {
+            ServerPlayer other = Player(3, new Vec3(0f, 0f, -12f), robber: true);
+            players.Add(other);
+            robber.State.Position = new Vec3(0f, 0f, -10f);
+            heist.Tick(players, Dt);
+            Assert.AreSame(robber, heist.Actor);
+            other.State.Position = new Vec3(0f, 0f, -9.5f);
+            heist.Tick(players, Dt);
+            Assert.AreSame(robber, heist.Actor, "medio metro no alcanza: no salta de uno a otro");
+            other.State.Position = new Vec3(0f, 0f, -2f);
+            heist.Tick(players, Dt);
+            Assert.AreSame(other, heist.Actor, "el otro quedó mucho más cerca de la puerta");
+        }
+
+        [Test]
         public void LaPlataPasaALaMochilaDelLadronEnElServidor()
         {
             OpenRegister();

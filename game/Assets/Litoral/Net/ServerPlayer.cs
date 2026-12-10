@@ -101,5 +101,23 @@ namespace Litoral.Net
         public float BribeLeft;
         public int BribeOffers;
         public int BribeLast;
+
+        /// <summary>F3 parte E: la fama de la visita (la lleva el servidor; sube por delitos) y cuántas veces subió de nivel.</summary>
+        public Litoral.Simulation.Fame.FameState Fame;
+        public byte LevelUps;
+
+        /// <summary>
+        /// F3 parte E: lo que le queda de visita en la Ciudad antes del rastrillaje; si está de visita (en la Ciudad y fuera
+        /// del Parador, que para los roles cuenta como Ciudad); si ya lo barrió y cuántas veces.
+        /// </summary>
+        public float VisitLeft;
+        public bool Visiting;
+        public bool Swept;
+        public byte SweepCount;
+
+        /// <summary>F3 parte E: la última respuesta a un pedido del grupo (cuántos van, cuál fue y cómo salió).</summary>
+        public ushort CrewRequestsSeen;
+        public CrewRequestKind LastCrewRequest;
+        public Litoral.Simulation.Groups.CrewRefusal LastCrewRefusal;
     }
 }

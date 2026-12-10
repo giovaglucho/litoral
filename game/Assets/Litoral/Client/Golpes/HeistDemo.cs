@@ -112,7 +112,10 @@ namespace Litoral.Client.Heists
             else BuildSteps();
         }
 
-        /// <summary>El títere en red: espera la bienvenida del servidor y recién ahí viaja a la vereda del kiosco.</summary>
+        /// <summary>
+        /// El títere en red: espera la bienvenida del servidor y recién ahí viaja a la vereda del kiosco. F3 parte E: con
+        /// "-grupo-golpe N" espera ahí (acepta las invitaciones) hasta estar en un grupo de N antes de empezar.
+        /// </summary>
         private void BuildPuppetStart(Vector3 start, Vector3 facing)
         {
             Add("entrar a la partida", (s, t) => (Litoral.Client.Red.NetClientHost.Instance != null && Litoral.Client.Red.NetClientHost.Instance.Joined && t > 2f) || t > 60f,
@@ -123,7 +126,20 @@ namespace Litoral.Client.Heists
                 character.Teleport(start, yaw);
                 monitor.Teleport(start);
             });
+            if (!int.TryParse(CommandLine.Get("-grupo-golpe"), out int group) || group < 2) return;
+            Add($"esperar al grupo de {group}", (s, t) =>
+            {
+                Litoral.Net.CrewView crew = Litoral.Client.Red.CrewController.Instance != null ? Litoral.Client.Red.CrewController.Instance.View : null;
+                return (crew != null && crew.GroupSize >= group && t > 1.5f) || t > 40f;
+            }, (s, t) => Look());
         }
+
+        /// <summary>F3 parte E: dónde espera el títere del golpe (para que los otros títeres se pongan al lado: "ir=kiosco:a,b").</summary>
+        /// (Lo usan las otras ventanas, donde esta demo está apagada: se calcula con el local, no con lo que arma Awake.)
+        public Vector3 PuppetSidewalk(float back, float out_) => site.transform.parent.TransformPoint(new Vector3(-7f - back, 0f, -1.6f - out_));
+
+        /// <summary>Hacia dónde mira el que espera en la vereda (el kiosco).</summary>
+        public Vector3 ShopFront => site.transform.parent.TransformPoint(new Vector3(6.5f, 0f, -1.2f));
 
         private void Start()
         {

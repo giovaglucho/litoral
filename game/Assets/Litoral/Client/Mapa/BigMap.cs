@@ -382,6 +382,7 @@ namespace Litoral.Client.Map
             DrawGpsLine(mapArea, ToScreen, 6f);
             DrawAlarms();
             DrawPlaces();
+            DrawCrew();
             DrawPlayer();
             if (Route.Active) DrawFlag(ToScreen(ToUnity(Route.Target)));
             if (layers[5] && zoom >= 1.6f) DrawStreetNames();
@@ -540,6 +541,28 @@ namespace Litoral.Client.Map
                 (double time, string line) = police.Log[police.Log.Count - 1 - i];
                 HudKit.Label(new Rect(panel.x + 12f, panel.y + 32f + i * 24f, 432f, 22f), $"hace {Clock((float)(now - time))}  ·  {line}",
                     HudKit.Text(14, false), HudKit.Cream);
+            }
+        }
+
+        /// <summary>F3 parte E: los del grupo, en verde con su nombre.</summary>
+        private void DrawCrew()
+        {
+            var host = Litoral.Client.Red.NetClientHost.Instance;
+            Litoral.Net.CrewView crew = host != null && host.Joined ? host.Crew : null;
+            if (crew == null || crew.Members.Count <= 1) return;
+            GUIStyle style = HudKit.Text(13, true, true);
+            foreach (Litoral.Client.Red.NetClientHost.RemoteInfo other in host.Others)
+            {
+                if (!crew.InGroup(other.Id)) continue;
+                Vector2 c = ToScreen(other.Position);
+                if (!mapArea.Contains(c)) continue;
+                HudKit.Panel(new Rect(c.x - 10f, c.y - 10f, 20f, 20f), Color.white, 10);
+                HudKit.Panel(new Rect(c.x - 8f, c.y - 8f, 16f, 16f), HudKit.Green, 8);
+                string name = "◆ " + host.NameOf(other.Id);
+                float w = HudKit.Width(name, style) + 14f;
+                var rect = new Rect(c.x - w / 2f, c.y - 36f, w, 22f);
+                HudKit.Panel(rect, new Color32(20, 70, 36, 230), 6);
+                HudKit.Label(new Rect(rect.x + 7f, rect.y + 3f, w, 18f), name, style, Color.white);
             }
         }
 

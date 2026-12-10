@@ -49,6 +49,9 @@ namespace Litoral.Net
 
         public ArrestView Arrest { get; } = new ArrestView();
 
+        /// <summary>F3 parte E: la fama, el grupo y la visita (null hasta que llega el primero: el servidor no los lleva).</summary>
+        public CrewView Crew { get; private set; }
+
         /// <summary>F3 parte B: lo último que mandó el servidor de la policía.</summary>
         public PoliceView Police { get; } = new PoliceView();
 
@@ -103,7 +106,7 @@ namespace Litoral.Net
             while (incoming.TryPop(now, out byte[] data)) Handle(new NetDataReader(data));
             while (outgoing.TryPop(now, out byte[] data))
             {
-                bool reliable = data.Length > 0 && (data[0] == (byte)MessageType.HeistRequest || data[0] == (byte)MessageType.PoliceRequest || data[0] == (byte)MessageType.ArrestRequest);
+                bool reliable = data.Length > 0 && (data[0] == (byte)MessageType.HeistRequest || data[0] == (byte)MessageType.PoliceRequest || data[0] == (byte)MessageType.ArrestRequest || data[0] == (byte)MessageType.CrewRequest);
                 if (Connected) server.Send(data, reliable ? DeliveryMethod.ReliableOrdered : DeliveryMethod.Unreliable);
             }
         }
@@ -149,6 +152,16 @@ namespace Litoral.Net
             if (!Connected) return;
             writer.Reset();
             ArrestCodec.WriteRequest(writer, kind, amount);
+            if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds, false);
+            else server.Send(writer, DeliveryMethod.ReliableOrdered);
+        }
+
+        /// <summary>F3 parte E: invitar al grupo, contestar una invitación o dejar el grupo.</summary>
+        public void SendCrewRequest(CrewRequestKind kind, byte target)
+        {
+            if (!Connected) return;
+            writer.Reset();
+            CrewCodec.WriteRequest(writer, kind, target);
             if (outgoing.Enabled) outgoing.Push(writer.CopyData(), clock.Elapsed.TotalSeconds, false);
             else server.Send(writer, DeliveryMethod.ReliableOrdered);
         }
@@ -205,6 +218,10 @@ namespace Litoral.Net
                 case MessageType.Police:
                     PoliceCodec.Read(reader, Police);
                     PoliceReceived?.Invoke(Police);
+                    break;
+                case MessageType.Crew:
+                    Crew ??= new CrewView();
+                    CrewCodec.Read(reader, Crew);
                     break;
                 case MessageType.Arrest:
                     ArrestCodec.Read(reader, Arrest);

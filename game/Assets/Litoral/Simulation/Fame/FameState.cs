@@ -24,6 +24,9 @@ namespace Litoral.Simulation.Fame
         public int Level = 1;
         public float Points;
 
+        /// <summary>F3 parte E: todavía no sumó nada desde el último arranque (el grupo con que se pone el pasamontañas manda).</summary>
+        public bool Fresh = true;
+
         public readonly List<FameEvent> Events = new List<FameEvent>();
     }
 }

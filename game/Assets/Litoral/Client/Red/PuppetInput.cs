@@ -34,6 +34,7 @@ namespace Litoral.Client.Red
             public bool Arrest;
             public bool Order;
             public string Bribe;
+            public string Crew;
         }
 
         public static readonly IReadOnlyDictionary<string, string> BuiltIn = new Dictionary<string, string>
@@ -134,6 +135,44 @@ namespace Litoral.Client.Red
 33
 0.1 mesa=refuerzo
 120",
+            // F3 parte E (con -Titere nico,ruth,golpe,lupe -GrupoGolpe 3 -VisitaPrueba N): Nico y Ruth se paran al lado del
+            // títere del golpe en la vereda del kiosco; Nico invita a Ruth (acepta) y al del golpe (acepta solo): grupo de 3.
+            // Se ponen el pasamontañas: la fama arranca en 1. Lupe, sola un poco más allá, arranca en 4. El del golpe sube
+            // de fama robando (los demás se alejan: el kiosco atiende a un ladrón a la vez, el más cerca de la puerta); al final
+            // el rastrillaje los agarra a todos adentro.
+            ["nico"] = @"
+1.2
+0.1 ir=kiosco:1.5,0
+3
+0.1 grupo=invitar:ruth
+8
+0.1 grupo=invitar:golpe
+3.5
+3.5 pasamontanas
+1 giro=180
+7 adelante=1 caminar
+1 giro=180
+600",
+            ["ruth"] = @"
+0.6
+0.1 ir=kiosco:1.5,-1.5
+5
+0.1 grupo=aceptar
+10.2
+3.5 pasamontanas
+1 giro=180
+7 adelante=1 caminar
+1 giro=180
+600",
+            ["lupe"] = @"
+0.2
+0.1 ir=kiosco:7,-1
+11
+3.5 pasamontanas
+1 giro=180
+5 adelante=1 caminar
+1 giro=180
+600",
             ["agente"] = @"
 3
 0.1 ir=comisaria
@@ -379,6 +418,16 @@ namespace Litoral.Client.Red
             return bribe;
         }
 
+        /// <summary>F3 parte E: el grupo al empezar el paso ("grupo=invitar:Nombre", "grupo=aceptar", "grupo=rechazar", "grupo=dejar").</summary>
+        public string PendingCrew { get; private set; }
+
+        public string TakeCrew()
+        {
+            string crew = PendingCrew;
+            PendingCrew = null;
+            return crew;
+        }
+
         /// <summary>Un guion de fábrica por nombre o un archivo de texto.</summary>
         public static PuppetInput Load(string nameOrPath)
         {
@@ -424,6 +473,7 @@ namespace Litoral.Client.Red
                         case "arresto": step.Arrest = true; break;
                         case "rendite": step.Order = true; break;
                         case "coima": step.Bribe = pair.Length > 1 ? pair[1] : "aceptar"; break;
+                        case "grupo": step.Crew = pair.Length > 1 ? pair[1] : "aceptar"; break;
                     }
                 }
                 if (step.Seconds > 0f) steps.Add(step);
@@ -452,6 +502,7 @@ namespace Litoral.Client.Red
             ArrestHeld = step.Arrest;
             if (elapsed == 0f && step.Order) PendingOrder = true;
             if (elapsed == 0f && step.Bribe != null) PendingBribe = step.Bribe;
+            if (elapsed == 0f && step.Crew != null) PendingCrew = step.Crew;
             if (elapsed == 0f && step.Travel != null) PendingTravel = step.Travel;
             if (elapsed == 0f && step.Place != null) PendingPlace = step.Place;
             if (elapsed == 0f && step.Desk != null) PendingDesk = step.Desk;

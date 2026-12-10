@@ -11,5 +11,7 @@ namespace Litoral.Simulation.Custody
         CuffedWhileDowned,
         /// <summary>Se le terminó el contador en el piso.</summary>
         Fell,
+        /// <summary>F3 parte E: se le terminó la visita y lo agarró el rastrillaje.</summary>
+        Sweep,
     }
 }

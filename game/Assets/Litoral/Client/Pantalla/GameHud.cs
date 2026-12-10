@@ -45,7 +45,14 @@ namespace Litoral.Client.Interface
         private enum Priority { Info = 1, Achievement = 2, Alarm = 3, Chase = 4, Arrest = 5 }
 
         /// <summary>Lo que dura y tiene un solo lugar: la franja debajo del rumbo.</summary>
-        private enum Status { None, Surrender, Denounced, OnScene, Alarm }
+        private enum Status { None, Surrender, Denounced, OnScene, Alarm, Sweep }
+
+        /// <summary>F3 parte E: el fondo de la franja del rastrillaje (naranja oscuro; en el último minuto, rojo).</summary>
+        private static readonly Color SweepBack = new Color32(150, 84, 20, 235);
+
+        /// <summary>F3 parte E: la fama, el grupo y la visita que dice el servidor (null sin red).</summary>
+        private static Litoral.Net.CrewView Crew =>
+            Litoral.Client.Red.NetClientHost.Instance != null && Litoral.Client.Red.NetClientHost.Instance.Joined ? Litoral.Client.Red.NetClientHost.Instance.Crew : null;
 
         /// <summary>
         /// Avisos que anuncian un estado que ya muestra la franja: no salen como cartel (la franja aparece grande al empezar).
@@ -210,6 +217,9 @@ namespace Litoral.Client.Interface
             if (custody != null) Consider(custody.MessageTitle, custody.MessageText, custody.MessageGood, custody.MessageTime, custody.MessageGood ? Priority.Info : Priority.Arrest, HudKit.Red);
             var arrest = Litoral.Client.Police.ArrestController.Instance;
             if (arrest != null) Consider(arrest.MessageTitle, arrest.MessageText, arrest.MessageGood, arrest.MessageTime, arrest.MessageGood ? Priority.Achievement : Priority.Arrest, arrest.MessageGood ? HudKit.Sky : HudKit.Red);
+            var crewMessages = Litoral.Client.Red.CrewController.Instance;
+            if (crewMessages != null) Consider(crewMessages.MessageTitle, crewMessages.MessageText, crewMessages.MessageGood, crewMessages.MessageTime,
+                crewMessages.MessageGood ? Priority.Info : Priority.Alarm, crewMessages.MessageGood ? HudKit.Green : HudKit.Orange);
             var barrier = Litoral.Client.Police.PassBarrierView.Instance;
             if (barrier != null) Consider(barrier.MessageTitle, barrier.MessageText, barrier.MessageGood, barrier.MessageTime, barrier.MessageGood ? Priority.Info : Priority.Alarm, barrier.MessageGood ? HudKit.Sky : HudKit.Red);
         }
@@ -322,6 +332,15 @@ namespace Litoral.Client.Interface
                 text = $"LA ALARMA SUENA EN {Clock(state.AlarmCountdown)}";
                 return Status.Alarm;
             }
+            // F3 parte E: el rastrillaje se acerca (en los últimos minutos de la visita).
+            Litoral.Net.CrewView crew = Crew;
+            if (crew != null && crew.InCity && crew.VisitLeft <= crew.VisitWarnSeconds)
+            {
+                bool last = crew.VisitLeft <= crew.LastSeconds;
+                text = last ? $"RASTRILLAJE EN {Clock(crew.VisitLeft)} · SALÍ YA" : $"RASTRILLAJE EN {Clock(crew.VisitLeft)} · SALÍ DE LA CIUDAD";
+                back = last ? HudKit.AlarmRed : SweepBack;
+                return Status.Sweep;
+            }
             return Status.None;
         }
 
@@ -336,7 +355,7 @@ namespace Litoral.Client.Interface
         /// <summary>La franja: un solo lugar para lo que dura. Al empezar un estado se ve más grande. Devuelve dónde sigue lo de abajo.</summary>
         private float DrawStatus(float top)
         {
-            if (CurrentStatus(out string text, out Color back, out float progress) == Status.None) return top;
+            if (CurrentStatus(out string text, out Color back, out float progress) == Status.None) return DrawVisit(top);
             float pulse = Mathf.Clamp01(1f - (Time.time - statusSince) / StatusPulseSeconds);
             GUIStyle style = HudKit.Text(pulse > 0f ? 30 : 24, true, false, TextAnchor.MiddleCenter);
             float width = Mathf.Max(420f, HudKit.Width(text, style) + 64f);
@@ -347,6 +366,20 @@ namespace Litoral.Client.Interface
             HudKit.Label(new Rect(rect.x, rect.y + 2f, width, line), text, style, HudKit.Cream);
             if (progress >= 0f)
                 HudKit.Bar(new Rect(rect.x + 24f, rect.y + line - 2f, width - 48f, 6f), progress, HudKit.Red, new Color(1f, 1f, 1f, 0.2f));
+            return rect.yMax + 10f;
+        }
+
+        /// <summary>F3 parte E: en calma, lo que le queda a la visita, chico debajo de la brújula ("RASTRILLAJE EN 38 MIN").</summary>
+        private float DrawVisit(float top)
+        {
+            Litoral.Net.CrewView crew = Crew;
+            if (crew == null || !crew.InCity || crew.VisitSeconds <= 0) return top;
+            string text = $"RASTRILLAJE EN {Mathf.CeilToInt(crew.VisitLeft / 60f)} MIN";
+            GUIStyle style = HudKit.Text(15, true, true, TextAnchor.MiddleCenter);
+            float width = HudKit.Width(text, style) + 28f;
+            var rect = new Rect((HudKit.W - width) / 2f, top, width, 26f);
+            HudKit.Panel(rect, HudKit.Card, 6);
+            HudKit.Label(rect, text, style, HudKit.CreamDim);
             return rect.yMax + 10f;
         }
 
@@ -433,6 +466,18 @@ namespace Litoral.Client.Interface
             }
             if (fence != null && fence.isActiveAndEnabled && fence.State != null) Marker(me, k, fence.VanPosition, 22f, HudKit.Blue, "$", 11);
             if (bank != null && bank.State != null) Marker(me, k, bank.EntrancePosition, 22f, HudKit.Green, "B", 6);
+            // F3 parte E: los del grupo (verdes, con la inicial).
+            Litoral.Net.CrewView crew = Crew;
+            var host = Litoral.Client.Red.NetClientHost.Instance;
+            if (crew != null && crew.Members.Count > 1)
+            {
+                foreach (Litoral.Client.Red.NetClientHost.RemoteInfo other in host.Others)
+                {
+                    if (!crew.InGroup(other.Id)) continue;
+                    string name = host.NameOf(other.Id);
+                    Marker(me, k, other.Position, 16f, HudKit.Green, name.Length > 0 ? name.Substring(0, 1).ToUpperInvariant() : null, 8, true);
+                }
+            }
             DrawArrow(new Vector2(MapSize / 2f, MapSize / 2f), player.State.FacingYaw, 26f);
             GUI.EndGroup();
 
@@ -905,6 +950,9 @@ namespace Litoral.Client.Interface
             Litoral.Net.PoliceView police = Litoral.Client.Red.NetClientHost.Instance?.Police;
             if (role == CityRole.Police && police != null) chips = new[] { "TURNO " + HudKit.Money(police.ShiftEarnings) };
             string mode = state == null || state.Solo ? "SOLO" : state.GroupSize == 2 ? "PAREJA" : "GRUPO";
+            // F3 parte E: en red, el grupo de ahora (la fama arrancó según el grupo al ponerse el pasamontañas).
+            Litoral.Net.CrewView crew = Crew;
+            if (crew != null) mode = crew.GroupSize <= 1 ? "SOLO" : $"GRUPO {crew.GroupSize}/{FameTuning.FullGroup}";
 
             float roleWidth = HudKit.Width(roleName, chip) + 24f;
             float modeWidth = HudKit.Width(mode, chip) + 24f;

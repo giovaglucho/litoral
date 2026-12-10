@@ -13,6 +13,11 @@ namespace Litoral.Simulation.Fame
         public float PointsPerSecond;
         /// <summary>Puntos extra por escaparse de un golpe con algo encima.</summary>
         public float EscapeBonus;
+        /// <summary>F3 parte E: puntos por delito (la fama sube por lo que se hace, no por el tiempo): abrir un mueble,
+        /// abrir una caja fuerte y cortarle el arresto a otro ladrón.</summary>
+        public float ContainerPoints;
+        public float SafePoints;
+        public float CutPoints;
         /// <summary>Nivel con el que arranca el que juega solo (el GDD pide alto), en pareja y en grupo de 3.</summary>
         public int SoloStartLevel;
         public int PairStartLevel;

@@ -29,6 +29,8 @@ namespace Litoral.Net
         private readonly Dictionary<int, byte[]> lastPolice = new Dictionary<int, byte[]>();
         private readonly NetDataWriter arrestWriter = new NetDataWriter();
         private readonly Dictionary<int, byte[]> lastArrest = new Dictionary<int, byte[]>();
+        private readonly NetDataWriter crewWriter = new NetDataWriter();
+        private readonly Dictionary<int, byte[]> lastCrew = new Dictionary<int, byte[]>();
         private NetManager manager;
 
         public NetServer(MovementTuning tuning, float tickDuration, RoleRules roles = null)
@@ -87,6 +89,23 @@ namespace Litoral.Net
             SendHeist();
             SendPolice();
             SendArrest();
+            SendCrew();
+        }
+
+        /// <summary>F3 parte E: a cada jugador, su fama, su grupo y su visita; solo si cambió (la visita, una vez por segundo).</summary>
+        private void SendCrew()
+        {
+            if (world.Crews == null) return;
+            foreach (NetPeer peer in peers)
+            {
+                ServerPlayer player = world.Get(IdOf(peer));
+                if (player == null) continue;
+                crewWriter.Reset();
+                CrewCodec.Write(crewWriter, player, world.Crews);
+                if (lastCrew.TryGetValue(peer.Id, out byte[] last) && SamePrefix(last, crewWriter.Data, crewWriter.Length)) continue;
+                lastCrew[peer.Id] = crewWriter.CopyData();
+                peer.Send(crewWriter, DeliveryMethod.ReliableOrdered);
+            }
         }
 
         /// <summary>F3 parte C: a cada jugador, lo suyo del arresto; solo si cambió.</summary>
@@ -232,6 +251,7 @@ namespace Litoral.Net
             lastHeist.Remove(peer.Id);
             lastPolice.Remove(peer.Id);
             lastArrest.Remove(peer.Id);
+            lastCrew.Remove(peer.Id);
             idsByPeer.Remove(peer.Id);
             peers.Remove(peer);
             world.Remove(id);
@@ -313,6 +333,14 @@ namespace Litoral.Net
                 if (kind == ArrestRequestKind.None) return;
                 Litoral.Simulation.Police.BribeRefusal refusal = world.ArrestRequest(id, kind, amount);
                 if (kind != ArrestRequestKind.Balance) Log?.Invoke($"Arresto: {world.Get(id)?.Name} pide {kind} {amount}: {refusal}");
+                return;
+            }
+            if (type == MessageType.CrewRequest)
+            {
+                CrewRequestKind kind = CrewCodec.ReadRequest(reader, out byte target);
+                if (kind == CrewRequestKind.None) return;
+                Litoral.Simulation.Groups.CrewRefusal refusal = world.CrewRequest(id, kind, target);
+                if (refusal != Litoral.Simulation.Groups.CrewRefusal.None) Log?.Invoke($"Grupo: {world.Get(id)?.Name} pide {kind} {target}: {refusal}");
                 return;
             }
             if (type != MessageType.Inputs || reader.AvailableBytes < 5) return;
