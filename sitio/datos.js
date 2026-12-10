@@ -1,12 +1,12 @@
 // Datos de la web de historial. Se actualiza al cerrar cada tarea (ver CLAUDE.md, flujo de trabajo).
 // estado: "hecho" (aprobado), "en-curso" o "pendiente". El porcentaje se calcula solo, contando tareas.
 window.LITORAL = {
-  actualizado: "2026-12-09",
+  actualizado: "2026-12-10",
   version: "0.13.0",
-  ultimo: "F2", // el último hito aprobado (lo muestra "Lo último")
+  ultimo: "F3", // el último hito aprobado (lo muestra "Lo último")
   ahora: {
-    titulo: "Vecino, ladrón y policía",
-    texto: "El juego ya corre en un servidor: entrás con tu nombre, ves a los demás y el golpe al kiosco se juega en red, con la plata segura. Lo que viene: los tres roles jugados por personas, con el policía completo (comisaría, rendición, esposas, coima y cobro), la fama por delitos y los grupos.",
+    titulo: "Lo que ya existe, en red",
+    texto: "Ya se juega de vecino, ladrón y policía entre personas: robar, perseguir, rendirse, esposar, coimear y cobrar. Lo que viene: pasar a red todo lo demás (golpes entre varios, el reducidor, el banco, el Parador y la ruleta), guardar lo de cada jugador y la primera prueba con amigos por internet.",
   },
   hitos: [
     {
@@ -473,11 +473,54 @@ window.LITORAL = {
       titulo: "Vecino, ladrón y policía",
       resumen: "Los tres roles jugados por personas: robar, perseguir, rendirse, arrestar y coimear.",
       tareas: [
-        { titulo: "Vecino y ladrón en red", estado: "pendiente" },
-        { titulo: "Jugar de policía", estado: "pendiente" },
-        { titulo: "La coima", estado: "pendiente" },
-        { titulo: "Fama por delitos y grupos de 3", estado: "pendiente" },
-        { titulo: "El reloj de la visita", estado: "pendiente" },
+        {
+          titulo: "Los jugadores chocan",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Antes los jugadores se atravesaban como fantasmas; ahora chocan: si corrés contra otro te frenás y si lo pasás de costado resbalás por al lado. Hace falta para perseguir a pie y para esposar. Anda igual de bien con internet lento: probado con 150 milésimas de demora y paquetes perdidos, sin saltos. Y el servidor ya no deja robar ni vender a quien no tiene puesto el pasamontañas.",
+          fotos: [{ src: "f3-choques.jpg", pie: "Tres títeres en el Puente: se chocan de frente y de costado." }],
+          videos: [{ src: "f3-choques.mp4", pie: "Chocarse con internet lento simulado." }],
+        },
+        {
+          titulo: "Jugar de policía",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "En la comisaría hay una mesa de entradas: un vecino se anota de policía (hasta 4 por ciudad), recibe el uniforme y queda de turno. Cuando salta una alarma, en su mapa aparece la zona (no el lugar exacto) y un aviso por radio. Al terminar el turno cobra lo que hizo.",
+          fotos: [{ src: "f3-policia.jpg", pie: "Anotarse de policía en la mesa de entradas." }],
+          videos: [{ src: "f3-policia.mp4", pie: "Dos se anotan, el tercero no tiene cupo; la alarma del kiosco en el mapa." }],
+        },
+        {
+          titulo: "El arresto",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "El policía grita \"¡rendite!\" y los ladrones cerca lo escuchan. El que se rinde levanta las manos, lo esposan y pierde solo lo que lleva en la mochila; el que no se rinde puede escaparse, pero si lo reducen pierde todo, equipo incluido. Mientras espera la entrega, otro ladrón le puede cortar el arresto. El policía cobra por cada uno que entrega.",
+          fotos: [{ src: "f3-arresto.jpg", pie: "Esposado, espera la entrega: si nadie lo salva, cae preso." }],
+          videos: [{ src: "f3-arresto.mp4", pie: "Rendirse, escaparse, que te reduzcan y que te salven." }],
+        },
+        {
+          titulo: "Coima, refuerzos y barrera",
+          estado: "hecho",
+          fecha: "2026-12-09",
+          texto: "Esposado, el ladrón le puede ofrecer coima al policía desde su cuenta del banco, de a $ 10.000; si la acepta, queda libre con todo. Si hay una alarma y casi no hay policías, la Ciudad pide refuerzos y cualquier vecino puede responder y cobrar extra. Y el policía puede bajar la barrera del Paso: los ladrones chocan contra ella; vecinos y policías pasan.",
+          fotos: [{ src: "f3-coima.jpg", pie: "La barrera del Paso, baja: el ladrón no puede salir." }],
+          videos: [{ src: "f3-coima.mp4", pie: "Una coima rechazada, otra aceptada, el refuerzo y la barrera." }],
+        },
+        {
+          titulo: "Fama, grupos y rastrillaje",
+          estado: "hecho",
+          fecha: "2026-12-10",
+          texto: "Robar te da fama: cada mueble, la caja fuerte, escaparte con el botín o salvar a otro ladrón. Se pueden armar grupos de hasta 3 (con E al lado del otro): los compañeros se ven en verde y en el mapa, pero arrancan con menos fama que el que va solo. Cada visita a la Ciudad dura 40 minutos: en los últimos 5 aparece una franja naranja, y si al final seguís adentro siendo ladrón te agarra el rastrillaje y perdés la mochila.",
+          fotos: [{ src: "f3-grupos.jpg", pie: "Grupo de 3 armado: los nombres de los compañeros, en verde." }],
+          videos: [{ src: "f3-grupos.mp4", pie: "El grupo se arma, la fama sube robando y el rastrillaje agarra a todos." }],
+        },
+        {
+          titulo: "Policía contra ladrón, de punta a punta",
+          estado: "hecho",
+          fecha: "2026-12-10",
+          texto: "Todo junto: un ladrón roba el kiosco y suena la alarma; el policía la ve en su mapa, corre, lo persigue a pie y le grita \"¡rendite!\". El ladrón se rinde, ofrece coima, el policía la rechaza, lo entrega y cobra. En la segunda vuelta el ladrón no se rinde, sale corriendo y se escapa con el botín.",
+          fotos: [{ src: "f3-final.jpg", pie: "El policía lo alcanza y le grita \"¡rendite!\"." }],
+          videos: [{ src: "f3-final.mp4", pie: "Del golpe al cobro, y la vez que se escapa." }],
+        },
       ],
     },
     {

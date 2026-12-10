@@ -19,6 +19,7 @@
 #   -BarreraPrueba  segundos que la barrera del Paso queda baja (F3 parte D; el real es 60).
 #   -VisitaPrueba   segundos de visita a la Ciudad hasta el rastrillaje (F3 parte E; el real es 40 min).
 #   -GrupoGolpe     el títere del golpe espera en la vereda hasta estar en un grupo de N (F3 parte E).
+#   -FugaEscapa     el títere "fuga" no se rinde cuando le gritan "¡rendite!": sale corriendo (F3 parte F).
 #   -CupoPolicia  achica el cupo de la comisaría (el real es 4) para probar "no hay cupo" con pocas ventanas.
 #   -Latencia  ida y vuelta simulada en ms en cada cliente; -Perdida  porcentaje de paquetes perdidos.
 #   -Segundos  cierra todo solo después de ese tiempo (si no, se cierra al cerrar todas las ventanas).
@@ -45,6 +46,7 @@ param(
     [int]$BarreraPrueba = 0,
     [int]$VisitaPrueba = 0,
     [int]$GrupoGolpe = 0,
+    [switch]$FugaEscapa,
     [int]$Puerto = 7777
 )
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
@@ -102,6 +104,9 @@ if ($BarreraPrueba -gt 0) { $serverArgs += @('-barrera-prueba', $BarreraPrueba) 
 if ($Titere | Where-Object { $_ -in @('nico', 'ruth', 'lupe') }) { $serverArgs += '-viajes-libres' }
 if ($VisitaPrueba -gt 0) { $serverArgs += @('-visita-prueba', $VisitaPrueba) }
 if ($GrupoGolpe -gt 0) { $common += @('-grupo-golpe', $GrupoGolpe) }
+# F3 parte F: el golpe con la alarma, la persecución y el arresto (títeres "fuga" y "rios" o "ramos").
+if ($Titere | Where-Object { $_ -in @('fuga', 'rios', 'ramos') }) { $serverArgs += '-viajes-libres' }
+if ($FugaEscapa) { $common += '-fuga-escapa' }
 $server = Start-Process -FilePath $GameExe -PassThru -WindowStyle Hidden -ArgumentList $serverArgs
 $deadline = (Get-Date).AddSeconds(60)
 while (-not ((Test-Path $serverLog) -and (Select-String -Path $serverLog -Pattern 'Servidor escuchando' -Quiet))) {

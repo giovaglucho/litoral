@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using Litoral.Simulation.Characters;
+using Litoral.Simulation.Mathematics;
 
 namespace Litoral.Client.Red
 {
@@ -11,6 +12,9 @@ namespace Litoral.Client.Red
     /// renglón: segundos y qué se aprieta ("adelante=1", "derecha=-0.5", "giro=60" en grados por segundo, "caminar",
     /// "correr", "saltar", "agachar", "pasamontanas"; saltar y agachar se aprietan una vez al empezar el paso; la P del
     /// pasamontañas se mantiene todo el paso). Se repite sin fin.
+    /// F3 parte F, para coreografiar sin decidir nada: "hasta=X" termina el paso antes si pasa X (lo mira la ventana:
+    /// "alarma", "vereda", "cerca:N", "rendido", "detenido", "coima", "preso"); "hacia=kiosco:a,b" camina o corre hasta ese punto
+    /// (termina al llegar) y "perseguir" va hacia el ladrón más cerca.
     /// Hay guiones de fábrica (<see cref="BuiltIn"/>) y también se puede pasar un archivo.
     /// </summary>
     public sealed class PuppetInput : Characters.ICharacterInputSource
@@ -35,6 +39,9 @@ namespace Litoral.Client.Red
             public bool Order;
             public string Bribe;
             public string Crew;
+            public string Until;
+            public string Toward;
+            public bool Chase;
         }
 
         public static readonly IReadOnlyDictionary<string, string> BuiltIn = new Dictionary<string, string>
@@ -172,6 +179,63 @@ namespace Litoral.Client.Red
 1 giro=180
 5 adelante=1 caminar
 1 giro=180
+600",
+            // F3 parte F (con el títere "fuga", que roba el kiosco con la alarma sonando): Ríos se anota y patrulla la cuadra;
+            // cuando la alarma sale en su mapa la mira y corre al kiosco; espera a que el ladrón salga a la vereda, lo
+            // persigue, le grita "¡rendite!" y lo esposa; rechaza la coima, lo entrega, termina el turno y cobra. Con
+            // "-fuga-escapa" y Ramos en vez de Ríos, el ladrón no se rinde: Ramos lo persigue un rato y lo pierde.
+            ["rios"] = @"
+3
+0.1 ir=comisaria
+2 adelante=1 caminar
+1.5
+0.1 mesa=anotarse
+2
+0.1 ir=kiosco:-40,1.4
+180 hasta=alarma
+0.6
+0.1 mapa=abrir
+4
+0.1 mapa=cerrar
+0.5
+25 hacia=kiosco:-36,1.4 correr
+90 hasta=vereda
+0.4
+30 perseguir correr hasta=cerca:13
+0.1 rendite
+10 perseguir correr hasta=cerca:1.5
+6 arresto hasta=detenido
+20 hasta=coima
+1.5
+0.1 coima=rechazar
+25 hasta=preso
+2.5
+0.1 ir=comisaria
+2 adelante=1 caminar
+1.5
+0.1 mesa=terminar
+600",
+            ["ramos"] = @"
+3
+0.1 ir=comisaria
+2 adelante=1 caminar
+1.5
+0.1 mesa=anotarse
+2
+0.1 ir=kiosco:-40,1.4
+180 hasta=alarma
+0.6
+0.1 mapa=abrir
+4
+0.1 mapa=cerrar
+0.5
+25 hacia=kiosco:-36,1.4 correr
+90 hasta=vereda
+0.4
+30 perseguir correr hasta=cerca:13
+0.1 rendite
+9 perseguir correr
+1.5 caminar adelante=0.5
 600",
             ["agente"] = @"
 3
@@ -428,6 +492,15 @@ namespace Litoral.Client.Red
             return crew;
         }
 
+        /// <summary>F3 parte F: si ya pasó lo que espera un "hasta=X" (lo contesta la ventana).</summary>
+        public Func<string, bool> Condition { get; set; }
+
+        /// <summary>F3 parte F: dónde queda un "hacia=..." o el ladrón a perseguir ("ladron"); null si no hay.</summary>
+        public Func<string, Vec3?> Target { get; set; }
+
+        /// <summary>A cuántos metros de un "hacia=..." se da por llegado.</summary>
+        public const float ArriveDistance = 0.8f;
+
         /// <summary>Un guion de fábrica por nombre o un archivo de texto.</summary>
         public static PuppetInput Load(string nameOrPath)
         {
@@ -474,12 +547,23 @@ namespace Litoral.Client.Red
                         case "rendite": step.Order = true; break;
                         case "coima": step.Bribe = pair.Length > 1 ? pair[1] : "aceptar"; break;
                         case "grupo": step.Crew = pair.Length > 1 ? pair[1] : "aceptar"; break;
+                        case "hasta": step.Until = pair.Length > 1 ? pair[1] : null; break;
+                        case "hacia": step.Toward = pair.Length > 1 ? pair[1] : null; break;
+                        case "perseguir": step.Chase = true; break;
                     }
                 }
                 if (step.Seconds > 0f) steps.Add(step);
             }
             if (steps.Count == 0) steps.Add(new Step { Seconds = 1f });
             return steps;
+        }
+
+        private static float DeltaAngle(float from, float to)
+        {
+            float d = (to - from) % 360f;
+            if (d > 180f) d -= 360f;
+            if (d < -180f) d += 360f;
+            return d;
         }
 
         private static float Number(string text) => float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
@@ -508,8 +592,28 @@ namespace Litoral.Client.Red
             if (elapsed == 0f && step.Desk != null) PendingDesk = step.Desk;
             if (elapsed == 0f && step.Map != null) PendingMap = step.Map;
             yaw = (yaw + step.TurnRate * TickSeconds + 360f) % 360f;
+            bool reached = false;
+            string goal = step.Chase ? "ladron" : step.Toward;
+            Vec3? target = goal != null && Target != null ? Target(goal) : null;
+            if (target.HasValue)
+            {
+                float dx = target.Value.X - state.Position.X, dz = target.Value.Z - state.Position.Z;
+                float distance = (float)Math.Sqrt(dx * dx + dz * dz);
+                float heading = (float)(Math.Atan2(dx, dz) * 180.0 / Math.PI);
+                float turn = DeltaAngle(yaw, heading);
+                float maxTurn = 300f * TickSeconds;
+                yaw = (yaw + Math.Clamp(turn, -maxTurn, maxTurn) + 360f) % 360f;
+                reached = !step.Chase && distance <= ArriveDistance;
+                float delta = DeltaAngle(yaw, heading) * (float)Math.PI / 180f;
+                float speed = step.Forward != 0f ? step.Forward : 1f;
+                float scale = reached ? 0f : Math.Min(1f, distance / 1.2f);
+                input.MoveForward = (float)Math.Cos(delta) * speed * scale;
+                input.MoveRight = (float)Math.Sin(delta) * speed * scale;
+            }
+            input.LookYaw = yaw;
             elapsed += TickSeconds;
-            if (elapsed >= step.Seconds - 1e-4f)
+            if (step.Until != null && Condition != null && Condition(step.Until)) reached = true;
+            if (reached || elapsed >= step.Seconds - 1e-4f)
             {
                 index = (index + 1) % steps.Count;
                 elapsed = 0f;

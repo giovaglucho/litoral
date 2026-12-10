@@ -256,7 +256,7 @@ namespace Litoral.Client.Red
                 shoulderCamera.ExternalControl = true;
                 Debug.Log($"[Red] títere que repite la grabación \"{playback.Name}\" ({recording.Entries.Count} controles, {recording.Seconds:0.0} s)");
             }
-            else if (script == "golpe" || script == "mirar" || script == "alarma")
+            else if (script == "golpe" || script == "mirar" || script == "alarma" || script == "fuga")
             {
                 // F2 parte C: el títere que roba el kiosco es la demo del golpe, manejando al jugador en red.
                 heistPuppet = FindAnyObjectByType<Litoral.Client.Heists.HeistDemo>();
@@ -266,6 +266,8 @@ namespace Litoral.Client.Red
             else if (script != null)
             {
                 puppet = PuppetInput.Load(script);
+                puppet.Condition = PuppetCondition;
+                puppet.Target = PuppetTarget;
                 source = puppet;
                 shoulderCamera.ExternalControl = true;
                 Debug.Log($"[Red] títere con el guion \"{puppet.Name}\"");
@@ -383,6 +385,74 @@ namespace Litoral.Client.Red
         /// F3 parte B: lo que el guion del títere pide de la comisaría: ir a la mesa de entradas (a 3 m, mirándola, corrido
         /// a lo largo si dice "comisaria:N") o pedir algo en ella.
         /// </summary>
+        /// <summary>
+        /// F3 parte F: lo que espera un "hasta=X" del guion: "alarma" (una marca en el mapa de la policía), "vereda" (el ladrón
+        /// salió a la vereda del kiosco), "cerca:N" (el
+        /// ladrón más cerca a N metros o menos), "rendido", "detenido" (esposado), "coima" (le ofrecen una) y "preso" (ya lo
+        /// entregó).
+        /// </summary>
+        private bool PuppetCondition(string what)
+        {
+            if (what == "alarma") return client != null && client.Police.Marks.Count > 0;
+            if (what == "coima") return client != null && client.Arrest.BribeFrom != 0;
+            if (what == "preso")
+            {
+                foreach (RemoteInfo other in others) if (other.Arrested) return true;
+                return false;
+            }
+            if (!NearestRobber(out RemoteInfo robber, out float distance)) return false;
+            if (what.StartsWith("cerca"))
+            {
+                string[] parts = what.Split(':');
+                float within = parts.Length > 1 ? float.Parse(parts[1], CultureInfo.InvariantCulture) : 3f;
+                return distance <= within;
+            }
+            if (what == "vereda")
+            {
+                var demo = FindAnyObjectByType<Litoral.Client.Heists.HeistDemo>(FindObjectsInactive.Include);
+                return demo != null && demo.OutFront(robber.Position);
+            }
+                        if (what == "rendido") return robber.Surrendered;
+            if (what == "detenido") return robber.Detained;
+            return false;
+        }
+
+        /// <summary>F3 parte F: dónde queda un "hacia=kiosco:a,b" (como "ir=kiosco:a,b", pero yendo) o el ladrón más cerca ("ladron").</summary>
+        private Litoral.Simulation.Mathematics.Vec3? PuppetTarget(string what)
+        {
+            if (what == "ladron") return NearestRobber(out RemoteInfo robber, out _) ? robber.Position.ToSimulation() : null;
+            if (what.StartsWith("kiosco"))
+            {
+                var demo = FindAnyObjectByType<Litoral.Client.Heists.HeistDemo>(FindObjectsInactive.Include);
+                if (demo == null) return null;
+                string[] parts = what.Split(':');
+                string[] numbers = parts.Length > 1 ? parts[1].Split(',') : new string[0];
+                float back = numbers.Length > 0 ? float.Parse(numbers[0], CultureInfo.InvariantCulture) : 0f;
+                float side = numbers.Length > 1 ? float.Parse(numbers[1], CultureInfo.InvariantCulture) : 0f;
+                return demo.PuppetSidewalk(back, side).ToSimulation();
+            }
+            return null;
+        }
+
+        /// <summary>El ladrón (con pasamontañas, en la Ciudad y sin caer preso) más cerca de este jugador.</summary>
+        private bool NearestRobber(out RemoteInfo nearest, out float distance)
+        {
+            nearest = default;
+            distance = float.PositiveInfinity;
+            Vector3 me = player.State.Position.ToUnity();
+            foreach (RemoteInfo other in others)
+            {
+                if (!other.Robber || other.Arrested || !other.InCity) continue;
+                float d = Vector2.Distance(new Vector2(me.x, me.z), new Vector2(other.Position.x, other.Position.z));
+                if (d < distance)
+                {
+                    distance = d;
+                    nearest = other;
+                }
+            }
+            return distance < float.PositiveInfinity;
+        }
+
         private void PuppetPolice(string place, string desk)
         {
             Litoral.Client.Police.PoliceDesk station = Litoral.Client.Police.PoliceDesk.Instance;

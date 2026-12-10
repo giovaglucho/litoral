@@ -75,7 +75,7 @@ namespace Litoral.Client.Heists
         {
             folder = CommandLine.Get("-demo-golpe");
             string script = CommandLine.Get("-titere");
-            puppet = script == "golpe" || script == "mirar" || script == "alarma";
+            puppet = script == "golpe" || script == "mirar" || script == "alarma" || script == "fuga";
             bool watcher = CommandLine.Get("-titere") == "mirar";
             if (folder == null && !puppet)
             {
@@ -104,6 +104,11 @@ namespace Litoral.Client.Heists
             if (script == "alarma")
             {
                 BuildAlarmSteps();
+                return;
+            }
+            if (script == "fuga")
+            {
+                BuildChaseSteps(CommandLine.Has("-fuga-escapa"));
                 return;
             }
             if (CommandLine.Has("-ganzua")) BuildLockpickSteps();
@@ -137,6 +142,13 @@ namespace Litoral.Client.Heists
         /// <summary>F3 parte E: dónde espera el títere del golpe (para que los otros títeres se pongan al lado: "ir=kiosco:a,b").</summary>
         /// (Lo usan las otras ventanas, donde esta demo está apagada: se calcula con el local, no con lo que arma Awake.)
         public Vector3 PuppetSidewalk(float back, float out_) => site.transform.parent.TransformPoint(new Vector3(-7f - back, 0f, -1.6f - out_));
+
+        /// <summary>F3 parte F: si un punto está en la vereda frente al kiosco (afuera, sin contar el pasillo del costado).</summary>
+        public bool OutFront(Vector3 point)
+        {
+            Vector3 local = site.transform.parent.InverseTransformPoint(point);
+            return local.z < -0.5f && local.x < 7.5f;
+        }
 
         /// <summary>Hacia dónde mira el que espera en la vereda (el kiosco).</summary>
         public Vector3 ShopFront => site.transform.parent.TransformPoint(new Vector3(6.5f, 0f, -1.2f));
@@ -174,6 +186,63 @@ namespace Litoral.Client.Heists
             Walk("irse por el pasillo", P(8.45f, -0.9f));
             Walk("alejarse", P(-30f, -1.6f));
             Add("quedarse", (s, t) => false, (s, t) => Look());
+        }
+
+        /// <summary>
+        /// F3 parte F ("-titere fuga"): golpe con la alarma sonando (fuerza la puerta de servicio sin tocar el panel), roba
+        /// la caja y la vitrina y se va trotando por la vereda. Cuando el policía le grita "¡rendite!" se rinde (mantiene X)
+        /// y, esposado, ofrece una coima de $ 20.000; con "-fuga-escapa" no se rinde: sale corriendo y se escapa.
+        /// </summary>
+        private void BuildChaseSteps(bool escape)
+        {
+            HeistState S() => heist.State;
+            Vector3 cashier = site.Employees[0].Spot.position;
+            Litoral.Net.ArrestView Arrest() => Litoral.Client.Red.NetClientHost.Instance != null ? Litoral.Client.Red.NetClientHost.Instance.Arrest : null;
+            bool Ordered() => Arrest() != null && Arrest().OrderedBy != 0;
+            Litoral.Client.Custody.CustodyController Custody() => custody != null ? custody : custody = FindAnyObjectByType<Litoral.Client.Custody.CustodyController>();
+
+            Add("ponerse el pasamontañas", (s, t) => Robber() || t > 5f, (s, t) => Face(P(6.5f, 0f)), holdMask: true);
+            Walk("ir al pasillo", P(8.45f, -0.9f));
+            Walk("ir a la puerta de servicio", site.ServiceDoorOutside.position);
+            Add("forzar la puerta (sin tocar el panel)", (s, t) => S().ServiceDoor == DoorState.Open || t > 6f, (s, t) => Face(P(7.1f, 11.1f)), option: 0);
+            Add("pausa", (s, t) => t >= 0.8f, (s, t) => Face(P(6f, 11.1f)));
+            Walk("entrar al depósito", P(5.6f, 11.3f));
+            Walk("ir a la puerta del salón", P(1.35f, 8.7f));
+            Walk("entrar al salón", P(1.5f, 7.2f));
+            Add("apuntar al cliente que huye",
+                (s, t) => S().Customers[1].State == CustomerState.Down || S().Customers[1].State == CustomerState.Gone || t > 3f,
+                (s, t) => Aim(heist.State.Customers[1].Body.Position.ToUnity()));
+            Add("apuntar al cajero", (s, t) => S().Employees[0].State == EmployeeState.HandsUp || t > 3f, (s, t) => Aim(cashier));
+            Walk("ir a la caja", P(3.6f, 6.6f), aim: cashier);
+            Walk("ponerse frente a la caja", site.Fixtures[0].Stand.position);
+            Add("abrir la caja", (s, t) => S().Fixtures[0].Opened || t > 9f, (s, t) => Face(P(4.4f, 4.9f)), option: 0);
+            TakeAll("la caja");
+            Walk("rodear el mostrador", P(5.8f, 5.8f));
+            Walk("bajar", P(5.8f, 3.9f));
+            Walk("ir a la vitrina", site.Fixtures[2].Stand.position);
+            Add("romper el vidrio", (s, t) => S().Fixtures[2].Opened || t > 4f, (s, t) => Face(P(0.5f, 3.9f)), option: 0);
+            TakeAll("la vitrina");
+            Walk("ir a la puerta", site.FrontDoorInside.position);
+            Walk("salir", site.FrontDoorOutside.position);
+            Walk("irse trotando por la vereda", P(-62f, -1.6f), until: Ordered);
+            if (escape)
+            {
+                Walk("no se rinde: sale corriendo", P(-62f, -1.6f), sprint: true);
+                Walk("seguir corriendo", P(-110f, -1.6f), sprint: true);
+                Add("final", (s, t) => false, (s, t) => Look());
+                return;
+            }
+            Add("rendirse (mantiene X)", (s, t) =>
+            {
+                Litoral.Net.ArrestView a = Arrest();
+                return (a != null && (a.Status == Litoral.Simulation.Custody.CustodyStatus.Cuffed || a.Status == Litoral.Simulation.Custody.CustodyStatus.Detained)) || t > 30f;
+            }, (s, t) => Look(), begin: () => Custody().DemoHoldSurrender = true);
+            Add("esposado", (s, t) => t >= 1.5f, (s, t) => Look(), begin: () => Custody().DemoHoldSurrender = false);
+            Add("ofrecer una coima de $ 20.000", (s, t) => t >= 0.5f, (s, t) => Look(), begin: () =>
+            {
+                if (Litoral.Client.Police.ArrestController.Instance != null) Litoral.Client.Police.ArrestController.Instance.PuppetBribe = "20000";
+            });
+            Add("esperar", (s, t) => false, (s, t) => Look());
         }
 
         private void BuildSteps()
