@@ -55,7 +55,7 @@ Resultado: video con el supervisor de ladrón y un policía (otra ventana o tít
 1. Golpe chico entre varios (dos ladrones en el mismo local), mochila, revelado y **barrido manteniendo E** (B12).
 2. Reducidor con la **plata en la mesa expuesta**: otro ladrón la puede robar y un policía secuestrar.
 3. Banco Ribereño (cuenta y cajero) en el servidor.
-4. Parador: viaje, Cacho (escondite y **lavado con comisión del 25 % y tope de $ 150.000**, B3), mercado negro, **ruleta compartida con el tablero completo** (C6), contenedores de basura, **billete de lotería** (C5), misión guiada por jugador, mapa y códex.
+4. Parador: viaje, Cacho (escondite y **lavado con comisión del 25 % y tope de $ 150.000**, B3), mercado negro, **ruleta compartida con el tablero completo** (C6) **y automática** (gira sola cada tanto, paga y el tablero queda limpio; de la lista de espera, sesión 22), contenedores de basura, **billete de lotería** (C5), misión guiada por jugador, mapa y códex. **Revisar los números del Parador** (comisión, escondite, mochilas, ganzúas) para acercarlos al género (de la lista de espera, sesión 22).
 5. Guardado de cada jugador en el servidor (para volver a entrar con lo suyo).
 6. **Primera prueba por internet** con uno o dos amigos (servidor en la PC del supervisor o alquilado: se decide ahí).
 Resultado: build y video de una partida de tres.
